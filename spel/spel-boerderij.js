@@ -8,10 +8,10 @@ import { KLEUR, katPlaatje, plaatje } from './spel-sprites.js';
 
 // Volgorde = volgorde in de winkel. Prijzen lopen op: eerst kleine dingen, de gym is het grote spaardoel.
 export const UNLOCKS = [
-  { id: 'kippen', naam: 'Kippen', prijs: 40, tekst: 'Drie kippen met een eigen hok.' },
+  { id: 'kippen', naam: 'Kippen', prijs: 40, tekst: 'Drie kippen met een eigen hok. In de bakkerij ruil je graan voor eieren.' },
   { id: 'keuken', naam: 'Nieuwe keuken', prijs: BAKKERIJ_PRIJS, tekst: 'Beneden in huis. Opent de bakkerij!' },
   { id: 'haan', naam: 'Haan', prijs: 60, tekst: 'Kraait op het kippenhok.' },
-  { id: 'geitjes', naam: 'Geitjes', prijs: 150, tekst: 'Twee springerige geitjes in een wei.' },
+  { id: 'geitjes', naam: 'Geitjes', prijs: 150, tekst: 'Twee springerige geitjes in een wei. In de bakkerij ruil je appels voor geitenmelk.' },
   { id: 'badkamer', naam: 'Nieuwe badkamer', prijs: 200, tekst: 'Op de middelste verdieping, met bad.' },
   { id: 'gym', naam: 'Nieuwe gym', prijs: 400, tekst: 'Op zolder, met halters en een bankje.' },
   { id: 'dexter', naam: 'Dexter', punten: KAT_PUNTEN.cyperse, kat: 'cyperse', tekst: 'Rode cyperse kat. Graaft graag naar schatten.' },

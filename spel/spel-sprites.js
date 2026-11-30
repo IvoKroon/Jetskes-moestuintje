@@ -191,6 +191,32 @@ Object.assign(EIGEN, {
     'kPPPPPPPPk',
     '.kkkkkkkk.',
   ],
+  // Van de kippen: een bruin eitje
+  ei: [
+    '..........',
+    '....kk....',
+    '...kcck...',
+    '..kwccck..',
+    '..kwccck..',
+    '.kwccccak.',
+    '.kcccccak.',
+    '.kcccccak.',
+    '..kccaak..',
+    '...kkkk...',
+  ],
+  // Van de geitjes: een flesje geitenmelk met een blauw dopje en etiket
+  geitenmelk: [
+    '...kkkk...',
+    '...kuuk...',
+    '...kkkk...',
+    '...kwwk...',
+    '..kwwwsk..',
+    '.kwwwwwsk.',
+    '.kuuuuuuk.',
+    '.kuwuuwuk.',
+    '.kwwwwwsk.',
+    '..kkkkkk..',
+  ],
   // De oven van de bakkerij; ovenAan gloeit tijdens het bakken.
   oven: [
     '..kkkkkkkkkkkk..',
