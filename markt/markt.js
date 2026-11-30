@@ -1,7 +1,8 @@
-// De markt als eigen pagina: verkoop je oogst en taarten voor munten en koop de katten vrij.
+// De markt als eigen pagina: verkoop je oogst en taarten voor munten en bouw je boerderij uit.
 // De voorraad, munten en katten zijn dezelfde als in het spel (localStorage via spel-markt.js).
-import { voorraad, munten, eigenKatten, katPrijs, verkoop, koopKat, heeftBakkerij, koopBakkerij, BAKKERIJ_PRIJS, KATTEN, PRIJZEN, RECEPTEN, GEWAS_NAMEN, opbrengstVan, prijsTekst } from '../spel/spel-markt.js';
-import { plaatjeUrl, katPlaatje } from '../spel/spel-sprites.js';
+import { voorraad, munten, verkoop, heeftBakkerij, record, PRIJZEN, RECEPTEN, GEWAS_NAMEN, opbrengstVan, prijsTekst } from '../spel/spel-markt.js';
+import { UNLOCKS, heeft, kanKopen, koop, puntenTekort, unlockIcoon, aantalUnlocks, totaalUnlocks } from '../spel/spel-boerderij.js';
+import { plaatjeUrl } from '../spel/spel-sprites.js';
 import { geluid } from '../spel/spel-geluid.js';
 
 const NAMEN = { ...GEWAS_NAMEN, ...RECEPTEN };
@@ -61,29 +62,34 @@ function toonKraam() {
   $('allesKnop').hidden = soorten.length < 2;
 }
 
-function toonKatten() {
-  const lijst = $('katten');
+// Je boerderij: dieren en verbouwingen koop je hier, de katten komen bij een hoog genoeg record.
+function toonBoerderij() {
+  $('boerderijTeller').textContent = `${aantalUnlocks()} van ${totaalUnlocks} op je boerderij`;
+  const lijst = $('boerderijLijst');
   lijst.replaceChildren();
-  const eigen = eigenKatten();
-  for (const [soort, info] of Object.entries(KATTEN)) {
-    const heeft = eigen.includes(soort);
-    const prijs = katPrijs(soort);
-    const li = el('li', heeft ? 'van-jou' : '');
-    const foto = img(katPlaatje(soort, heeft ? 'zit' : 'loop1').toDataURL(), `sprite kat${heeft ? '' : ' op-slot'}`);
+  for (const u of UNLOCKS) {
+    const heb = heeft(u.id);
+    const li = el('li', heb ? 'van-jou' : '');
+    const foto = img(unlockIcoon(u.id).toDataURL(), `sprite icoon${heb ? '' : ' op-slot'}`);
     const wie = el('div', 'wie');
-    wie.append(el('strong', '', info.naam), el('small', '', heeft ? 'Van jou! Loopt over je schutting.' : info.tekst));
+    let uitleg = u.tekst;
+    if (heb) uitleg = u.id === 'keuken' ? 'Klaar! De bakkerij is open.' : 'Staat op je boerderij!';
+    else if (u.punten) uitleg = `${u.tekst} Komt bij ${u.punten} punten in één potje (je record: ${record()}).`;
+    wie.append(el('strong', '', u.naam), el('small', '', uitleg));
     li.append(foto, wie);
-    if (!heeft) {
-      const kan = munten() >= prijs;
+    if (!heb && u.punten) {
+      li.append(el('span', 'punten', `nog ${puntenTekort(u.id)}`));
+    } else if (!heb) {
+      const kan = kanKopen(u.id);
       const knop = el('button', `knop klein${kan ? ' groen' : ''}`);
-      knop.append(img(plaatjeUrl('muntje')), `${prijs}`);
+      knop.append(img(plaatjeUrl('muntje')), `${u.prijs}`);
       knop.disabled = !kan;
-      knop.setAttribute('aria-label', `Koop ${info.naam} voor ${prijs} munten`);
+      knop.setAttribute('aria-label', `Koop ${u.naam} voor ${u.prijs} munten`);
       knop.addEventListener('click', () => {
-        if (!koopKat(soort)) return;
+        if (!koop(u.id)) return;
         geluid.wakker();
-        geluid.miauw();
-        plop(`-${prijs}`);
+        geluid.level();
+        plop(`-${u.prijs}`);
         toonAlles();
       });
       li.append(knop);
@@ -92,43 +98,22 @@ function toonKatten() {
   }
 }
 
-// Zolang de bakkerij op slot zit, koop je hem hier vrij; daarna wordt het een gewone link.
+// Is de keuken er, dan staat hier een knop naar de bakkerij.
 function toonBakkerij() {
   const plek = $('bakkerijPlek');
   plek.replaceChildren();
-  if (heeftBakkerij()) {
-    const a = el('a', 'knop breed');
-    a.href = '../bakkerij/';
-    a.append(img(plaatjeUrl('brood')), 'Naar de bakkerij');
-    plek.append(a);
-    return;
-  }
-  const kan = munten() >= BAKKERIJ_PRIJS;
-  const blok = el('div', 'kader slot');
-  const rij = el('div', 'slot-rij');
-  const wat = el('div', 'wat');
-  wat.append(el('strong', '', 'Bakkerij op slot'), el('small', '', kan ? 'Open hem en bak lekkers van je oogst.' : `Spaar ${BAKKERIJ_PRIJS} munten om hem te openen.`));
-  const knop = el('button', `knop klein${kan ? ' groen' : ''}`);
-  knop.append(img(plaatjeUrl('muntje')), `${BAKKERIJ_PRIJS}`);
-  knop.disabled = !kan;
-  knop.setAttribute('aria-label', `Open de bakkerij voor ${BAKKERIJ_PRIJS} munten`);
-  knop.addEventListener('click', () => {
-    if (!koopBakkerij()) return;
-    geluid.wakker();
-    geluid.level();
-    plop(`-${BAKKERIJ_PRIJS}`);
-    toonAlles();
-  });
-  rij.append(img(plaatjeUrl('slot')), wat, knop);
-  blok.append(rij);
-  plek.append(blok);
+  if (!heeftBakkerij()) return;
+  const a = el('a', 'knop breed');
+  a.href = '../bakkerij/';
+  a.append(img(plaatjeUrl('brood')), 'Naar de bakkerij');
+  plek.append(a);
 }
 
 function toonAlles() {
   toonBeurs();
   toonBakkerij();
   toonKraam();
-  toonKatten();
+  toonBoerderij();
 }
 
 $('allesKnop').addEventListener('click', () => {

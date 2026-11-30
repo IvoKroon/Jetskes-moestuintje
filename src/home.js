@@ -4,6 +4,10 @@ import { lees } from '../shared/opslag.js';
 import { BEGROETING } from './config.js';
 import { haalTop, vulLijst } from '../shared/highscore.js';
 import { startWillem } from './willem.js';
+import { startBoerderij } from './boerderij.js';
+import { aantalUnlocks, totaalUnlocks } from '../spel/spel-boerderij.js';
+import { heeftBakkerij, munten, BAKKERIJ_PRIJS } from '../spel/spel-markt.js';
+import { plaatjeUrl } from '../spel/spel-sprites.js';
 
 function el(tag, klasse, tekst) {
   const e = document.createElement(tag);
@@ -22,14 +26,16 @@ function moestuinKaart() {
 }
 
 function render(root) {
+  // De boerderij is de achtergrond (src/boerderij.js) en groeit met alles wat ze op de markt koopt.
   const kop = el('header', 'home-kop');
-  const rij = el('div', 'sprites');
-  ['wortel', 'tomaat', 'aardbei', 'radijs', 'pompoen'].forEach((naam, i) => {
-    const s = sprite(naam, { grootte: 40, klasse: 'wiebel' });
-    s.style.animationDelay = `${i * 0.2}s`;
-    rij.append(s);
-  });
-  kop.append(rij, el('h1', '', 'Jetskes moestuintje'));
+  const n = aantalUnlocks();
+  const bekijk = el('button', 'knop breed bekijk-knop');
+  bekijk.type = 'button';
+  const bekijkTekst = el('span', '', 'Bekijk je boerderij');
+  bekijkTekst.append(el('small', '', n ? `${n} van ${totaalUnlocks} gebouwd` : 'Nog leeg: bouw hem op de markt!'));
+  bekijk.append(sprite('kiemplant', { grootte: 32 }), bekijkTekst);
+  bekijk.addEventListener('click', () => kijkNaarBoerderij(true));
+  kop.append(el('h1', '', 'Jetskes moestuintje'));
 
   const begroeting = el('section', 'kader begroeting');
   begroeting.append(
@@ -54,17 +60,23 @@ function render(root) {
   marktTekst.append(el('small', '', 'Verkoop je oogst voor munten'));
   markt.append(sprite('wortel', { grootte: 40 }), marktTekst);
 
-  // De bakkerij moet eerst gekocht worden (op de markt- of bakkerijpagina); de kaart linkt altijd
-  const bakkerijOpen = lees('spel.bakkerij', false) === true;
-  const bakkerij = el('a', 'knop breed');
-  bakkerij.href = './bakkerij/';
-  const bakkerijTekst = el('span', '', 'Bakkerij');
-  bakkerijTekst.append(
-    el('small', '', bakkerijOpen ? 'Bak lekkers van je oogst' : 'Op slot: koop hem voor 50 munten'),
-  );
-  bakkerij.append(sprite('brood', { grootte: 40 }), bakkerijTekst);
+  // De bakkerij zit in de nieuwe keuken van de boerderij. Zolang die er niet is: grijze kaart met slotje,
+  // die naar de markt gaat waar ze de keuken kan bouwen.
+  const bakkerijOpen = heeftBakkerij();
+  const bakkerij = el('a', `knop breed${bakkerijOpen ? '' : ' op-slot'}`);
+  bakkerij.href = bakkerijOpen ? './bakkerij/' : './markt/#boerderij';
+  const bakkerijTekst = el('span', '', bakkerijOpen ? 'Bakkerij' : 'Bakkerij (op slot)');
+  bakkerijTekst.append(el('small', '', bakkerijOpen
+    ? 'Bak lekkers van je oogst'
+    : `Bouw eerst de nieuwe keuken op de markt: ${Math.min(munten(), BAKKERIJ_PRIJS)} van ${BAKKERIJ_PRIJS} munten gespaard`));
+  const icoon = el('span', 'slot-icoon');
+  icoon.append(sprite('brood', { grootte: 40 }));
+  if (!bakkerijOpen) {
+    icoon.append(Object.assign(document.createElement('img'), { src: plaatjeUrl('slot'), className: 'sprite slotje', alt: 'op slot' }));
+  }
+  bakkerij.append(icoon, bakkerijTekst);
 
-  keuzes.append(spel, tuin, markt, bakkerij);
+  keuzes.append(bekijk, spel, tuin, markt, bakkerij);
 
   // Laatste actie uit de moestuinplanner, alleen als die er is
   const weetjes = el('section', 'kader weetjes');
@@ -84,7 +96,31 @@ function render(root) {
   });
 
   root.replaceChildren(kop, begroeting, keuzes, weetjes, online);
+  startBoerderij();
 }
+
+// Bekijk je boerderij: alleen de kaarten verdwijnen, de boerderij blijft precies staan.
+const terug = el('div', 'kijk-terug');
+const terugKnop = el('button', 'knop', 'Terug');
+terugKnop.type = 'button';
+const marktLink = el('a', 'knop oranje', 'Bouw verder');
+marktLink.href = './markt/#boerderij';
+terugKnop.addEventListener('click', () => kijkNaarBoerderij(false));
+terug.append(terugKnop, marktLink);
+document.body.append(terug);
+
+// Onthoud waar ze in het menu was, zodat het menu na Terug niet naar boven springt.
+let menuScroll = 0;
+function kijkNaarBoerderij(aan) {
+  if (aan === document.body.classList.contains('kijk-boerderij')) return;
+  if (aan) menuScroll = scrollY;
+  document.body.classList.toggle('kijk-boerderij', aan);
+  if (!aan) scrollTo(0, menuScroll);
+  (aan ? terugKnop : document.querySelector('.bekijk-knop'))?.focus({ preventScroll: true });
+}
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') kijkNaarBoerderij(false);
+});
 
 const app = document.getElementById('app');
 render(app);

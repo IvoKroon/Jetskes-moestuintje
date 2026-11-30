@@ -31,6 +31,16 @@ Na een minuut spelen begint de vlierbes frenzy (code in `spel/spel-frenzy.js`). 
 open `spel/?frenzy=1`. Dan start hij 2 seconden na Start en daarna elke 20 seconden opnieuw.
 Een testpotje gaat niet naar de online top 10.
 
+## De boerderij
+
+De achtergrond van de homepage is Jetskes boerderij; het menu staat eroverheen en met "Bekijk je boerderij" zie je hem zonder menu (`src/boerderij.js`, tekening en unlocks in `spel/spel-boerderij.js`).
+Hij begint leeg en groeit met wat ze op de markt koopt: kippen, haan, geitjes, nieuwe keuken (opent de bakkerij),
+nieuwe badkamer en nieuwe gym. Prijzen staan bovenin `spel/spel-boerderij.js` (`UNLOCKS`).
+De katten zijn niet te koop: Dexter komt bij een record van 3000 punten, Willem bij 5000 (`KAT_PUNTEN` in `spel/spel-markt.js`).
+Opslag: `jetske.spel.boerderij` (gekochte dieren en kamers), de keuken gebruikt de oude sleutel `jetske.spel.bakkerij`.
+
+Testen zonder te spelen: `/?boerderij=alles`, of een lijstje zoals `/?boerderij=kippen,keuken,dexter`.
+
 ## Online zetten
 
 De site staat op Vercel. Vercel herkent Vite: build-commando `npm run build`, output-map `dist`.

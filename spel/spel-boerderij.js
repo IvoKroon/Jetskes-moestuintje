@@ -1,0 +1,544 @@
+// De boerderij van Jetske: begint helemaal leeg en groeit met elke unlock.
+// Dieren en verbouwingen koop je met munten op de markt; de katten Dexter en Willem
+// komen vanzelf als je record hoog genoeg is. De keuken opent de bakkerij.
+// Tekening: tekenBoerderij() tekent alles op een canvas met 1 pixel per spritepixel (de homepage vergroot hem).
+import { lees, bewaar } from '../shared/opslag.js';
+import { munten, heeftBakkerij, koopBakkerij, eigenKatten, record, BAKKERIJ_PRIJS, KAT_PUNTEN } from './spel-markt.js';
+import { KLEUR, katPlaatje, plaatje } from './spel-sprites.js';
+
+// Volgorde = volgorde in de winkel. Prijzen lopen op: eerst kleine dingen, de gym is het grote spaardoel.
+export const UNLOCKS = [
+  { id: 'kippen', naam: 'Kippen', prijs: 40, tekst: 'Drie kippen met een eigen hok.' },
+  { id: 'keuken', naam: 'Nieuwe keuken', prijs: BAKKERIJ_PRIJS, tekst: 'Beneden in huis. Opent de bakkerij!' },
+  { id: 'haan', naam: 'Haan', prijs: 60, tekst: 'Kraait op het kippenhok.' },
+  { id: 'geitjes', naam: 'Geitjes', prijs: 150, tekst: 'Twee springerige geitjes in een wei.' },
+  { id: 'badkamer', naam: 'Nieuwe badkamer', prijs: 200, tekst: 'Op de middelste verdieping, met bad.' },
+  { id: 'gym', naam: 'Nieuwe gym', prijs: 400, tekst: 'Op zolder, met halters en een bankje.' },
+  { id: 'dexter', naam: 'Dexter', punten: KAT_PUNTEN.cyperse, kat: 'cyperse', tekst: 'Rode cyperse kat. Graaft graag naar schatten.' },
+  { id: 'willem', naam: 'Willem', punten: KAT_PUNTEN.zwartwit, kat: 'zwartwit', tekst: 'Zwart-witte kat met een aureooltje.' },
+];
+const PER_ID = Object.fromEntries(UNLOCKS.map((u) => [u.id, u]));
+
+const gekocht = () => (lees('spel.boerderij', []) ?? []).filter((id) => PER_ID[id]);
+
+export function heeft(id) {
+  const u = PER_ID[id];
+  if (!u) return false;
+  if (id === 'keuken') return heeftBakkerij();
+  if (u.kat) return eigenKatten().includes(u.kat);
+  return gekocht().includes(id);
+}
+
+/** Alles wat je al hebt, als Set van ids. */
+export const bezit = () => new Set(UNLOCKS.filter((u) => heeft(u.id)).map((u) => u.id));
+export const aantalUnlocks = () => bezit().size;
+export const totaalUnlocks = UNLOCKS.length;
+
+/** Kan het nu gekocht worden? Katten nooit (die verdien je met punten). */
+export const kanKopen = (id) => !heeft(id) && PER_ID[id]?.prijs != null && munten() >= PER_ID[id].prijs;
+
+/** Punten die nog ontbreken voor een kat, 0 als hij er al is. */
+export const puntenTekort = (id) => Math.max(0, (PER_ID[id]?.punten ?? 0) - record());
+
+export function koop(id) {
+  if (!kanKopen(id)) return false;
+  if (id === 'keuken') return koopBakkerij();
+  bewaar('spel.munten', munten() - PER_ID[id].prijs);
+  bewaar('spel.boerderij', [...gekocht(), id]);
+  return true;
+}
+
+// ---------- Pixelart ----------
+// Extra kleuren voor de boerderij, bovenop KLEUR uit spel-sprites.js
+const K = {
+  ...KLEUR,
+  M: '#9e2835', // schuurrood
+  m: '#c23a3a', // schuurrood licht
+  D: '#6b2a20', // dakpannen donker
+  d: '#8c3a28', // dakpannen
+  e: '#d8c7a8', // kale muur
+  E: '#b9a585', // kale muur schaduw
+  f: '#7a5236', // vloerplanken
+  i: '#e8f6ff', // tegels badkamer
+  j: '#9ad0ec', // tegels badkamer voeg
+  C: '#ffd28a', // warm licht / gym muur
+  L: '#6a4c93', // paars (yogamat)
+  F: '#4a4a52', // ijzer
+};
+
+function maak(raster) {
+  const c = document.createElement('canvas');
+  c.width = Math.max(...raster.map((r) => r.length));
+  c.height = raster.length;
+  const ctx = c.getContext('2d');
+  raster.forEach((rij, y) =>
+    [...rij].forEach((t, x) => {
+      if (t === '.' || !K[t]) return;
+      ctx.fillStyle = K[t];
+      ctx.fillRect(x, y, 1, 1);
+    }),
+  );
+  return c;
+}
+
+const RASTERS = {
+  kip: [
+    '.....r..',
+    '....kwk.',
+    '....wkwo',
+    'k...ww..',
+    'kwwwwww.',
+    'kwswsww.',
+    '.kwwwwk.',
+    '...o.o..',
+  ],
+  kipPik: [
+    '........',
+    '........',
+    'k.......',
+    'kwwww.r.',
+    'kwswwwkw',
+    'kwwswwwo',
+    '.kwwwwk.',
+    '...o.o..',
+  ],
+  haan: [
+    '......rr..',
+    '.....rrr..',
+    '.....wkwo.',
+    'G....wwr..',
+    'GG..owwr..',
+    'GuG.ooo...',
+    '.GGoOooo..',
+    '..GoOOOo..',
+    '...ooooO..',
+    '....y.y...',
+    '...yy.yy..',
+  ],
+  haanKraai: [
+    '.....rr.oo',
+    '....rrr.o.',
+    '....wkwo..',
+    'G...wwr...',
+    'GG.owwr...',
+    'GuG.ooo...',
+    '.GGoOooo..',
+    '..GoOOOo..',
+    '...ooooO..',
+    '....y.y...',
+    '...yy.yy..',
+  ],
+  geit: [
+    '........k.k.',
+    '.........kk.',
+    '........wwwk',
+    'k......swkww',
+    'kwwwwwwwwwws',
+    '.wwswwwwww..',
+    '.wwwwwswww..',
+    '.ws.w..w.s..',
+    '.k..k..k.k..',
+  ],
+  geitSpring: [
+    '........k.k.',
+    '.........kk.',
+    'k.......wwwk',
+    'kwwwwwwswkww',
+    '.wwswwwwwwws',
+    '.wwwwwswww..',
+    'ws.w....w.s.',
+    'k..k....k..k',
+  ],
+  bad: [
+    'k..........',
+    'kss........',
+    'k..........',
+    'kwwwwwwwwwk',
+    'kwjjjjjjjwk',
+    '.kwwwwwwwk.',
+    '..k.....k..',
+  ],
+  halter: ['k.....k', 'kk...kk', 'kkFFFkk', 'kk...kk', 'k.....k'],
+  slot: ['..kkk..', '.ks.sk.', '.k...k.', 'kkkkkkk', 'kyyyyyk', 'kyykyyk', 'kyykyyk', 'kyyyyyk', 'kkkkkkk'],
+};
+
+const cache = new Map();
+export function boerderijPlaatje(naam) {
+  if (!cache.has(naam)) cache.set(naam, maak(RASTERS[naam]));
+  return cache.get(naam);
+}
+
+/** Icoontje voor de winkel (canvas): het dier, of het belangrijkste ding uit de kamer. */
+export function unlockIcoon(id) {
+  const u = PER_ID[id];
+  if (u.kat) return katPlaatje(u.kat, 'zit');
+  if (id === 'kippen') return boerderijPlaatje('kip');
+  if (id === 'haan') return boerderijPlaatje('haan');
+  if (id === 'geitjes') return boerderijPlaatje('geit');
+  if (id === 'keuken') return plaatje('oven');
+  if (id === 'badkamer') return boerderijPlaatje('bad');
+  return boerderijPlaatje('halter');
+}
+
+// ---------- De hele boerderij ----------
+export const HOOGTE = 100; // rijen; de breedte past zich aan het scherm aan
+const GRAS_Y = 74; // waar het gras begint
+const rect = (ctx, kleur, x, y, w, h) => {
+  ctx.fillStyle = K[kleur] ?? kleur;
+  ctx.fillRect(Math.round(x), Math.round(y), w, h);
+};
+const teken = (ctx, c, x, y, spiegel = false) => {
+  x = Math.round(x);
+  y = Math.round(y);
+  if (!spiegel) return ctx.drawImage(c, x, y);
+  ctx.save();
+  ctx.translate(x + c.width, y);
+  ctx.scale(-1, 1);
+  ctx.drawImage(c, 0, 0);
+  ctx.restore();
+};
+
+// vaste 'willekeurige' getallen, zodat gras en wolken elke keer gelijk zijn
+function rnd(zaad) {
+  let z = zaad;
+  return () => ((z = (z * 16807) % 2147483647) / 2147483647);
+}
+
+function lucht(ctx, W, t) {
+  const banden = ['#7cc6f5', '#8fd3ff', '#a6ddff', '#bfe7ff'];
+  banden.forEach((k, i) => rect(ctx, k, 0, i * 18, W, 18));
+  rect(ctx, '#bfe7ff', 0, 72, W, 4);
+  // zon
+  const zx = W - 18;
+  rect(ctx, 'y', zx - 4, 6, 9, 9);
+  rect(ctx, 'y', zx - 5, 8, 11, 5);
+  rect(ctx, 'y', zx - 2, 5, 5, 11);
+  rect(ctx, 'w', zx - 2, 8, 2, 2);
+  // twee wolkjes die langzaam voorbij drijven
+  [[0, 10, 0.6], [0.55, 24, 0.4]].forEach(([start, y, snel]) => {
+    const x = (((start * (W + 40) + t * snel) % (W + 40)) + W + 40) % (W + 40) - 20;
+    rect(ctx, 'w', x, y, 14, 3);
+    rect(ctx, 'w', x + 3, y - 2, 6, 2);
+    rect(ctx, 'w', x + 9, y - 1, 3, 1);
+    rect(ctx, 's', x + 1, y + 3, 12, 1);
+  });
+}
+
+function gras(ctx, W) {
+  rect(ctx, '#7ec850', 0, GRAS_Y - 2, W, 2);
+  rect(ctx, 'g', 0, GRAS_Y, W, HOOGTE - GRAS_Y);
+  const r = rnd(11);
+  for (let i = 0; i < W * 0.9; i++) {
+    const x = Math.floor(r() * W);
+    const y = GRAS_Y + 1 + Math.floor(r() * (HOOGTE - GRAS_Y - 2));
+    rect(ctx, 'G', x, y, 1, 1);
+    if (r() < 0.4) rect(ctx, 'G', x + 1, y - 1, 1, 1);
+  }
+  const bloem = ['w', 'y', 'p'];
+  for (let i = 0; i < W / 8; i++) rect(ctx, bloem[i % 3], Math.floor(r() * W), GRAS_Y + 3 + Math.floor(r() * 20), 1, 1);
+}
+
+// Het huis in doorsnede: zolder (gym), middelste verdieping (badkamer), beneden (keuken).
+const HUIS = { b: 52, zolder: [18, 37], midden: [40, 54], beneden: [57, 72] };
+
+function kaleKamer(ctx, x, y, w, h) {
+  rect(ctx, 'e', x, y, w, h);
+  rect(ctx, 'E', x, y, w, 1);
+  for (let i = 6; i < w; i += 9) rect(ctx, 'E', x + i, y + 3 + (i % 4), 1, 2); // scheurtjes
+  // lampje uit
+  rect(ctx, 'k', x + Math.floor(w / 2), y, 1, 3);
+  rect(ctx, 's', x + Math.floor(w / 2) - 1, y + 3, 3, 2);
+  // spinnenweb in de hoek
+  rect(ctx, 's', x + w - 4, y, 4, 1);
+  rect(ctx, 's', x + w - 1, y, 1, 4);
+  rect(ctx, 's', x + w - 3, y + 1, 1, 1);
+  rect(ctx, 's', x + w - 2, y + 2, 1, 1);
+}
+
+function lamp(ctx, x, y) {
+  rect(ctx, 'k', x, y, 1, 2);
+  rect(ctx, 'y', x - 1, y + 2, 3, 2);
+  rect(ctx, 'w', x, y + 3, 1, 1);
+}
+
+function keuken(ctx, x, y, w, h, t) {
+  rect(ctx, 'w', x, y, w, h);
+  // tegeltjes
+  for (let ty = y + 5; ty < y + h - 6; ty += 3)
+    for (let tx = x + ((ty / 3) % 2 ? 0 : 1); tx < x + w; tx += 3) rect(ctx, '#d6eef7', tx, ty, 2, 2);
+  lamp(ctx, x + w - 12, y);
+  // aanrecht met oven
+  const ov = plaatje(t % 2 ? 'ovenAan' : 'oven');
+  ctx.drawImage(ov, x + 2, y + h - 12, 12, 12);
+  rect(ctx, 'B', x + 15, y + h - 7, 14, 7);
+  rect(ctx, 'b', x + 15, y + h - 8, 14, 1);
+  rect(ctx, 'k', x + 18, y + h - 5, 3, 1);
+  rect(ctx, 'k', x + 24, y + h - 5, 3, 1);
+  // brood op het aanrecht
+  teken(ctx, plaatje('brood'), x + 18, y + h - 18);
+  // plankje met potjes
+  rect(ctx, 'b', x + 2, y + 3, 14, 1);
+  rect(ctx, 'r', x + 3, y, 3, 3);
+  rect(ctx, 'P', x + 7, y + 1, 2, 2);
+  rect(ctx, 'h', x + 11, y, 3, 3);
+  // stoom uit de oven
+  if (t % 4 < 2) rect(ctx, 's', x + 7, y + h - 15 - (t % 2), 1, 2);
+}
+
+function badkamer(ctx, x, y, w, h, t) {
+  for (let ty = y; ty < y + h; ty++) rect(ctx, ty % 3 ? 'i' : 'j', x, ty, w, 1);
+  for (let tx = x + 2; tx < x + w; tx += 4) rect(ctx, 'j', tx, y, 1, h);
+  lamp(ctx, x + 10, y);
+  // bad met belletjes
+  const bx = x + 17;
+  const bv = y + h;
+  rect(ctx, 'k', bx, bv - 7, 21, 6);
+  rect(ctx, 'w', bx + 1, bv - 6, 19, 4);
+  rect(ctx, 'u', bx + 1, bv - 6, 19, 1);
+  rect(ctx, 'k', bx + 2, bv - 1, 2, 1);
+  rect(ctx, 'k', bx + 17, bv - 1, 2, 1);
+  rect(ctx, 's', bx, bv - 11, 1, 4); // kraan
+  rect(ctx, 's', bx, bv - 11, 3, 1);
+  rect(ctx, 'w', bx + 4, bv - 9, 3, 2);
+  rect(ctx, 'w', bx + 9, bv - 10 - (t % 2), 2, 2);
+  rect(ctx, 'w', bx + 14, bv - 9 + (t % 2) - 1, 3, 2);
+  rect(ctx, 'w', bx + 11 + (t % 3), bv - 14 - (t % 4), 1, 1);
+  // spiegel en wastafel
+  rect(ctx, 'k', x + 3, y + 2, 8, 7);
+  rect(ctx, 'l', x + 4, y + 3, 6, 5);
+  rect(ctx, 'w', x + 5, y + 4, 1, 2);
+  rect(ctx, 'w', x + 2, y + 10, 10, 2);
+  rect(ctx, 's', x + 6, y + 12, 2, h - 12);
+  // plantje
+  rect(ctx, 'b', x + 12, y + h - 3, 3, 3);
+  rect(ctx, 'g', x + 11, y + h - 6, 5, 3);
+  rect(ctx, 'G', x + 13, y + h - 7, 1, 2);
+}
+
+function gym(ctx, x0, y, w, h, t, inZolder) {
+  // muur in warm licht, alleen binnen de schuine kap
+  for (let ty = y; ty < y + h; ty++) {
+    const [l, r] = inZolder(ty);
+    rect(ctx, ty % 4 ? 'C' : '#f5bf6a', l, ty, r - l, 1);
+  }
+  lamp(ctx, x0 + w / 2, y);
+  const vloer = y + h;
+  // yogamat
+  rect(ctx, 'L', x0 + 2, vloer - 1, 11, 1);
+  // bankje met halter die op en neer gaat
+  rect(ctx, 'F', x0 + 16, vloer - 4, 10, 2);
+  rect(ctx, 'F', x0 + 17, vloer - 2, 1, 2);
+  rect(ctx, 'F', x0 + 24, vloer - 2, 1, 2);
+  const hoog = t % 4 < 2 ? 0 : 2;
+  rect(ctx, 'F', x0 + 15, vloer - 9 + hoog, 12, 1);
+  rect(ctx, 'k', x0 + 14, vloer - 11 + hoog, 2, 5);
+  rect(ctx, 'k', x0 + 26, vloer - 11 + hoog, 2, 5);
+  // rekje met halters
+  rect(ctx, 'b', x0 + 30, vloer - 7, 8, 1);
+  rect(ctx, 'b', x0 + 30, vloer - 1, 8, 1);
+  rect(ctx, 'b', x0 + 30, vloer - 7, 1, 7);
+  rect(ctx, 'b', x0 + 37, vloer - 7, 1, 7);
+  for (const hy of [vloer - 10, vloer - 4]) {
+    rect(ctx, 'k', x0 + 31, hy, 2, 3);
+    rect(ctx, 'F', x0 + 33, hy + 1, 2, 1);
+    rect(ctx, 'k', x0 + 35, hy, 2, 3);
+  }
+  // kettlebell
+  rect(ctx, 'k', x0 + 6, vloer - 5, 4, 4);
+  rect(ctx, 'k', x0 + 7, vloer - 7, 2, 1);
+  rect(ctx, 'k', x0 + 6, vloer - 6, 1, 1);
+  rect(ctx, 'k', x0 + 9, vloer - 6, 1, 1);
+}
+
+function huis(ctx, hx, b, t) {
+  const W = HUIS.b;
+  const midden = hx + W / 2;
+  const [zt, zb] = HUIS.zolder;
+  // breedte van de zolder op rij y: schuine kap van de nok (zt-4) naar de dakgoot (zb+2)
+  const kap = (y) => {
+    const p = (y - (zt - 6)) / (zb + 2 - (zt - 6));
+    const half = Math.max(0, p * (W / 2 + 4));
+    return [Math.round(midden - half), Math.round(midden + half)];
+  };
+  // dak (dikke schuine rand van dakpannen)
+  for (let y = zt - 6; y <= zb + 2; y++) {
+    const [l, r] = kap(y);
+    rect(ctx, (y % 2 ? 'd' : 'D'), l - 3, y, r - l + 6, 1);
+  }
+  // binnenkant zolder
+  const binnen = (y) => {
+    const [l, r] = kap(y);
+    return [Math.max(l + 1, hx + 2), Math.min(r - 1, hx + W - 2)];
+  };
+  if (b.has('gym')) gym(ctx, hx + 2, zt, W - 4, zb - zt, t, binnen);
+  else {
+    for (let y = zt; y < zb; y++) {
+      const [l, r] = binnen(y);
+      rect(ctx, 'e', l, y, r - l, 1);
+    }
+    rect(ctx, 's', midden - 6, zb - 6, 5, 6); // oude doos
+    rect(ctx, 'E', midden - 6, zb - 6, 5, 1);
+    rect(ctx, 's', midden + 4, zb - 4, 4, 4);
+  }
+  // nokje
+  rect(ctx, 'D', midden - 1, zt - 8, 2, 2);
+
+  // muren en vloeren
+  rect(ctx, 'M', hx, zb, W, HUIS.beneden[1] - zb + 1);
+  rect(ctx, 'f', hx - 1, zb, W + 2, 3); // vloer zolder
+  rect(ctx, 'f', hx - 1, HUIS.midden[1], W + 2, 3);
+  rect(ctx, 'B', hx - 2, HUIS.beneden[1], W + 4, 3); // fundering
+  for (let y = zb + 4; y < HUIS.beneden[1]; y += 4) {
+    rect(ctx, 'm', hx, y, 2, 1);
+    rect(ctx, 'm', hx + W - 2, y, 2, 1);
+  }
+
+  const kx = hx + 2;
+  const kw = W - 4;
+  const [my, mb] = HUIS.midden;
+  if (b.has('badkamer')) badkamer(ctx, kx, my, kw, mb - my, t);
+  else kaleKamer(ctx, kx, my, kw, mb - my);
+  const [by, bb] = HUIS.beneden;
+  if (b.has('keuken')) keuken(ctx, kx, by, kw, bb - by, t);
+  else kaleKamer(ctx, kx, by, kw, bb - by);
+
+  // ladder door het huis
+  for (const [boven, onder] of [[zb - 6, my], [my, by]]) {
+    const lx = hx + W - 9;
+    rect(ctx, 'b', lx, boven, 1, onder - boven + 3);
+    rect(ctx, 'b', lx + 4, boven, 1, onder - boven + 3);
+    for (let y = boven + 2; y < onder + 3; y += 3) rect(ctx, 'B', lx + 1, y, 3, 1);
+  }
+
+  // bakkerijbordje aan de muur, als de keuken er is
+  if (b.has('keuken')) {
+    const sx = hx - 9;
+    rect(ctx, 'B', sx + 4, by + 1, 6, 1);
+    rect(ctx, 'k', sx, by + 2, 9, 9);
+    rect(ctx, 'c', sx + 1, by + 3, 7, 7);
+    ctx.drawImage(plaatje('brood'), sx + 1, by + 3, 7, 7);
+  }
+}
+
+function hek(ctx, x0, x1) {
+  const y = GRAS_Y - 8;
+  rect(ctx, 'b', x0, y + 2, x1 - x0, 1);
+  rect(ctx, 'b', x0, y + 6, x1 - x0, 1);
+  for (let x = x0; x < x1; x += 6) {
+    rect(ctx, 'B', x, y, 2, 10);
+    rect(ctx, 'b', x, y, 1, 9);
+  }
+}
+
+function kippenhok(ctx, x) {
+  const y = GRAS_Y - 14;
+  // dakje
+  for (let i = 0; i < 6; i++) rect(ctx, i % 2 ? 'd' : 'D', x - 1 + i, y + 5 - i, 20 - 2 * i, 1);
+  rect(ctx, 'm', x, y + 6, 18, 10);
+  rect(ctx, 'M', x, y + 6, 18, 1);
+  rect(ctx, 'k', x + 7, y + 10, 4, 6); // deurtje
+  rect(ctx, 'h', x + 2, y + 14, 3, 2); // stro
+  rect(ctx, 'h', x + 13, y + 14, 4, 2);
+  // plankje omhoog
+  rect(ctx, 'b', x + 18, y + 15, 4, 1);
+}
+
+function wei(ctx, x0, x1) {
+  const y = GRAS_Y + 4;
+  rect(ctx, 'b', x0, y, x1 - x0, 1);
+  rect(ctx, 'b', x0, y + 4, x1 - x0, 1);
+  for (let x = x0; x <= x1; x += 8) rect(ctx, 'B', x, y - 2, 2, 8);
+  rect(ctx, 'B', x1, y - 2, 2, 8);
+}
+
+/**
+ * Tekent de hele boerderij. W = breedte in pixels (minstens ~130), t = tik (telt op, ongeveer 4 per seconde),
+ * b = Set met unlocks (zie bezit()).
+ */
+export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
+  ctx.imageSmoothingEnabled = false;
+  // Is het doek hoger dan de tekening (schermvullend), dan komt er lucht boven en gras onder bij.
+  // `onder` = rijen die onderin onder het menu verdwijnen; daar staat alleen gras.
+  const dy = Math.max(0, H - onder - HOOGTE);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  rect(ctx, '#7cc6f5', 0, 0, W, dy);
+  // extra wolkjes hoog in de lucht
+  for (const [start, y, snel] of [[0.2, 0.25, 0.3], [0.75, 0.55, 0.5], [0.45, 0.8, 0.2]]) {
+    if (dy < 30) break;
+    const x = (((start * (W + 40) + t * 0.25 * snel) % (W + 40)) + W + 40) % (W + 40) - 20;
+    const wy = Math.round(y * (dy - 10)) + 4;
+    rect(ctx, 'w', x, wy, 12, 3);
+    rect(ctx, 'w', x + 3, wy - 2, 5, 2);
+    rect(ctx, 's', x + 1, wy + 3, 10, 1);
+  }
+  // extra gras onder de tekening, met sprietjes en bloemetjes
+  if (H > dy + HOOGTE) {
+    rect(ctx, 'g', 0, dy + HOOGTE, W, H);
+    const r = rnd(5);
+    for (let i = 0; i < (W * (H - dy - HOOGTE)) / 20; i++) {
+      const x = Math.floor(r() * W);
+      const y = dy + HOOGTE + Math.floor(r() * (H - dy - HOOGTE));
+      rect(ctx, r() < 0.08 ? ['w', 'y', 'p'][i % 3] : 'G', x, y, 1, 1);
+    }
+  }
+  ctx.translate(0, dy);
+  lucht(ctx, Math.min(W, ctx.canvas.width), t * 0.25);
+  gras(ctx, W);
+
+  const extra = Math.max(0, W - 130);
+  const hx = 12 + Math.round(extra * 0.15);
+  const rechts = hx + HUIS.b + 6; // begin van het erf rechts van het huis
+  hek(ctx, rechts, W);
+  huis(ctx, hx, b, t);
+
+  // pad van de deur naar beneden
+  rect(ctx, '#e4a672', hx + 20, GRAS_Y + 1, 10, HOOGTE - GRAS_Y);
+  rect(ctx, '#c98b59', hx + 20, GRAS_Y + 1, 1, HOOGTE - GRAS_Y);
+  rect(ctx, '#c98b59', hx + 29, GRAS_Y + 1, 1, HOOGTE - GRAS_Y);
+
+  const hokX = rechts + 4 + Math.round(extra * 0.1);
+  if (b.has('kippen') || b.has('haan')) kippenhok(ctx, hokX);
+
+  // geitjes in hun wei rechtsonder
+  const weiX = W - 36 - Math.round(extra * 0.05);
+  if (b.has('geitjes')) {
+    wei(ctx, weiX, W - 2);
+    const g = boerderijPlaatje('geit');
+    const sprong = boerderijPlaatje('geitSpring');
+    const springt = t % 14 < 3;
+    teken(ctx, springt ? sprong : g, weiX + 18, GRAS_Y + 5 - (springt ? (t % 14 === 1 ? 4 : 2) : 0));
+    const wandel = Math.round(Math.sin(t / 9) * 2);
+    teken(ctx, g, weiX + 6 + wandel, GRAS_Y + 14, true);
+  }
+
+  // kippen scharrelen voor het hok
+  if (b.has('kippen')) {
+    const kip = boerderijPlaatje('kip');
+    const pik = boerderijPlaatje('kipPik');
+    [[0, 0], [8, 7], [15, 2]].forEach(([dx, dy], i) => {
+      const fase = (t + i * 5) % 16;
+      const loop = Math.round(Math.sin((t + i * 13) / 7) * 3);
+      const x = hokX + dx + loop;
+      teken(ctx, fase < 4 ? pik : kip, x, GRAS_Y + 2 + dy, Math.cos((t + i * 13) / 7) < 0);
+    });
+  }
+
+  // de haan op het dak van het hok, kraait af en toe
+  if (b.has('haan')) {
+    const kraait = t % 24 < 4;
+    teken(ctx, boerderijPlaatje(kraait ? 'haanKraai' : 'haan'), hokX + 4, GRAS_Y - 14 - 10);
+    if (kraait) {
+      rect(ctx, 'k', hokX + 16, GRAS_Y - 30 - (t % 2), 1, 3);
+      rect(ctx, 'k', hokX + 15, GRAS_Y - 28 - (t % 2), 2, 1);
+    }
+  }
+
+  // Dexter zit naast het pad, Willem (met halo) op de nok van het dak
+  if (b.has('dexter')) {
+    const houding = t % 20 < 10 ? 'zit' : t % 2 ? 'graaf1' : 'graaf2';
+    teken(ctx, katPlaatje('cyperse', houding), hx + 32, GRAS_Y + 8);
+  }
+  if (b.has('willem')) {
+    teken(ctx, katPlaatje('zwartwit', 'zit'), hx + HUIS.b / 2 - 6, HUIS.zolder[0] - 17);
+  }
+}

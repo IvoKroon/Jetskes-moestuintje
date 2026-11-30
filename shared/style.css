@@ -114,6 +114,24 @@ p { margin: 0 0 12px; }
 
 /* Homepage */
 .home-kop { text-align: center; margin: 8px 0 20px; }
+/* De boerderij als vaste achtergrond achter de homepage (src/boerderij.js) */
+.boerderij-doek { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: -1; display: block; }
+body:has(.boerderij-doek) { background: #7cc6f5; }
+.home-kop h1 { text-shadow: 2px 2px 0 var(--wit); }
+.bekijk-knop { background: var(--papier); text-align: left; }
+.bekijk-knop .sprite { flex: none; }
+/* Bakkerij op slot: grijs met een slotje over het brood */
+.keuzes .knop.op-slot { background: #c9bfae; border-style: dashed; }
+.knop.op-slot .slot-icoon .sprite:first-child { filter: grayscale(1); opacity: 0.6; }
+.slot-icoon { position: relative; flex: none; display: inline-flex; }
+.slot-icoon .slotje { position: absolute; right: -6px; bottom: -6px; width: 21px; height: 27px; }
+.kijk-terug { display: none; }
+body.kijk-boerderij #app { display: none; }
+body.kijk-boerderij .kijk-terug {
+  display: flex; gap: 12px; justify-content: center;
+  position: fixed; left: 0; right: 0; top: calc(16px + env(safe-area-inset-top)); z-index: 5; padding: 0 16px;
+}
+.kijk-terug .knop { flex: 1; max-width: 180px; min-height: 40px; font-size: 10px; padding: 8px; }
 .home-kop .sprites { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
 .home-kop .zon { position: absolute; top: 12px; right: 12px; }
 .begroeting { margin-bottom: 24px; }
