@@ -2,6 +2,7 @@
 import { lees, bewaar } from '../shared/opslag.js';
 import { plaatje, plaatjeUrl, katPlaatje, maakGrond, maakGras, tekenTekst, KLEUR } from './spel-sprites.js';
 import { geluid } from './spel-geluid.js';
+import { GYM, TEST_GYM, heeftGym, maakKlap, werkKlapBij, tekenKlap, vulKnop, toonKnop } from './spel-gym.js';
 import { bewaarOogst, eigenKatten, KATTEN, KAT_PUNTEN, GEWAS_NAMEN } from './spel-markt.js';
 import { FRENZY, maakFrenzy, werkFrenzyBij, tekenFrenzy, pluk, plukOver } from './spel-frenzy.js';
 import { WEER_SOORTEN, maakWeer, wisselWeer, werkWeerBij, slaInBij, windKracht, tekenWeerVeld, tekenLucht } from './spel-weer.js';
@@ -194,6 +195,7 @@ function nieuwSpel() {
     open: new Set(Object.keys(GEWASSEN).filter((g) => GEWASSEN[g].vanaf === 0)),
     geoogst: {},
     weggejaagd: 0,
+    gym: heeftGym() ? { klok: GYM.elke, klap: null } : null, // de gym-knop (spel-gym.js), alleen als je de gym hebt
     schud: 0,
     frenzy: null, // de vlierbes frenzy, als die bezig is
     volgendeFrenzy: FRENZY_NA, // op deze speeltijd (S.tijd) begint de volgende
@@ -480,6 +482,12 @@ function raakBeestje(b) {
     geluid.piep();
     return;
   }
+  verjaag(b);
+}
+
+/** Het beestje is weggejaagd: punten, en hij rent weg. */
+function verjaag(b) {
+  const info = BEESTJES[b.soort];
   S.weggejaagd++;
   zweef(`+${info.punten}`, b.x, b.y - 8, KLEUR.w);
   stof(b.x, b.y, b.soort === 'slak' ? KLEUR.y : KLEUR.g, 6, true);
@@ -772,6 +780,7 @@ function teken() {
 
   if (S.frenzy) tekenFrenzy(ctx, S.frenzy, W, H, S.tijd + S.frenzyTijd);
   else tekenWeerVeld(ctx, S.weer, H, S.tijd, VAK); // tijdens de frenzy staat het weer stil
+  if (S.gym?.klap && !S.frenzy) tekenKlap(ctx, S.gym.klap, W, H);
 
   for (const d of S.deeltjes) {
     ctx.fillStyle = d.kleur;
@@ -1160,6 +1169,7 @@ function lus(nu) {
       werkKatBij(dt);
       werkVogelsBij(S.lucht, dt, W, S.weer.nu !== 'storm'); // bij storm vliegen er geen vogels
       werkMolBij(S.mol, dt);
+      werkGym(dt);
       if (toestand === 'spelen' && S.tijd >= S.volgendeFrenzy) startFrenzy();
     }
   }
@@ -1169,6 +1179,81 @@ function lus(nu) {
   }
   requestAnimationFrame(lus);
 }
+
+// ---------- De gym-knop ----------
+// Eén keer per GYM.elke seconden: Jetske doet alles in één klap (zie spel-gym.js).
+// De schokgolf doet per vakje en beestje precies wat een tik zou doen, dus punten en oogst tellen gewoon mee.
+
+const gymKnop = $('gymKnop');
+const gymTekst = $('gymTekst'); // 'PIM POWER!' groot over het veld zolang Jetske er staat
+vulKnop(gymKnop);
+
+function werkGym(dt) {
+  if (!S.gym || toestand !== 'spelen') return;
+  S.gym.klok = Math.max(0, S.gym.klok - dt);
+  toonKnop(gymKnop, S.gym.klok);
+  const k = S.gym.klap;
+  if (!k) return;
+  const bezig = werkKlapBij(k, dt);
+  if (k.golf >= 0 && !k.knal) {
+    k.knal = true;
+    S.schud = 0.3;
+    geluid.donder();
+    trilling(60);
+  }
+  if (k.golf >= 0) {
+    const raakt = (x, y) => Math.hypot(x - k.x, y - k.y) <= k.golf;
+    for (const v of S.vakken) {
+      if (k.geraakt.has(v) || !raakt(v.x + VAK / 2, v.y + VAK / 2)) continue;
+      k.geraakt.add(v);
+      if (v.fase === 'groeit' && v.dorstig) geefWater(v);
+      else if (v.fase === 'rijp') oogst(v);
+      else if (v.fase === 'rot') {
+        stof(v.x + 8, v.y + 9, KLEUR.x, 6);
+        Object.assign(v, { fase: 'leeg', gewas: null, t: 0 });
+      }
+    }
+    for (const b of S.beestjes) {
+      // lieveheersbeestjes zijn vriendjes, die laat de golf met rust
+      if (b.soort === 'lieveheersbeestje' || (b.fase !== 'loop' && b.fase !== 'eet') || k.geraakt.has(b) || !raakt(b.x, b.y)) continue;
+      k.geraakt.add(b);
+      b.schrik = 0;
+      verjaag(b);
+    }
+    const mol = S.mol;
+    if (mol.plek && !k.geraakt.has(mol) && raakt(mol.plek.x, mol.plek.y - 3)) {
+      k.geraakt.add(mol);
+      tikMol(mol, mol.plek.x, mol.plek.y - 3);
+    }
+  }
+  if (!bezig) {
+    S.gym.klap = null;
+    gymTekst.hidden = true;
+  }
+}
+
+gymKnop.addEventListener('click', () => {
+  if (toestand !== 'spelen' || S.frenzy || !S.gym) return;
+  geluid.wakker();
+  if (S.gym.klok > 0 || S.gym.klap) {
+    // nog niet opgeladen: even schudden
+    geluid.nee();
+    gymKnop.classList.remove('nee');
+    void gymKnop.offsetWidth;
+    gymKnop.classList.add('nee');
+    return;
+  }
+  S.gym.klap = maakKlap(W / 2, H / 2);
+  S.gym.klok = GYM.elke;
+  toonKnop(gymKnop, S.gym.klok);
+  gymTekst.hidden = false;
+  gymTekst.classList.remove('nieuw');
+  void gymTekst.offsetWidth; // animatie opnieuw starten
+  gymTekst.classList.add('nieuw');
+  geluid.kracht();
+  trilling(40);
+  melding('Jetske komt uit de gym! Alles in één klap');
+});
 
 function toonStand() {
   scoreEl.textContent = S.score;
@@ -1186,6 +1271,8 @@ function toonStand() {
 
 function toon(naam) {
   for (const [n, el] of Object.entries(schermen)) el.hidden = n !== naam;
+  gymKnop.hidden = !S?.gym;
+  gymTekst.hidden = !S?.gym?.klap || naam !== null;
   document.body.classList.toggle('speelt', naam === null);
 }
 
@@ -1279,8 +1366,8 @@ function toonTop(top, plek = null) {
 }
 
 function toonOnline() {
-  // speeltijd inclusief de frenzy's; een testpotje (?frenzy=1 of ?weer=...) gaat niet naar de online top 10
-  teVersturen = S.score > 0 && !TEST_FRENZY && !TEST_WEER ? { score: S.score, tijd: S.tijd + S.frenzyTijd } : null;
+  // speeltijd inclusief de frenzy's; een testpotje (?frenzy=1, ?weer=... of ?gym=1) gaat niet naar de online top 10
+  teVersturen = S.score > 0 && !TEST_FRENZY && !TEST_WEER && !TEST_GYM ? { score: S.score, tijd: S.tijd + S.frenzyTijd } : null;
   naamForm.hidden = !teVersturen;
   naamForm.querySelector('.naam-rij').hidden = false;
   naamVeld.disabled = naamKnop.disabled = false;
