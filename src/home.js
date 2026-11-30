@@ -2,7 +2,7 @@ import { PLANNER_AAN } from '../shared/functies.js';
 import { sprite } from '../shared/sprites.js';
 import { lees } from '../shared/opslag.js';
 import { BEGROETING } from './config.js';
-import { haalTop, vulLijst } from '../shared/highscore.js';
+import { haalTop, vulLijst, vulLeeg } from '../shared/highscore.js';
 import { startWillem } from './willem.js';
 import { startBoerderij } from './boerderij.js';
 import { aantalUnlocks, totaalUnlocks } from '../spel/spel-boerderij.js';
@@ -84,17 +84,17 @@ function render(root) {
   if (laatste?.tekst) weetjes.append(el('p', '', `Laatst in de tuin: ${laatste.tekst}`));
   else weetjes.hidden = true;
 
-  // Online top 5 van het spel; verschijnt alleen als die er is
+  // Online top 5 van het spel. Staat er meteen (met lege regels), zodat de pagina niet verspringt
+  // als de scores binnenkomen; alleen als er niets op te halen valt verdwijnt hij weer.
   const online = el('section', 'kader weetjes online-top');
-  online.hidden = true;
   const ol = el('ol');
   const alles = el('a', 'alle-scores', 'Bekijk de hele highscorelijst');
   alles.href = './highscore/';
   online.append(el('h2', '', 'Top 5 Tuinieren'), ol, alles);
+  vulLeeg(ol, 5);
   haalTop().then((top) => {
-    if (!top?.length) return;
-    vulLijst(ol, top.slice(0, 5));
-    online.hidden = false;
+    if (!top?.length) online.hidden = true;
+    else vulLijst(ol, top.slice(0, 5));
   });
 
   root.replaceChildren(kop, begroeting, keuzes, weetjes, online);

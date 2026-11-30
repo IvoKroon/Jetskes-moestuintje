@@ -148,6 +148,7 @@ body.kijk-boerderij .kijk-terug {
 .online-top ol { margin: 0; padding: 0 0 0 28px; }
 .online-top li { margin-bottom: 6px; }
 .online-top li span:last-child { float: right; }
+.laden { opacity: 0.3; }
 .alle-scores { display: block; margin-top: 8px; padding: 8px 0; color: inherit; text-align: center; }
 
 .binnenkort { text-align: center; }

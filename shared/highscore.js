@@ -39,6 +39,16 @@ export function stuurScore(naam, score, tijd) {
 export const laatsteNaam = () => lees('spel.naam', '');
 export const bewaarNaam = (naam) => bewaar('spel.naam', naam);
 
+// Vult een <ol> met lege regels zolang de top nog laadt, zodat de pagina niet verspringt.
+export function vulLeeg(ol, aantal) {
+  ol.replaceChildren(...Array.from({ length: aantal }, () => {
+    const li = document.createElement('li');
+    li.className = 'laden';
+    li.append(Object.assign(document.createElement('span'), { textContent: '...' }), document.createElement('span'));
+    return li;
+  }));
+}
+
 // Vult een <ol> met de top. markeer = plek (1..10) die oplicht.
 export function vulLijst(ol, top, markeer = null) {
   ol.replaceChildren();

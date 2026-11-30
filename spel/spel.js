@@ -8,7 +8,7 @@ import { WEER_SOORTEN, maakWeer, wisselWeer, werkWeerBij, slaInBij, windKracht, 
 import { maakLucht, werkVogelsBij, tekenVogels } from './spel-vogel.js';
 import { maakMol, werkMolBij, tekenMol, tikMol } from './spel-mol.js';
 import { tekenMuis, maakDexter, werkDexterBij, tekenDexter } from './spel-muis.js';
-import { haalTop, stuurScore, vulLijst, laatsteNaam, bewaarNaam } from '../shared/highscore.js';
+import { haalTop, stuurScore, vulLijst, vulLeeg, laatsteNaam, bewaarNaam } from '../shared/highscore.js';
 
 // ---------- Instellingen ----------
 
@@ -1232,7 +1232,10 @@ const onlineRecords = $('onlineRecords');
 let teVersturen = null; // { score, tijd } van het spel dat net klaar is
 
 function toonTop(top, plek = null) {
-  if (!top?.length) return;
+  if (!top?.length) {
+    onlineRecords.hidden = true;
+    return;
+  }
   vulLijst($('onlineScores'), top, plek);
   onlineRecords.hidden = false;
 }
@@ -1245,7 +1248,9 @@ function toonOnline() {
   naamVeld.disabled = naamKnop.disabled = false;
   naamVeld.value = laatsteNaam();
   naamMelding.textContent = '';
-  onlineRecords.hidden = true;
+  // meteen ruimte vrijhouden voor de top 10, zodat het eindscherm niet verspringt als hij binnenkomt
+  vulLeeg($('onlineScores'), 10);
+  onlineRecords.hidden = false;
   haalTop().then((top) => toestand === 'einde' && toonTop(top));
 }
 
