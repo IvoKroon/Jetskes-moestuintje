@@ -1147,6 +1147,7 @@ function lus(nu) {
 // De schokgolf doet per vakje en beestje precies wat een tik zou doen, dus punten en oogst tellen gewoon mee.
 
 const gymKnop = $('gymKnop');
+const gymTekst = $('gymTekst'); // 'PIM POWER!' groot over het veld zolang Jetske er staat
 vulKnop(gymKnop);
 
 function werkGym(dt) {
@@ -1187,7 +1188,10 @@ function werkGym(dt) {
       tikMol(mol, mol.plek.x, mol.plek.y - 3);
     }
   }
-  if (!bezig) S.gym.klap = null;
+  if (!bezig) {
+    S.gym.klap = null;
+    gymTekst.hidden = true;
+  }
 }
 
 gymKnop.addEventListener('click', () => {
@@ -1204,6 +1208,10 @@ gymKnop.addEventListener('click', () => {
   S.gym.klap = maakKlap(W / 2, H / 2);
   S.gym.klok = GYM.elke;
   toonKnop(gymKnop, S.gym.klok);
+  gymTekst.hidden = false;
+  gymTekst.classList.remove('nieuw');
+  void gymTekst.offsetWidth; // animatie opnieuw starten
+  gymTekst.classList.add('nieuw');
   geluid.kracht();
   trilling(40);
   melding('Jetske komt uit de gym! Alles in één klap');
@@ -1226,6 +1234,7 @@ function toonStand() {
 function toon(naam) {
   for (const [n, el] of Object.entries(schermen)) el.hidden = n !== naam;
   gymKnop.hidden = !S?.gym;
+  gymTekst.hidden = !S?.gym?.klap || naam !== null;
   document.body.classList.toggle('speelt', naam === null);
 }
 
