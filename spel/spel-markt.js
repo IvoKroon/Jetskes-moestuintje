@@ -1,5 +1,5 @@
 // Gedeelde logica van het spel, de markt (markt/) en de bakkerij (bakkerij/):
-// je oogst gaat in de voorraad, op de markt verkoop je hem voor munten en koop je de katten,
+// je oogst gaat in de voorraad, op de markt verkoop je hem voor munten en bouw je je boerderij uit,
 // in de bakkerij bak je er taarten van.
 // Alles wordt op het apparaat bewaard (los van de online highscore, die alleen over de score gaat).
 import { lees, bewaar } from '../shared/opslag.js';
@@ -44,17 +44,22 @@ export const KATTEN = {
   zwartwit: { naam: 'Willem', tekst: 'Zwart-witte kat met een aureooltje. Een echte engel.' },
 };
 
-// De katten zijn een flink spaardoel, elk met een vaste prijs: Dexter eerst, Willem kost veel meer.
-const KAT_PRIJZEN = { cyperse: 100, zwartwit: 250 };
+// De katten koop je niet: ze komen op je boerderij wonen zodra je record (beste potje) hoog genoeg is.
+// Wie een kat vroeger al op de markt gekocht heeft (sleutel spel.katten), houdt hem gewoon.
+export const KAT_PUNTEN = { cyperse: 3000, zwartwit: 5000 };
 
-// De bakkerij moet je eerst kopen voordat je er taarten kunt bakken.
+// De bakkerij zit in de nieuwe keuken: bouw je de keuken (op de markt of in de bakkerij), dan is de bakkerij open.
+// Opgeslagen onder de oude sleutel spel.bakkerij, zodat een al gekochte bakkerij meteen een keuken is.
 export const BAKKERIJ_PRIJS = 50;
 
 export const voorraad = () => lees('spel.voorraad', {}) ?? {};
 export const munten = () => lees('spel.munten', 0) ?? 0;
-export const eigenKatten = () => (lees('spel.katten', []) ?? []).filter((k) => KATTEN[k]);
+export const record = () => lees('spel.highscore', 0) ?? 0;
+export const eigenKatten = () => {
+  const gekocht = (lees('spel.katten', []) ?? []).filter((k) => KATTEN[k]);
+  return Object.keys(KATTEN).filter((k) => gekocht.includes(k) || record() >= KAT_PUNTEN[k]);
+};
 export const heeftBakkerij = () => lees('spel.bakkerij', false) === true;
-export const katPrijs = (soort) => KAT_PRIJZEN[soort];
 
 /** Na elke oogst: één stuk (of bij de vlierbessen meteen een heel trosje) erbij in de voorraad. */
 export function bewaarOogst(gewas, aantal = 1) {
@@ -105,19 +110,11 @@ export function bak(recept) {
   return true;
 }
 
-/** Koopt de bakkerij voor BAKKERIJ_PRIJS munten. Geeft true als het gelukt is. */
+/** Bouwt de keuken (en opent zo de bakkerij) voor BAKKERIJ_PRIJS munten. Geeft true als het gelukt is. */
 export function koopBakkerij() {
   if (heeftBakkerij() || munten() < BAKKERIJ_PRIJS) return false;
   bewaar('spel.munten', munten() - BAKKERIJ_PRIJS);
   bewaar('spel.bakkerij', true);
-  return true;
-}
-
-export function koopKat(soort) {
-  const prijs = katPrijs(soort);
-  if (!prijs || eigenKatten().includes(soort) || munten() < prijs) return false;
-  bewaar('spel.munten', munten() - prijs);
-  bewaar('spel.katten', [...eigenKatten(), soort]);
   return true;
 }
 

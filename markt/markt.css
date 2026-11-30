@@ -48,7 +48,8 @@ body { background: var(--gras-donker); }
 .knop:disabled { opacity: 0.55; cursor: default; }
 .knop:disabled:active { transform: none; box-shadow: var(--schaduw); }
 
-.katten img.kat { width: 66px; height: 55px; flex: none; }
+.katten img.icoon { width: 48px; height: 40px; flex: none; object-fit: contain; }
+.katten .punten { flex: none; font-size: 9px; text-align: right; max-width: 72px; }
 .katten img.op-slot { filter: grayscale(1) brightness(0.8); opacity: 0.6; }
 .katten li.van-jou strong { color: var(--gras-donker); }
 

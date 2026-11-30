@@ -3,6 +3,8 @@ import { lees } from '../shared/opslag.js';
 import { BEGROETING } from './config.js';
 import { haalTop, vulLijst } from '../shared/highscore.js';
 import { startWillem } from './willem.js';
+import { startBoerderij } from './boerderij.js';
+import { aantalUnlocks, totaalUnlocks } from '../spel/spel-boerderij.js';
 
 function el(tag, klasse, tekst) {
   const e = document.createElement(tag);
@@ -12,14 +14,15 @@ function el(tag, klasse, tekst) {
 }
 
 function render(root) {
+  // De boerderij bovenaan groeit met alles wat ze op de markt koopt (spel/spel-boerderij.js)
   const kop = el('header', 'home-kop');
-  const rij = el('div', 'sprites');
-  ['wortel', 'tomaat', 'aardbei', 'radijs', 'pompoen'].forEach((naam, i) => {
-    const s = sprite(naam, { grootte: 40, klasse: 'wiebel' });
-    s.style.animationDelay = `${i * 0.2}s`;
-    rij.append(s);
-  });
-  kop.append(rij, el('h1', '', 'Jetskes moestuintje'));
+  const boerderij = el('div', 'boerderij');
+  const n = aantalUnlocks();
+  const teller = el('a', 'boerderij-teller', n
+    ? `Boerderij: ${n} van ${totaalUnlocks}`
+    : 'Je boerderij is nog leeg. Bouw hem op de markt!');
+  teller.href = './markt/#boerderij';
+  kop.append(boerderij, el('h1', '', 'Jetskes moestuintje'), teller);
 
   const begroeting = el('section', 'kader begroeting');
   begroeting.append(
@@ -53,7 +56,7 @@ function render(root) {
   bakkerij.href = './bakkerij/';
   const bakkerijTekst = el('span', '', 'Bakkerij');
   bakkerijTekst.append(
-    el('small', '', bakkerijOpen ? 'Bak lekkers van je oogst' : 'Op slot: koop hem voor 50 munten'),
+    el('small', '', bakkerijOpen ? 'Bak lekkers van je oogst' : 'Op slot: bouw eerst de nieuwe keuken'),
   );
   bakkerij.append(sprite('brood', { grootte: 40 }), bakkerijTekst);
 
@@ -77,6 +80,7 @@ function render(root) {
   });
 
   root.replaceChildren(kop, begroeting, keuzes, weetjes, online);
+  startBoerderij(boerderij);
 }
 
 const app = document.getElementById('app');

@@ -31,11 +31,11 @@ const aantalTeBakken = (recept, v) => Math.min(...Object.entries(RECEPTEN[recept
 function tekenDicht() {
   const tekort = BAKKERIJ_PRIJS - munten();
   $('dichtTekst').textContent = tekort > 0
-    ? `De bakkerij is nog dicht. Voor ${BAKKERIJ_PRIJS} munten is hij van jou. Je mist nog ${tekort} munten: verkoop je oogst op de markt!`
-    : `De bakkerij is nog dicht. Voor ${BAKKERIJ_PRIJS} munten is hij van jou en bak je lekkers van je oogst.`;
+    ? `De bakkerij zit in de nieuwe keuken van je boerderij. Bouw de keuken voor ${BAKKERIJ_PRIJS} munten. Je mist nog ${tekort} munten: verkoop je oogst op de markt!`
+    : `De bakkerij zit in de nieuwe keuken van je boerderij. Bouw de keuken voor ${BAKKERIJ_PRIJS} munten en bak lekkers van je oogst.`;
   $('dichtBalk').style.width = `${Math.min(munten() / BAKKERIJ_PRIJS, 1) * 100}%`;
   const knop = $('koopBakkerij');
-  knop.replaceChildren(img('muntje'), `Koop voor ${BAKKERIJ_PRIJS}`);
+  knop.replaceChildren(img('muntje'), `Bouw de keuken: ${BAKKERIJ_PRIJS}`);
   knop.disabled = tekort > 0;
   knop.classList.toggle('groen', tekort <= 0);
 }

@@ -113,7 +113,19 @@ p { margin: 0 0 12px; }
 .menu a.actief { background: var(--grond); color: var(--geel); }
 
 /* Homepage */
-.home-kop { text-align: center; margin: 8px 0 20px; }
+.home-kop { text-align: center; margin: 0 0 20px; }
+/* De boerderij: van rand tot rand, over de opvulling van #app heen */
+.boerderij {
+  margin: -16px -16px 12px;
+  height: 300px;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  border-bottom: var(--rand) solid var(--inkt);
+}
+.boerderij-doek { display: block; flex: none; }
+.home-kop h1 { margin-bottom: 6px; }
+.boerderij-teller { font-size: 9px; color: var(--inkt); }
 .home-kop .sprites { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
 .home-kop .zon { position: absolute; top: 12px; right: 12px; }
 .begroeting { margin-bottom: 24px; }
