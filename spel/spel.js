@@ -7,6 +7,7 @@ import { FRENZY, maakFrenzy, werkFrenzyBij, tekenFrenzy, pluk, plukOver } from '
 import { WEER_SOORTEN, maakWeer, wisselWeer, werkWeerBij, slaInBij, windKracht, tekenWeerVeld, tekenLucht } from './spel-weer.js';
 import { maakLucht, werkVogelsBij, tekenVogels } from './spel-vogel.js';
 import { maakMol, werkMolBij, tekenMol, tikMol } from './spel-mol.js';
+import { tekenMuis, maakDexter, werkDexterBij, tekenDexter } from './spel-muis.js';
 import { haalTop, stuurScore, vulLijst, laatsteNaam, bewaarNaam } from '../shared/highscore.js';
 
 // ---------- Instellingen ----------
@@ -36,6 +37,8 @@ const BEESTJES = {
   luis: { snelheid: 9, leven: 1, eetTijd: 3.5, punten: 5, straal: 6 },
   slak: { snelheid: 3.5, leven: 2, eetTijd: 4.5, punten: 10, straal: 6 },
   lieveheersbeestje: { snelheid: 9, leven: 1, punten: -25, straal: 4 },
+  // de muis is snel en eet ook snel: tik hem 2x (zie MUIS hieronder)
+  muis: { snelheid: 15, leven: 2, eetTijd: 3, punten: 20, straal: 7 },
 };
 
 // Zaaien en oogsten gaan vanzelf; de speler geeft water en jaagt beestjes weg.
@@ -103,6 +106,21 @@ const MOL_PLEKKEN = [
   ...[6, 18, 34, 50, 62].map((x) => ({ x, y: H - 1 })), // onderrand
   ...[18, 36, 54].flatMap((y) => [{ x: 3, y }, { x: W - 4, y }]), // linker- en rechterrand
 ];
+
+// Muizen: komen af en toe langs en eten een plantje op, net als de luizen en slakken (dan ben je een hartje kwijt).
+// Tik een muis 2x om hem weg te jagen. Na de eerste tik schrikt hij: hij staat even stil en ziet er anders uit.
+// Heb je Dexter (de cyperse kat), dan springt die soms van de schutting en vangt de muis voor je.
+// Om te testen: spel/?muis=1 laat na 2 seconden een muis komen, en daarna om de paar seconden;
+// spel/?muis=dexter doet hetzelfde en laat Dexter elke muis vangen (ook als je hem nog niet hebt).
+const TEST_MUIS = new URLSearchParams(location.search).get('muis');
+const MUIS = {
+  eerste: TEST_MUIS ? [2, 2] : [30, 40], // seconden spelen tot de eerste muis (tussen ... en ...)
+  tussen: TEST_MUIS ? [4, 6] : [18, 32], // daarna weer na zoveel seconden
+  schrik: 0.5, // zo lang staat hij stil van schrik na de eerste tik
+  dexterKans: TEST_MUIS === 'dexter' ? 1 : 0.35, // kans dat Dexter (als je hem hebt) een muis komt vangen
+  dexterNa: [1, 2.2], // zoveel seconden nadat de muis de tuin in komt, springt Dexter
+  dexterPunten: 10, // punten als Dexter een muis vangt
+};
 
 // ---------- Elementen ----------
 
@@ -183,6 +201,9 @@ function nieuwSpel() {
     bliksemKlok: 2,
     bliksemUitgelegd: false,
     mol: maakMol(MOL_PLEKKEN, { eerste: MOL_EERSTE, tussen: MOL_TUSSEN }),
+    muisKlok: rnd(...MUIS.eerste),
+    muisUitgelegd: false,
+    dexter: null, // Dexter in de tuin, als hij een muis komt vangen (spel-muis.js)
   };
 }
 
@@ -339,6 +360,48 @@ function nieuwBeestje() {
   return true;
 }
 
+function nieuwMuis() {
+  const doel = vrijDoel();
+  if (doel === null) return false;
+  // een muis komt altijd van links of rechts uit het gras
+  const links = Math.random() < 0.5;
+  const muis = {
+    soort: 'muis', x: links ? -6 : W + 6, y: rnd(10, H - 6), doel, fase: 'loop',
+    leven: BEESTJES.muis.leven, eet: 0, kant: links ? 1 : -1, anim: 0, raak: 0, schrik: 0, zij: Math.random() < 0.5 ? -1 : 1,
+  };
+  S.beestjes.push(muis);
+  if (!S.muisUitgelegd) melding('Een muis! Tik hem 2x om hem weg te jagen');
+  S.muisUitgelegd = true;
+  const heeftDexter = S.katten.includes('cyperse') || TEST_MUIS === 'dexter';
+  if (heeftDexter && !S.dexter && Math.random() < MUIS.dexterKans) S.dexter = maakDexter(muis, rnd(...MUIS.dexterNa));
+  return true;
+}
+
+function werkMuizenBij(dt) {
+  S.muisKlok -= dt;
+  if (S.muisKlok <= 0) {
+    const alEen = S.beestjes.some((b) => b.soort === 'muis' && (b.fase === 'loop' || b.fase === 'eet'));
+    S.muisKlok = !alEen && nieuwMuis() ? rnd(...MUIS.tussen) : 1;
+  }
+  if (!S.dexter) return;
+  const d = S.dexter;
+  const wat = werkDexterBij(d, dt, W);
+  if (wat === 'springt') {
+    // zat Dexter net op de schutting, dan springt hij daar vanaf
+    if (S.kat?.soort === 'cyperse') {
+      S.kat = null;
+      S.katKlok = rnd(10, 18);
+    }
+    geluid.miauw();
+  } else if (wat === 'gevangen') {
+    zweef(`+${MUIS.dexterPunten}`, d.x, d.y - 12, KLEUR.y);
+    melding('Dexter vangt de muis!');
+    geluid.hartje();
+    trilling(20);
+    punt(MUIS.dexterPunten);
+  } else if (wat === 'klaar') S.dexter = null;
+}
+
 function nieuwLieveheersbeestje() {
   const van = randPunt();
   const naar = { x: W - van.x, y: H - van.y };
@@ -374,6 +437,12 @@ function raakBeestje(b) {
   stof(b.x, b.y, KLEUR.g, 3);
   if (b.leven > 0) {
     geluid.tik();
+    if (b.soort === 'muis') {
+      // de muis schrikt: hij ziet er anders uit en staat even stil
+      b.geschrokken = true;
+      b.schrik = MUIS.schrik;
+      geluid.piep();
+    }
     return;
   }
   S.weggejaagd++;
@@ -403,6 +472,10 @@ function werkBeestjesBij(dt) {
     const info = BEESTJES[b.soort];
     b.anim += dt;
     b.raak = Math.max(0, b.raak - dt);
+    if (b.schrik > 0) {
+      b.schrik -= dt; // de muis staat stil van schrik
+      continue;
+    }
     if (b.fase === 'loop' || b.fase === 'eet') {
       const v = S.vakken[b.doel];
       if (!heeftGewas(v)) {
@@ -531,6 +604,7 @@ function werkBij(dt) {
 
   werkBeestjesBij(dt);
   if (toestand !== 'spelen') return;
+  werkMuizenBij(dt);
   werkEffectenBij(dt);
 }
 
@@ -639,6 +713,11 @@ function teken() {
   if (!S.frenzy) tekenMol(ctx, S.mol);
 
   for (const b of S.beestjes) {
+    if (b.soort === 'muis') {
+      tekenMuis(ctx, b, knipper);
+      if (b.fase === 'eet') eetBalk(b);
+      continue;
+    }
     const img = plaatje(b.soort);
     const stapje = b.fase === 'eet' ? 0 : Math.floor(b.anim * 8) % 2;
     ctx.save();
@@ -647,16 +726,11 @@ function teken() {
     if (b.kant < 0 && b.soort !== 'lieveheersbeestje') ctx.scale(-1, 1);
     ctx.drawImage(img, -5, -5);
     ctx.restore();
-    if (b.fase === 'eet') {
-      const v = S.vakken[b.doel];
-      const deel = b.eet / (BEESTJES[b.soort].eetTijd * moeilijk().eet);
-      ctx.fillStyle = KLEUR.k;
-      ctx.fillRect(v.x + 2, v.y, VAK - 4, 2);
-      ctx.fillStyle = KLEUR.r;
-      ctx.fillRect(v.x + 3, v.y, Math.ceil((VAK - 6) * deel), 1);
-    }
+    if (b.fase === 'eet') eetBalk(b);
     if (b.fase === 'vlucht' && b.soort !== 'lieveheersbeestje') tekenTekst(ctx, '!', b.x, b.y - 12, KLEUR.y);
   }
+
+  if (S.dexter && !S.frenzy) tekenDexter(ctx, S.dexter);
 
   if (S.frenzy) tekenFrenzy(ctx, S.frenzy, W, H, S.tijd + S.frenzyTijd);
   else tekenWeerVeld(ctx, S.weer, H, S.tijd, VAK); // tijdens de frenzy staat het weer stil
@@ -669,6 +743,16 @@ function teken() {
     if (z.t < 0) continue;
     tekenTekst(ctx, z.tekst, z.x, z.y - z.t * 10, z.kleur);
   }
+}
+
+/** Het rode balkje boven een vakje dat wordt opgegeten. */
+function eetBalk(b) {
+  const v = S.vakken[b.doel];
+  const deel = b.eet / (BEESTJES[b.soort].eetTijd * moeilijk().eet);
+  ctx.fillStyle = KLEUR.k;
+  ctx.fillRect(v.x + 2, v.y, VAK - 4, 2);
+  ctx.fillStyle = KLEUR.r;
+  ctx.fillRect(v.x + 3, v.y, Math.ceil((VAK - 6) * deel), 1);
 }
 
 function balk(v, deel, kleur) {
@@ -886,6 +970,7 @@ function werkKatBij(dt) {
   if (!kat) {
     S.katKlok -= dt;
     if (S.katKlok <= 0 && !S.katten.length) S.katKlok = 10; // nog geen kat gekocht op de markt
+    else if (S.katKlok <= 0 && S.dexter) S.katKlok = 3; // Dexter is in de tuin een muis aan het vangen
     else if (S.katKlok <= 0) {
       const kant = Math.random() < 0.5 ? 1 : -1;
       // de gekochte katten komen om de beurt langs
