@@ -117,6 +117,9 @@ p { margin: 0 0 12px; }
 /* De boerderij als vaste achtergrond achter de homepage (src/boerderij.js) */
 .boerderij-doek { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: -1; display: block; }
 body:has(.boerderij-doek) { background: #7cc6f5; }
+.boerderij-lucht { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: -2; overflow: hidden; pointer-events: none; }
+.boerderij-lucht > canvas { position: absolute; left: 0; top: 0; display: block; }
+.boerderij-lucht .wolkje { will-change: transform; }
 .home-kop h1 { text-shadow: 2px 2px 0 var(--wit); }
 .bekijk-knop { background: var(--papier); text-align: left; }
 .bekijk-knop .sprite { flex: none; }
