@@ -180,3 +180,42 @@ body.kijk-boerderij .kijk-terug {
 @keyframes willem-glinster {
   to { opacity: 0; }
 }
+
+/* Dexter die af en toe een zakje muntjes komt brengen (src/dexter.js). Loopt net boven het menu,
+   boven de kaarten, zodat het zakje altijd te pakken is. */
+.dexter-bezoek {
+  position: fixed;
+  left: 0;
+  bottom: calc(var(--menu-hoogte) + env(safe-area-inset-bottom) + 6px);
+  z-index: 20;
+  padding: 6px 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.dexter-bezoek[hidden] { display: none; }
+.dexter-bezoek:disabled { cursor: default; }
+.dexter-bezoek canvas { display: block; image-rendering: pixelated; }
+.dexter-plus {
+  position: fixed;
+  z-index: 21;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font);
+  font-size: 14px;
+  color: var(--inkt);
+  text-shadow: 2px 2px 0 var(--geel);
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: dexter-plus 1.6s ease-out forwards;
+}
+.dexter-plus img { width: 20px; height: 20px; image-rendering: pixelated; }
+@keyframes dexter-plus {
+  from { opacity: 1; translate: 0 0; }
+  70% { opacity: 1; }
+  to { opacity: 0; translate: 0 -60px; }
+}

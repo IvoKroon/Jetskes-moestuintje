@@ -3,6 +3,7 @@ import { sprite } from '../shared/sprites.js';
 import { lees } from '../shared/opslag.js';
 import { haalTop, vulLijst, vulLeeg } from '../shared/highscore.js';
 import { startWillem } from './willem.js';
+import { startDexter } from './dexter.js';
 import { startBoerderij } from './boerderij.js';
 import { aantalUnlocks, totaalUnlocks } from '../spel/spel-boerderij.js';
 import { heeftBakkerij, munten, BAKKERIJ_PRIJS } from '../spel/spel-markt.js';
@@ -125,6 +126,9 @@ addEventListener('pageshow', (e) => {
   if (!e.persisted) return;
   render(app);
   startWillem();
+  startDexter();
 });
 // Willem de engelenkat vliegt af en toe omhoog, als hij gekocht is (of met ?willem=1).
 startWillem();
+// Dexter brengt af en toe een zakje muntjes, als hij op de boerderij woont (of met ?dexter=1).
+startDexter();
