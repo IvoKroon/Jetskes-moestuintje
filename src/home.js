@@ -88,7 +88,9 @@ function render(root) {
   const online = el('section', 'kader weetjes online-top');
   online.hidden = true;
   const ol = el('ol');
-  online.append(el('h2', '', 'Top 5 Tuinieren'), ol);
+  const alles = el('a', 'alle-scores', 'Bekijk de hele highscorelijst');
+  alles.href = './highscore/';
+  online.append(el('h2', '', 'Top 5 Tuinieren'), ol, alles);
   haalTop().then((top) => {
     if (!top?.length) return;
     vulLijst(ol, top.slice(0, 5));

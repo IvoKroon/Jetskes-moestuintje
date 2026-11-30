@@ -1,0 +1,27 @@
+/* De hele online highscorelijst. Kleuren, kaders en knoppen komen uit shared/style.css. */
+
+body { background: var(--gras-donker); }
+#app { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+
+.hs-kop { text-align: center; color: var(--papier); padding-top: env(safe-area-inset-top); }
+.hs-kop h1 { text-shadow: 3px 3px 0 var(--inkt); margin: 8px 0; }
+.hs-kop p { font-size: 10px; margin: 0; }
+
+.hs-melding { margin: 0; font-size: 10px; text-align: center; }
+.hs-melding:empty { display: none; }
+
+.hs-lijst { list-style: none; margin: 0; padding: 0; font-size: 10px; counter-reset: plek; }
+.hs-lijst[hidden] { display: none; }
+.hs-lijst li {
+  display: grid; grid-template-columns: 3.2em minmax(0, 1fr) auto; align-items: baseline; gap: 8px;
+  padding: 6px 0; border-bottom: 2px dashed rgba(0, 0, 0, 0.15);
+}
+.hs-lijst li:last-child { border-bottom: 0; }
+.hs-lijst .plek { opacity: 0.6; }
+.hs-lijst .naam { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hs-lijst .datum { display: block; font-size: 8px; opacity: 0.5; }
+.hs-lijst li:nth-child(-n + 3) { font-size: 12px; }
+.hs-lijst li:nth-child(1) .plek { color: var(--oranje); opacity: 1; }
+
+.hs-links { display: grid; gap: 12px; }
+.hs-lijst li.jij { color: var(--oranje); }

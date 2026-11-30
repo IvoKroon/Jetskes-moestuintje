@@ -6,11 +6,11 @@ import { lees, bewaar } from './opslag.js';
 const ADRES = '/api/highscores';
 export const NAAM_MAX = 12;
 
-async function vraag(opties) {
+async function vraag(opties, adres = ADRES) {
   const ctrl = new AbortController();
   const klok = setTimeout(() => ctrl.abort(), 8000);
   try {
-    const res = await fetch(ADRES, { ...opties, signal: ctrl.signal });
+    const res = await fetch(adres, { ...opties, signal: ctrl.signal });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) return { fout: data.fout || 'Online highscore niet bereikbaar' };
     return data;
@@ -21,9 +21,9 @@ async function vraag(opties) {
   }
 }
 
-// Top 10 ophalen. Geeft een lijst terug, of null als het niet lukt.
-export async function haalTop() {
-  const data = await vraag({ method: 'GET' });
+// Top 10 ophalen (of meer, tot 100). Geeft een lijst terug, of null als het niet lukt.
+export async function haalTop(aantal) {
+  const data = await vraag({ method: 'GET' }, aantal ? `${ADRES}?aantal=${aantal}` : ADRES);
   return Array.isArray(data.top) ? data.top : null;
 }
 
