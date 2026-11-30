@@ -91,13 +91,14 @@ export function controleer(body) {
 // IP-adressen bewaren we niet zelf, alleen een stukje van een hash, voor de limiet.
 const ipCode = (ip) => createHash('sha256').update(`moestuinrush:${ip}`).digest('hex').slice(0, 16);
 
-const top = (data) => (data?.scores ?? []).slice(0, TOP).map(({ n, s, d }) => ({ naam: n, score: s, datum: d }));
+export const LIJST_MAX = 100; // zoveel laat de highscorepagina hoogstens zien
+const top = (data, aantal = TOP) => (data?.scores ?? []).slice(0, aantal).map(({ n, s, d }) => ({ naam: n, score: s, datum: d }));
 
 // ---------- Acties ----------
 
-export async function haalTop(opslag) {
+export async function haalTop(opslag, aantal = TOP) {
   const huidig = await opslag.lees();
-  return top(huidig?.data);
+  return top(huidig?.data, aantal);
 }
 
 // Slaat een score op. Geeft { top, plek } terug (plek is 1..TOP of null), of { fout, status }.
@@ -147,11 +148,15 @@ const json = (data, status = 200) =>
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
   });
 
-// Eén handler voor GET (top 10 ophalen) en POST (score insturen).
+// Eén handler voor GET (top 10 ophalen, of met ?aantal=N tot LIJST_MAX) en POST (score insturen).
 export async function behandel(request, opslag) {
   if (!opslag) return json({ fout: 'De online highscore is nog niet ingesteld' }, 503);
   try {
-    if (request.method === 'GET') return json({ top: await haalTop(opslag) });
+    if (request.method === 'GET') {
+      const gevraagd = Number(new URL(request.url).searchParams.get('aantal'));
+      const aantal = Number.isInteger(gevraagd) && gevraagd > 0 ? Math.min(gevraagd, LIJST_MAX) : TOP;
+      return json({ top: await haalTop(opslag, aantal) });
+    }
     if (request.method === 'POST') {
       const tekst = await request.text();
       if (tekst.length > 500) return json({ fout: 'Te groot' }, 413);
