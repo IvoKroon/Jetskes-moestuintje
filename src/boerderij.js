@@ -4,7 +4,7 @@
 // De lucht ligt op een eigen laag erachter. De wolkjes daarin zijn losse plaatjes die de browser zelf
 // vloeiend laat drijven (Web Animations, op de grafische kaart), zodat ze niet per hele pixel verspringen.
 // Testen met alles erop: open de homepage met ?boerderij=alles
-import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS } from '../spel/spel-boerderij.js';
+import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS } from '../spel/spel-boerderij.js';
 
 // Hoe groot een spritepixel op het scherm is: groot, zodat het huis het scherm vult; de menukaarten
 // vallen eroverheen. Het huis met dak is zo'n 66 pixels breed: dat moet altijd passen.
@@ -25,6 +25,49 @@ let klok = null;
 let opMaat = null;
 let doek = null;
 let luchtLaag = null;
+let tekenNu = null; // tekent het doek meteen opnieuw (gezet door startBoerderij)
+let ballon = null;
+let ballonKlok = null;
+
+// Tikken op de dieren: een kip fladdert een stukje opzij, de haan kraait. Alleen als de tik niet op een
+// menukaart, knop of link valt: die blijven gewoon werken.
+const NIET_OP = 'a, button, input, select, textarea, label, nav, .kader, .kijk-terug, .dexter-bezoek';
+// Met pointer-events, want iOS stuurt geen click voor een tik op een gewone achtergrond.
+// Een veeg om te scrollen telt niet als tik.
+let neer = null;
+function opNeer(e) {
+  neer = e.isPrimary ? { x: e.clientX, y: e.clientY, tijd: e.timeStamp } : null;
+}
+function opTik(e) {
+  const was = neer;
+  neer = null;
+  if (!was || Math.hypot(e.clientX - was.x, e.clientY - was.y) > 12 || e.timeStamp - was.tijd > 600) return;
+  if (!doek || !tekenNu || e.target.closest?.(NIET_OP)) return;
+  const r = doek.getBoundingClientRect();
+  const S = r.width / doek.width;
+  const zicht = Math.floor((innerWidth - r.left) / S);
+  const d = tikDier((e.clientX - r.left) / S, (e.clientY - r.top) / S, zicht);
+  if (!d) return;
+  tekenNu();
+  if (d.soort === 'haan') kraai(r.left + (d.x + d.b / 2) * S, r.top + d.y * S);
+}
+
+// Tekstballonnetje boven de haan.
+function kraai(x, y) {
+  if (!ballon) {
+    ballon = document.createElement('div');
+    ballon.className = 'boerderij-ballon';
+    ballon.setAttribute('aria-hidden', 'true');
+    ballon.textContent = 'Kukeleku!';
+    document.body.append(ballon);
+  }
+  ballon.hidden = false;
+  const half = ballon.offsetWidth / 2 + 8; // niet buiten beeld, ook niet als de haan aan de rand staat
+  ballon.style.left = `${Math.max(half, Math.min(innerWidth - half, x))}px`;
+  ballon.style.top = `${y}px`;
+  clearTimeout(ballonKlok);
+  ballonKlok = setTimeout(() => { ballon.hidden = true; }, HAAN_KRAAI_MS);
+}
 
 // Achterste laag: de lucht (een stil doek) met daarin de drijvende wolkjes.
 function zetLucht(W, H, S, onder) {
@@ -107,6 +150,29 @@ export function startBoerderij() {
     tekenBoerderij(ctx, Math.max(ERF, W), t, b, H, onder);
   };
   maat();
+  // Na een tik: meteen tekenen, en zolang er een kip vliegt of de haan kraait zo'n 25 keer per seconde.
+  let snel = null;
+  tekenNu = () => {
+    tekenBoerderij(ctx, Math.max(ERF, W), t, b, H, onder);
+    if (rustig) {
+      // geen beweging: alleen de eindstand laten zien
+      setTimeout(tekenNu, 700);
+      setTimeout(() => tekenBoerderij(ctx, Math.max(ERF, W), t, b, H, onder), HAAN_KRAAI_MS + 50);
+      return;
+    }
+    if (snel) return;
+    snel = setInterval(() => {
+      tekenBoerderij(ctx, Math.max(ERF, W), t, b, H, onder);
+      if (!dierBeweegt()) {
+        clearInterval(snel);
+        snel = null;
+      }
+    }, 40);
+  };
+  removeEventListener('pointerdown', opNeer);
+  removeEventListener('pointerup', opTik);
+  addEventListener('pointerdown', opNeer);
+  addEventListener('pointerup', opTik);
   removeEventListener('resize', opMaat);
   opMaat = maat;
   addEventListener('resize', maat);
