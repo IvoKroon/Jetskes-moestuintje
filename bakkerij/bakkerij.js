@@ -78,7 +78,7 @@ function tekenRuilen(v) {
       li.append(el('p', 'klein', `Koop ${r.dierNaam} op de markt. Voer ze ${Object.keys(r.voor).map((g) => GEWAS_NAMEN[g].meer).join(' en ')}, dan ${r.doen} ${r.meer}.`));
     } else {
       const uitleg = Object.entries(r.voor).map(([g, n]) => hoeveel(n, g)).join(' en ');
-      li.append(el('p', 'klein', `Voer je ${r.dierNaam} ${uitleg}, dan ${r.doen} 1 ${r.naam.toLowerCase()}. Je hebt ${hoeveel(heb, wat)}.`));
+      li.append(el('p', 'klein', `Voer je ${r.dierNaam} ${uitleg}, dan ${r.doen} 1 ${r.naam.toLowerCase()}.`));
       const knoppen = el('div', 'ruil-knoppen');
       const een = el('button', `knop klein${x ? ' groen' : ''}`, 'Voer 1x');
       een.disabled = !x;
