@@ -13,6 +13,7 @@ export const GEWAS_NAMEN = {
   tomaat: { naam: 'Tomaat', meer: 'tomaten' },
   aardbei: { naam: 'Aardbei', meer: 'aardbeien' },
   pompoen: { naam: 'Pompoen', meer: 'pompoenen' },
+  appel: { naam: 'Appel', meer: 'appels' },
   // alleen te plukken tijdens de vlierbes frenzy
   vlierbes: { naam: 'Vlierbes', meer: 'vlierbessen' },
 };
@@ -20,16 +21,25 @@ export const GEWAS_NAMEN = {
 // Muntjes per stuk groente of fruit
 // Graan is goedkoop: er groeit veel van. Vlierbessen pluk je met honderden tegelijk,
 // die zijn bijna niks waard: 100 vlierbessen = 1 munt.
-const GROENTE_PRIJZEN = { graan: 1, radijs: 2, wortel: 2, tomaat: 3, aardbei: 4, pompoen: 8, vlierbes: 0.01 };
+const GROENTE_PRIJZEN = { graan: 1, radijs: 2, wortel: 2, tomaat: 3, appel: 3, aardbei: 4, pompoen: 8, vlierbes: 0.01 };
+
+// Van je dieren: voer je kippen graan, dan leggen ze eieren; voer je geitjes appels, dan geven ze melk.
+// Eieren en melk verkoop je niet op de markt; ze zijn voor de bakkerij.
+export const RUILEN = {
+  ei: { naam: 'Ei', meer: 'eieren', dier: 'kippen', dierNaam: 'kippen', doen: 'leggen ze', voor: { graan: 2 } },
+  geitenmelk: { naam: 'Fles geitenmelk', meer: 'flessen geitenmelk', kort: 'Melk', dier: 'geitjes', dierNaam: 'geitjes', doen: 'geven ze', voor: { appel: 2 } },
+};
 
 // De bakkerij: graan is de basis van alles; met wat oogst erbij bak je iets dat meer oplevert dan de losse producten.
+// Brood is alleen graan. Wortelcake en quiche vragen ook een ei, de taarten (vlaai, aardbeientaart,
+// pompoentaart) een ei en geitenmelk. Daarom zijn die meer waard: cake en quiche +25%, taarten +50%.
 export const RECEPTEN = {
   brood: { naam: 'Brood', meer: 'broden', nodig: { graan: 4 }, prijs: 12 },
-  vlaai: { naam: 'Vlaai', meer: 'vlaaien', nodig: { graan: 2, aardbei: 5 }, prijs: 48 },
-  wortelcake: { naam: 'Wortelcake', meer: 'wortelcakes', nodig: { graan: 2, wortel: 3 }, prijs: 21 },
-  tomatenquiche: { naam: 'Tomatenquiche', meer: 'tomatenquiches', nodig: { graan: 2, tomaat: 2, radijs: 2 }, prijs: 27 },
-  aardbeientaart: { naam: 'Aardbeientaart', meer: 'aardbeientaarten', nodig: { graan: 2, aardbei: 3 }, prijs: 33 },
-  pompoentaart: { naam: 'Pompoentaart', meer: 'pompoentaarten', nodig: { graan: 2, pompoen: 1, wortel: 2 }, prijs: 36 },
+  vlaai: { naam: 'Vlaai', meer: 'vlaaien', nodig: { graan: 2, aardbei: 5, ei: 1, geitenmelk: 1 }, prijs: 72 },
+  wortelcake: { naam: 'Wortelcake', meer: 'wortelcakes', nodig: { graan: 2, wortel: 3, ei: 1 }, prijs: 26 },
+  tomatenquiche: { naam: 'Tomatenquiche', meer: 'tomatenquiches', nodig: { graan: 2, tomaat: 2, radijs: 2, ei: 1 }, prijs: 34 },
+  aardbeientaart: { naam: 'Aardbeientaart', meer: 'aardbeientaarten', nodig: { graan: 2, aardbei: 3, ei: 1, geitenmelk: 1 }, prijs: 50 },
+  pompoentaart: { naam: 'Pompoentaart', meer: 'pompoentaarten', nodig: { graan: 2, pompoen: 1, wortel: 2, ei: 1, geitenmelk: 1 }, prijs: 54 },
   // Jam van de frenzy-vlierbessen, zonder graan. Heel weinig waard, maar net iets meer dan de losse bessen.
   vlierbesjam: { naam: 'Vlierbesjam', meer: 'potjes vlierbesjam', nodig: { vlierbes: 100 }, prijs: 3 },
 };
@@ -60,6 +70,36 @@ export const eigenKatten = () => {
   return Object.keys(KATTEN).filter((k) => gekocht.includes(k) || record() >= KAT_PUNTEN[k]);
 };
 export const heeftBakkerij = () => lees('spel.bakkerij', false) === true;
+/** Staan de kippen of geitjes al op je boerderij? (zelfde sleutel als spel-boerderij.js) */
+export const heeftDier = (id) => (lees('spel.boerderij', []) ?? []).includes(id);
+
+/** Hoeveel je nu kunt ruilen (0 zonder het dier). */
+export function kanRuilen(wat, v = voorraad()) {
+  const r = RUILEN[wat];
+  if (!r || !heeftDier(r.dier)) return 0;
+  return Math.min(...Object.entries(r.voor).map(([g, n]) => Math.floor((v[g] ?? 0) / n)));
+}
+
+/** Voert de kippen graan (eieren) of de geitjes appels (geitenmelk). Geeft het aantal geruilde terug. */
+export function ruil(wat, aantal = 1) {
+  const v = voorraad();
+  const x = Math.min(aantal, kanRuilen(wat, v));
+  if (x <= 0) return 0;
+  for (const [g, n] of Object.entries(RUILEN[wat].voor)) {
+    v[g] -= n * x;
+    if (!v[g]) delete v[g];
+  }
+  v[wat] = (v[wat] ?? 0) + x;
+  bewaar('spel.voorraad', v);
+  return x;
+}
+
+/** Wat iets los waard is: de marktprijs, of voor eieren en melk wat je ervoor ruilt. */
+export function losseWaarde(g) {
+  if (PRIJZEN[g] != null) return PRIJZEN[g];
+  const r = RUILEN[g];
+  return r ? Object.entries(r.voor).reduce((s, [h, n]) => s + n * losseWaarde(h), 0) : 1;
+}
 
 /** Na elke oogst: één stuk (of bij de vlierbessen meteen een heel trosje) erbij in de voorraad. */
 export function bewaarOogst(gewas, aantal = 1) {

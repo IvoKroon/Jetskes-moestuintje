@@ -31,10 +31,25 @@ h2 { font-size: 12px; margin-bottom: 10px; }
 .dicht .slot { width: 56px; height: 72px; margin-bottom: 8px; }
 
 /* Je oogst */
-.oogst { list-style: none; display: flex; justify-content: space-between; gap: 4px; padding: 0; margin: 0; }
+.oogst { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 4px; padding: 0; margin: 0; }
 .oogst li { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; }
 .oogst img { width: 36px; height: 36px; }
 .oogst .leeg { opacity: 0.35; }
+
+/* Van je dieren: graan voor eieren, appels voor geitenmelk */
+.dieren { background: #fff6e0; }
+.ruilen { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.ruilen li { border: 3px solid var(--inkt); background: var(--wit); padding: 8px; display: grid; gap: 8px; }
+.ruilen .op-slot { opacity: 0.6; }
+.som { display: flex; align-items: center; gap: 4px; font-size: 11px; }
+.som img { width: 32px; height: 32px; }
+.som .pijl { margin: 0 6px; }
+.som .heb {
+  margin-left: auto; min-width: 30px; padding: 4px; text-align: center;
+  font-size: 10px; background: var(--geel); border: 3px solid var(--inkt);
+}
+.ruil-knoppen { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ruil-knoppen .knop { min-height: 44px; padding: 8px; font-size: 10px; }
 
 /* Recepten: een kaartje per taart */
 .recepten { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 16px; }

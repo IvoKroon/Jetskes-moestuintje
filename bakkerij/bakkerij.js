@@ -1,8 +1,9 @@
 // De bakkerij: van je oogst uit het spel bak je taarten. Die verkoop je op de markt (markt/)
 // voor meer munten dan de losse groente. Voorraad en munten deelt hij met het spel en de markt.
 import {
-  RECEPTEN, GEWAS_NAMEN, PRIJZEN, BAKKERIJ_PRIJS,
+  RECEPTEN, GEWAS_NAMEN, RUILEN, BAKKERIJ_PRIJS,
   voorraad, munten, kanBakken, bak, beurs, heeftBakkerij, koopBakkerij,
+  heeftDier, kanRuilen, ruil, losseWaarde,
 } from '../spel/spel-markt.js';
 import { plaatjeUrl } from '../spel/spel-sprites.js';
 import { geluid } from '../spel/spel-geluid.js';
@@ -21,11 +22,11 @@ const img = (naam, klasse = '') => Object.assign(document.createElement('img'), 
 
 /** "1 wortel", "3 wortels", "2 wortelcakes" */
 const hoeveel = (n, ding) => {
-  const namen = GEWAS_NAMEN[ding] ?? RECEPTEN[ding];
+  const namen = GEWAS_NAMEN[ding] ?? RUILEN[ding] ?? RECEPTEN[ding];
   return `${n} ${n === 1 ? namen.naam.toLowerCase() : namen.meer}`;
 };
 // afgerond, want 100 vlierbessen van 0.01 is in JavaScript niet altijd precies 1
-const losWaard = (recept) => Math.round(Object.entries(RECEPTEN[recept].nodig).reduce((s, [g, n]) => s + n * (PRIJZEN[g] ?? 1), 0) * 10) / 10;
+const losWaard = (recept) => Math.round(Object.entries(RECEPTEN[recept].nodig).reduce((s, [g, n]) => s + n * losseWaarde(g), 0) * 10) / 10;
 const aantalTeBakken = (recept, v) => Math.min(...Object.entries(RECEPTEN[recept].nodig).map(([g, n]) => Math.floor((v[g] ?? 0) / n)));
 
 function tekenDicht() {
@@ -53,6 +54,52 @@ function tekenOogst(v) {
     lijst.append(li);
   }
   $('geenOogst').hidden = iets;
+}
+
+// Van je dieren: voer de kippen graan, dan leggen ze eieren; voer de geitjes appels, dan geven ze melk.
+function tekenRuilen(v) {
+  const lijst = $('ruilen');
+  lijst.replaceChildren();
+  for (const [wat, r] of Object.entries(RUILEN)) {
+    const heb = v[wat] ?? 0;
+    const dier = heeftDier(r.dier);
+    const x = kanRuilen(wat, v);
+    const li = el('li', dier ? '' : 'op-slot');
+
+    const som = el('div', 'som');
+    for (const [g, n] of Object.entries(r.voor)) som.append(el('span', '', `${n}`), img(g));
+    som.append(el('span', 'pijl', '→'), el('span', '', '1'), img(wat));
+    const stapel = el('span', 'heb', `${heb}`);
+    stapel.title = `Je hebt ${hoeveel(heb, wat)}`;
+    som.append(stapel);
+    li.append(som);
+
+    if (!dier) {
+      li.append(el('p', 'klein', `Koop ${r.dierNaam} op de markt. Voer ze ${Object.keys(r.voor).map((g) => GEWAS_NAMEN[g].meer).join(' en ')}, dan ${r.doen} ${r.meer}.`));
+    } else {
+      const uitleg = Object.entries(r.voor).map(([g, n]) => hoeveel(n, g)).join(' en ');
+      li.append(el('p', 'klein', `Voer je ${r.dierNaam} ${uitleg}, dan ${r.doen} 1 ${r.naam.toLowerCase()}.`));
+      const knoppen = el('div', 'ruil-knoppen');
+      const een = el('button', `knop klein${x ? ' groen' : ''}`, 'Voer 1x');
+      een.disabled = !x;
+      een.setAttribute('aria-label', `Voer je ${r.dierNaam} ${uitleg} voor 1 ${r.naam.toLowerCase()}`);
+      een.addEventListener('click', () => ruilMet(wat, 1));
+      const alles = el('button', `knop klein${x > 1 ? ' groen' : ''}`, x > 1 ? `Alles (${x}x)` : 'Alles');
+      alles.disabled = x < 2;
+      alles.setAttribute('aria-label', `Voer je ${r.dierNaam} voor ${hoeveel(x, wat)}`);
+      alles.addEventListener('click', () => ruilMet(wat, x));
+      knoppen.append(een, alles);
+      li.append(knoppen);
+    }
+    lijst.append(li);
+  }
+}
+
+function ruilMet(wat, aantal) {
+  if (!ruil(wat, aantal)) return;
+  geluid.wakker();
+  geluid.tik();
+  teken();
 }
 
 function tekenRecept(recept, v) {
@@ -86,11 +133,14 @@ function tekenRecept(recept, v) {
     const x = aantalTeBakken(recept, v);
     status.textContent = x > 1 ? `Je kunt er ${x} bakken!` : 'Je kunt er 1 bakken!';
   } else {
-    status.textContent = `Nog nodig: ${tekort.join(' en ')}.`;
+    status.textContent = `Nog nodig: ${tekort.length > 1 ? `${tekort.slice(0, -1).join(', ')} en ${tekort.at(-1)}` : tekort[0]}.`;
+    // eieren of melk missen en het dier is er nog niet: zeg waar je ze vandaan haalt
+    const dieren = [...new Set(Object.keys(r.nodig).filter((g) => RUILEN[g] && (v[g] ?? 0) < r.nodig[g] && !heeftDier(RUILEN[g].dier)).map((g) => RUILEN[g].dierNaam))];
+    if (dieren.length) status.textContent += ` Koop eerst ${dieren.join(' en ')} op de markt.`;
   }
 
   const knop = el('button', `knop breed${kan ? ' groen' : ''}`);
-  knop.append(kan ? 'Bak!' : 'Oogst eerst meer');
+  knop.append(kan ? 'Bak!' : 'Nog niet genoeg');
   knop.disabled = !kan;
   knop.setAttribute('aria-label', kan ? `Bak een ${r.naam.toLowerCase()}` : `${r.naam}: ${status.textContent}`);
   knop.addEventListener('click', () => bakMet(recept));
@@ -126,6 +176,7 @@ function teken() {
   $('dicht').hidden = open;
   if (!open) return tekenDicht();
   tekenOogst(v);
+  tekenRuilen(v);
   $('recepten').replaceChildren(...Object.keys(RECEPTEN).map((r) => tekenRecept(r, v)));
   tekenPlank(v);
 }

@@ -57,6 +57,19 @@ export const SPRITES = {
     '...kkkk...',
     '....kw....',
   ],
+  // appel: rood met een steeltje en een blaadje (anders dan de tomaat met zijn groene kroontje)
+  appel: [
+    '.....B....',
+    '....bBgg..',
+    '..kkkbGgk.',
+    '.krrrkrrrk',
+    'krwrrrrrrk',
+    'krwrrrrrRk',
+    'krrrrrrrRk',
+    'krrrrrrRRk',
+    '.kRrrrRRk.',
+    '..kkk.kk..',
+  ],
   aardbei: [
     '..gGggGg..',
     '...gGGg...',
