@@ -1,7 +1,7 @@
 {
   "name": "Jetskes moestuintje",
   "short_name": "Moestuintje",
-  "description": "Tuinieren, de markt, de bakkerij en je moestuinplanner.",
+  "description": "Tuinieren, de markt en de bakkerij.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

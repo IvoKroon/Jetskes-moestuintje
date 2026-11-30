@@ -8,7 +8,7 @@ Een website voor Jetske met een tuinierspel en een moestuinplanner, in pixelart-
 | --- | --- |
 | `index.html`, `src/` | Homepage met begroeting en menu |
 | `spel/` | Het tuinierspel |
-| `planner/` | De moestuinplanner |
+| `planner/` | De moestuinplanner (staat voorlopig uit, zie [docs/planner.md](docs/planner.md)) |
 | `shared/` | Gedeelde stijl (`style.css`), pixelart (`sprites.js`) en opslag (`opslag.js`) |
 
 Elke pagina is een losse `index.html` met gewone ES modules. Vite bouwt ze samen tot één site.
