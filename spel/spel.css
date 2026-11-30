@@ -2,6 +2,18 @@
 
 html, body { overflow: hidden; overscroll-behavior: none; }
 body { background: var(--gras-donker); user-select: none; -webkit-user-select: none; }
+/* Op een breed scherm lopen lucht, schutting en gras door naast het spel (spel-achtergrond.js) */
+.achtergrond {
+  position: fixed;
+  z-index: -1;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+.achtergrond[hidden] { display: none; }
+body.doorlopend .score small { text-shadow: 2px 2px 0 var(--inkt); }
+/* de donkere laag van start, pauze en einde ligt dan over het hele scherm, niet alleen over de tuin */
+body.doorlopend .scherm { box-shadow: 0 0 0 100vmax rgb(43 29 20 / 0.45); }
 
 #spel {
   position: fixed;
