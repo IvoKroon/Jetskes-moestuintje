@@ -204,7 +204,9 @@ function rnd(zaad) {
   return () => ((z = (z * 16807) % 2147483647) / 2147483647);
 }
 
-function lucht(ctx, W, t) {
+// De lucht ligt op een eigen laag achter de boerderij (zie tekenLucht en wolkjes), zodat de wolkjes
+// vloeiend kunnen drijven terwijl de boerderij maar een paar keer per seconde opnieuw getekend wordt.
+function lucht(ctx, W) {
   const banden = ['#7cc6f5', '#8fd3ff', '#a6ddff', '#bfe7ff'];
   banden.forEach((k, i) => rect(ctx, k, 0, i * 18, W, 18));
   rect(ctx, '#bfe7ff', 0, 72, W, 4);
@@ -214,14 +216,63 @@ function lucht(ctx, W, t) {
   rect(ctx, 'y', zx - 5, 8, 11, 5);
   rect(ctx, 'y', zx - 2, 5, 5, 11);
   rect(ctx, 'w', zx - 2, 8, 2, 2);
-  // twee wolkjes die langzaam voorbij drijven
-  [[0, 10, 0.6], [0.55, 24, 0.4]].forEach(([start, y, snel]) => {
-    const x = (((start * (W + 40) + t * snel) % (W + 40)) + W + 40) % (W + 40) - 20;
-    rect(ctx, 'w', x, y, 14, 3);
-    rect(ctx, 'w', x + 3, y - 2, 6, 2);
-    rect(ctx, 'w', x + 9, y - 1, 3, 1);
-    rect(ctx, 's', x + 1, y + 3, 12, 1);
-  });
+}
+
+/** Hoeveel extra lucht er boven de tekening komt als het doek hoger is (schermvullend). */
+const luchtBoven = (H, onder) => Math.max(0, H - onder - HOOGTE);
+
+/**
+ * Tekent de lucht (zonder wolkjes) voor een doek van W x H: de achterste laag op de homepage.
+ * W = breedte van het doek; de zon staat rechts, net als vroeger.
+ */
+export function tekenLucht(ctx, W, H = HOOGTE, onder = 0) {
+  ctx.imageSmoothingEnabled = false;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const dy = luchtBoven(H, onder);
+  rect(ctx, '#7cc6f5', 0, 0, W, dy);
+  ctx.translate(0, dy);
+  lucht(ctx, W);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+// Een wolkje als los plaatje (1 pixel per spritepixel), zodat het als geheel verschoven kan worden.
+function wolkPlaatje(breed) {
+  const c = document.createElement('canvas');
+  c.width = breed + 2;
+  c.height = 6;
+  const ctx = c.getContext('2d');
+  if (breed === 14) {
+    rect(ctx, 'w', 0, 2, 14, 3);
+    rect(ctx, 'w', 3, 0, 6, 2);
+    rect(ctx, 'w', 9, 1, 3, 1);
+    rect(ctx, 's', 1, 5, 12, 1);
+  } else {
+    rect(ctx, 'w', 0, 2, 12, 3);
+    rect(ctx, 'w', 3, 0, 5, 2);
+    rect(ctx, 's', 1, 5, 10, 1);
+  }
+  return c;
+}
+
+/**
+ * De wolkjes in de lucht, voor een doek van H hoog met tekenbreedte W. Elk wolkje drijft naar rechts:
+ * links op x = ((x0 + seconden * snel) mod periode) - 20, met y de bovenkant. plaatje = canvas om te tonen.
+ */
+export function wolkjes(W, H = HOOGTE, onder = 0) {
+  const dy = luchtBoven(H, onder);
+  const periode = W + 40;
+  const lijst = [];
+  // twee wolkjes vlak boven het huis (die drijven achter het dak langs)
+  for (const [start, y, snel] of [[0, 10, 0.6], [0.55, 24, 0.4]]) {
+    lijst.push({ x0: start * periode, y: dy + y - 2, snel, periode, plaatje: wolkPlaatje(14) });
+  }
+  // extra wolkjes hoog in de lucht als er boven de tekening ruimte is
+  if (dy >= 30) {
+    for (const [start, y, snel] of [[0.2, 0.25, 0.3], [0.75, 0.55, 0.5], [0.45, 0.8, 0.2]]) {
+      lijst.push({ x0: start * periode, y: Math.round(y * (dy - 10)) + 2, snel, periode, plaatje: wolkPlaatje(12) });
+    }
+  }
+  return lijst;
 }
 
 function gras(ctx, W) {
@@ -453,24 +504,16 @@ function wei(ctx, x0, x1) {
 
 /**
  * Tekent de hele boerderij. W = breedte in pixels (minstens ~130), t = tik (telt op, ongeveer 4 per seconde),
- * b = Set met unlocks (zie bezit()).
+ * b = Set met unlocks (zie bezit()). De lucht zelf tekent tekenLucht() op een laag erachter.
  */
 export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   ctx.imageSmoothingEnabled = false;
   // Is het doek hoger dan de tekening (schermvullend), dan komt er lucht boven en gras onder bij.
   // `onder` = rijen die onderin onder het menu verdwijnen; daar staat alleen gras.
-  const dy = Math.max(0, H - onder - HOOGTE);
+  // De lucht (en de wolkjes) staan op een eigen laag erachter: hier blijft alles boven het gras doorzichtig.
+  const dy = luchtBoven(H, onder);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  rect(ctx, '#7cc6f5', 0, 0, W, dy);
-  // extra wolkjes hoog in de lucht
-  for (const [start, y, snel] of [[0.2, 0.25, 0.3], [0.75, 0.55, 0.5], [0.45, 0.8, 0.2]]) {
-    if (dy < 30) break;
-    const x = (((start * (W + 40) + t * 0.25 * snel) % (W + 40)) + W + 40) % (W + 40) - 20;
-    const wy = Math.round(y * (dy - 10)) + 4;
-    rect(ctx, 'w', x, wy, 12, 3);
-    rect(ctx, 'w', x + 3, wy - 2, 5, 2);
-    rect(ctx, 's', x + 1, wy + 3, 10, 1);
-  }
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   // extra gras onder de tekening, met sprietjes en bloemetjes
   if (H > dy + HOOGTE) {
     rect(ctx, 'g', 0, dy + HOOGTE, W, H);
@@ -482,7 +525,6 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
     }
   }
   ctx.translate(0, dy);
-  lucht(ctx, Math.min(W, ctx.canvas.width), t * 0.25);
   gras(ctx, W);
 
   const extra = Math.max(0, W - 130);

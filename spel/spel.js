@@ -110,14 +110,17 @@ const MOL_PLEKKEN = [
 // Muizen: komen af en toe langs en eten een plantje op, net als de luizen en slakken (dan ben je een hartje kwijt).
 // Tik een muis 2x om hem weg te jagen. Na de eerste tik schrikt hij: hij staat even stil en ziet er anders uit.
 // Heb je Dexter (de cyperse kat), dan springt die soms van de schutting en vangt de muis voor je.
+// En tik je de muis voor de 2e keer, dan komt Dexter soms aanspringen en pakt hem (je krijgt dezelfde punten als wegjagen).
 // Om te testen: spel/?muis=1 laat na 2 seconden een muis komen, en daarna om de paar seconden;
-// spel/?muis=dexter doet hetzelfde en laat Dexter elke muis vangen (ook als je hem nog niet hebt).
+// spel/?muis=dexter doet hetzelfde en laat Dexter elke muis vangen (ook als je hem nog niet hebt);
+// spel/?muis=tik laat Dexter juist elke keer komen als je de muis 2x tikt.
 const TEST_MUIS = new URLSearchParams(location.search).get('muis');
 const MUIS = {
   eerste: TEST_MUIS ? [2, 2] : [30, 40], // seconden spelen tot de eerste muis (tussen ... en ...)
   tussen: TEST_MUIS ? [4, 6] : [18, 32], // daarna weer na zoveel seconden
   schrik: 0.5, // zo lang staat hij stil van schrik na de eerste tik
-  dexterKans: TEST_MUIS === 'dexter' ? 1 : 0.35, // kans dat Dexter (als je hem hebt) een muis komt vangen
+  dexterKans: { dexter: 1, tik: 0 }[TEST_MUIS] ?? 0.35, // kans dat Dexter (als je hem hebt) een muis komt vangen
+  dexterTikKans: TEST_MUIS === 'tik' ? 1 : 0.35, // kans dat Dexter komt als je de muis voor de 2e keer tikt
   dexterNa: [1, 2.2], // zoveel seconden nadat de muis de tuin in komt, springt Dexter
   dexterPunten: 10, // punten als Dexter een muis vangt
 };
@@ -372,8 +375,21 @@ function nieuwMuis() {
   S.beestjes.push(muis);
   if (!S.muisUitgelegd) melding('Een muis! Tik hem 2x om hem weg te jagen');
   S.muisUitgelegd = true;
-  const heeftDexter = S.katten.includes('cyperse') || TEST_MUIS === 'dexter';
-  if (heeftDexter && !S.dexter && Math.random() < MUIS.dexterKans) S.dexter = maakDexter(muis, rnd(...MUIS.dexterNa));
+  if (heeftDexter() && !S.dexter && Math.random() < MUIS.dexterKans) S.dexter = maakDexter(muis, rnd(...MUIS.dexterNa));
+  return true;
+}
+
+const heeftDexter = () => S.katten.includes('cyperse') || TEST_MUIS === 'dexter' || TEST_MUIS === 'tik';
+
+// Bij de 2e tik op een muis komt Dexter soms meteen aanspringen. Geeft true als hij komt.
+function roepDexter(muis) {
+  if (!heeftDexter() || S.frenzy || Math.random() >= MUIS.dexterTikKans) return false;
+  // Dexter zat al klaar voor een andere muis: dan heeft hij het druk
+  if (S.dexter && (S.dexter.muis !== muis || S.dexter.fase !== 'wacht')) return false;
+  S.dexter = maakDexter(muis, 0);
+  S.dexter.tik = true; // jij had hem al bijna: je krijgt de punten van wegjagen
+  muis.wachtOpDexter = true; // niet meer te tikken
+  muis.schrik = 9; // staat stokstijf van schrik tot Dexter hem heeft
   return true;
 }
 
@@ -394,11 +410,13 @@ function werkMuizenBij(dt) {
     }
     geluid.miauw();
   } else if (wat === 'gevangen') {
-    zweef(`+${MUIS.dexterPunten}`, d.x, d.y - 12, KLEUR.y);
+    const punten = d.tik ? BEESTJES.muis.punten : MUIS.dexterPunten;
+    if (d.tik) S.weggejaagd++;
+    zweef(`+${punten}`, d.x, d.y - 12, KLEUR.y);
     melding('Dexter vangt de muis!');
     geluid.hartje();
     trilling(20);
-    punt(MUIS.dexterPunten);
+    punt(punten);
   } else if (wat === 'klaar') S.dexter = null;
 }
 
@@ -443,6 +461,10 @@ function raakBeestje(b) {
       b.schrik = MUIS.schrik;
       geluid.piep();
     }
+    return;
+  }
+  if (b.soort === 'muis' && roepDexter(b)) {
+    geluid.piep();
     return;
   }
   S.weggejaagd++;
@@ -629,7 +651,7 @@ function tik(x, y) {
   let raak = null;
   let beste = Infinity;
   for (const b of S.beestjes) {
-    if (b.fase === 'vlucht' || b.fase === 'tevreden') continue;
+    if (b.fase === 'vlucht' || b.fase === 'tevreden' || b.wachtOpDexter) continue;
     const d = Math.hypot(b.x - x, b.y - y);
     if (d < BEESTJES[b.soort].straal && d < beste) {
       raak = b;
@@ -638,7 +660,7 @@ function tik(x, y) {
   }
   // een plaag gaat voor een lieveheersbeestje dat er toevallig naast loopt
   const plaag = S.beestjes.find(
-    (b) => b !== raak && b.soort !== 'lieveheersbeestje' && b.fase !== 'vlucht' && b.fase !== 'tevreden' && Math.hypot(b.x - x, b.y - y) < BEESTJES[b.soort].straal,
+    (b) => b !== raak && b.soort !== 'lieveheersbeestje' && !b.wachtOpDexter && b.fase !== 'vlucht' && b.fase !== 'tevreden' && Math.hypot(b.x - x, b.y - y) < BEESTJES[b.soort].straal,
   );
   if (raak?.soort === 'lieveheersbeestje' && plaag) raak = plaag;
   if (raak) return raakBeestje(raak);
