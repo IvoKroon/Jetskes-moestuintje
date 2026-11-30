@@ -11,6 +11,8 @@ body { background: var(--gras-donker); user-select: none; -webkit-user-select: n
   pointer-events: none;
 }
 .achtergrond[hidden] { display: none; }
+/* het veld loopt dan zonder rand over in het gras eromheen */
+body.doorlopend #bord { border-color: transparent; box-shadow: none; }
 body.doorlopend .score small { text-shadow: 2px 2px 0 var(--inkt); }
 /* de donkere laag van start, pauze en einde ligt dan over het hele scherm, niet alleen over de tuin */
 body.doorlopend .scherm { box-shadow: 0 0 0 100vmax rgb(43 29 20 / 0.45); }
