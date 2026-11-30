@@ -4,11 +4,9 @@
 // Testen met alles erop: open de homepage met ?boerderij=alles
 import { tekenBoerderij, bezit, UNLOCKS } from '../spel/spel-boerderij.js';
 
-// Hoe groot een spritepixel op het scherm is. Achter het menu groot (het huis vult het scherm, de kaarten
-// vallen eroverheen), in de kijkstand kleiner zodat het hele erf erop past.
-// Het huis met dak is zo'n 66 pixels breed: dat moet altijd passen.
-function schaal(kijk) {
-  if (kijk) return Math.max(2, Math.min(Math.floor(innerWidth / 115), Math.floor((innerHeight * 0.8) / 100)));
+// Hoe groot een spritepixel op het scherm is: groot, zodat het huis het scherm vult; de menukaarten
+// vallen eroverheen. Het huis met dak is zo'n 66 pixels breed: dat moet altijd passen.
+function schaal() {
   return Math.max(3, Math.min(Math.floor(innerWidth / 66), Math.floor((innerHeight * 0.7) / 100)));
 }
 const ERF = 130; // zo breed wordt de tekening minstens opgezet; is het scherm smaller, dan valt rechts wat weg
@@ -43,23 +41,18 @@ export function startBoerderij() {
   let onder = 0;
   let S = 3;
   let breedte = 0;
-  let kijkWas = null;
   const maat = () => {
-    const kijk = document.body.classList.contains('kijk-boerderij');
     // Op de telefoon verandert de hoogte steeds als de adresbalk in- of uitschuift. Dan niets opnieuw
-    // indelen, anders springt de boerderij op en neer: alleen bij een andere breedte (draaien) of stand.
-    if (innerWidth === breedte && kijk === kijkWas) return;
+    // indelen, anders springt de boerderij op en neer: alleen bij een andere breedte (draaien).
+    if (innerWidth === breedte) return;
     breedte = innerWidth;
-    kijkWas = kijk;
-    S = schaal(kijk);
+    S = schaal();
     W = Math.ceil(innerWidth / S);
     // Het doek staat vast aan de onderkant en is zo hoog als het scherm maximaal kan worden;
-    // wat er bovenaan buiten beeld valt is alleen lucht.
+    // wat er bovenaan buiten beeld valt is alleen lucht. Onderin staat het menu over het gras.
     H = Math.ceil(Math.max(innerHeight, screen.height || 0) / S);
-    const zichtbaar = innerHeight / S;
-    // in kijkstand komt de boerderij wat hoger te staan, met gras eronder
     const menu = document.querySelector('nav.menu');
-    onder = kijk ? Math.max(Math.ceil(90 / S), Math.round((zichtbaar - 100) * 0.4)) : Math.ceil((menu?.offsetHeight ?? 0) / S);
+    onder = Math.ceil((menu?.offsetHeight ?? 0) / S);
     doek.width = W;
     doek.height = H;
     doek.style.width = `${W * S}px`;
@@ -78,6 +71,3 @@ export function startBoerderij() {
     }, 250);
   }
 }
-
-/** Herteken op de nieuwe maat, bijv. als het menu verdwijnt of terugkomt. */
-export const herschaalBoerderij = () => opMaat?.();

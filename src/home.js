@@ -3,7 +3,7 @@ import { lees } from '../shared/opslag.js';
 import { BEGROETING } from './config.js';
 import { haalTop, vulLijst } from '../shared/highscore.js';
 import { startWillem } from './willem.js';
-import { startBoerderij, herschaalBoerderij } from './boerderij.js';
+import { startBoerderij } from './boerderij.js';
 import { aantalUnlocks, totaalUnlocks } from '../spel/spel-boerderij.js';
 
 function el(tag, klasse, tekst) {
@@ -84,7 +84,7 @@ function render(root) {
   startBoerderij();
 }
 
-// Kijkstand: menu en kaarten weg, alleen de boerderij, met een knop om terug te gaan.
+// Bekijk je boerderij: alleen de kaarten verdwijnen, de boerderij blijft precies staan.
 const terug = el('div', 'kijk-terug');
 const terugKnop = el('button', 'knop', 'Terug');
 terugKnop.type = 'button';
@@ -100,7 +100,6 @@ function kijkNaarBoerderij(aan) {
   if (aan === document.body.classList.contains('kijk-boerderij')) return;
   if (aan) menuScroll = scrollY;
   document.body.classList.toggle('kijk-boerderij', aan);
-  herschaalBoerderij();
   if (!aan) scrollTo(0, menuScroll);
   (aan ? terugKnop : document.querySelector('.bekijk-knop'))?.focus({ preventScroll: true });
 }

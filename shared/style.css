@@ -121,13 +121,12 @@ body:has(.boerderij-doek) { background: #7cc6f5; }
 .bekijk-knop { background: var(--papier); text-align: left; }
 .bekijk-knop .sprite { flex: none; }
 .kijk-terug { display: none; }
-body.kijk-boerderij #app,
-body.kijk-boerderij .menu { display: none; }
+body.kijk-boerderij #app { display: none; }
 body.kijk-boerderij .kijk-terug {
   display: flex; gap: 12px; justify-content: center;
-  position: fixed; left: 0; right: 0; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 5; padding: 0 16px;
+  position: fixed; left: 0; right: 0; top: calc(16px + env(safe-area-inset-top)); z-index: 5; padding: 0 16px;
 }
-.kijk-terug .knop { flex: 1; max-width: 220px; font-size: 10px; padding: 12px 8px; }
+.kijk-terug .knop { flex: 1; max-width: 180px; min-height: 40px; font-size: 10px; padding: 8px; }
 .home-kop .sprites { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
 .home-kop .zon { position: absolute; top: 12px; right: 12px; }
 .begroeting { margin-bottom: 24px; }
