@@ -94,11 +94,15 @@ terugKnop.addEventListener('click', () => kijkNaarBoerderij(false));
 terug.append(terugKnop, marktLink);
 document.body.append(terug);
 
+// Onthoud waar ze in het menu was, zodat het menu na Terug niet naar boven springt.
+let menuScroll = 0;
 function kijkNaarBoerderij(aan) {
+  if (aan === document.body.classList.contains('kijk-boerderij')) return;
+  if (aan) menuScroll = scrollY;
   document.body.classList.toggle('kijk-boerderij', aan);
   herschaalBoerderij();
-  if (aan) scrollTo(0, 0);
-  (aan ? terugKnop : document.querySelector('.bekijk-knop'))?.focus();
+  if (!aan) scrollTo(0, menuScroll);
+  (aan ? terugKnop : document.querySelector('.bekijk-knop'))?.focus({ preventScroll: true });
 }
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') kijkNaarBoerderij(false);

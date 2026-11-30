@@ -42,14 +42,24 @@ export function startBoerderij() {
   let H = 0;
   let onder = 0;
   let S = 3;
+  let breedte = 0;
+  let kijkWas = null;
   const maat = () => {
     const kijk = document.body.classList.contains('kijk-boerderij');
+    // Op de telefoon verandert de hoogte steeds als de adresbalk in- of uitschuift. Dan niets opnieuw
+    // indelen, anders springt de boerderij op en neer: alleen bij een andere breedte (draaien) of stand.
+    if (innerWidth === breedte && kijk === kijkWas) return;
+    breedte = innerWidth;
+    kijkWas = kijk;
     S = schaal(kijk);
     W = Math.ceil(innerWidth / S);
-    H = Math.ceil(innerHeight / S);
+    // Het doek staat vast aan de onderkant en is zo hoog als het scherm maximaal kan worden;
+    // wat er bovenaan buiten beeld valt is alleen lucht.
+    H = Math.ceil(Math.max(innerHeight, screen.height || 0) / S);
+    const zichtbaar = innerHeight / S;
     // in kijkstand komt de boerderij wat hoger te staan, met gras eronder
     const menu = document.querySelector('nav.menu');
-    onder = kijk ? Math.max(Math.ceil(90 / S), Math.round((H - 100) * 0.4)) : Math.ceil((menu?.offsetHeight ?? 0) / S);
+    onder = kijk ? Math.max(Math.ceil(90 / S), Math.round((zichtbaar - 100) * 0.4)) : Math.ceil((menu?.offsetHeight ?? 0) / S);
     doek.width = W;
     doek.height = H;
     doek.style.width = `${W * S}px`;
