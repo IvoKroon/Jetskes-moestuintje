@@ -1,3 +1,4 @@
+import { PLANNER_AAN } from '../shared/functies.js';
 import { sprite } from '../shared/sprites.js';
 import { lees } from '../shared/opslag.js';
 import { BEGROETING } from './config.js';
@@ -9,6 +10,15 @@ function el(tag, klasse, tekst) {
   if (klasse) e.className = klasse;
   if (tekst !== undefined) e.textContent = tekst;
   return e;
+}
+
+function moestuinKaart() {
+  const tuin = el('a', 'knop breed');
+  tuin.href = './planner/';
+  const tuinTekst = el('span', '', 'Moestuin');
+  tuinTekst.append(el('small', '', 'Plan je moestuintje en houd bij wat je doet'));
+  tuin.append(sprite('kiemplant', { grootte: 40 }), tuinTekst);
+  return tuin;
 }
 
 function render(root) {
@@ -35,11 +45,8 @@ function render(root) {
   spelTekst.append(el('small', '', 'Oogst snel, jaag de beestjes weg'));
   spel.append(sprite('tomaat', { grootte: 40 }), spelTekst);
 
-  const tuin = el('a', 'knop breed');
-  tuin.href = './planner/';
-  const tuinTekst = el('span', '', 'Moestuin');
-  tuinTekst.append(el('small', '', 'Plan je moestuintje en houd bij wat je doet'));
-  tuin.append(sprite('kiemplant', { grootte: 40 }), tuinTekst);
+  // De moestuinplanner staat voorlopig uit (shared/functies.js); dan is dit een leeg stukje zonder kaart.
+  const tuin = PLANNER_AAN ? moestuinKaart() : document.createDocumentFragment();
 
   const markt = el('a', 'knop oranje breed');
   markt.href = './markt/';
@@ -61,7 +68,7 @@ function render(root) {
 
   // Laatste actie uit de moestuinplanner, alleen als die er is
   const weetjes = el('section', 'kader weetjes');
-  const laatste = lees('moestuin.laatsteActie', null);
+  const laatste = PLANNER_AAN ? lees('moestuin.laatsteActie', null) : null;
   if (laatste?.tekst) weetjes.append(el('p', '', `Laatst in de tuin: ${laatste.tekst}`));
   else weetjes.hidden = true;
 
