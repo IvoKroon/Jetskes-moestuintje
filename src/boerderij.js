@@ -1,7 +1,8 @@
-// De boerderij bovenaan de homepage: een canvas met hele pixels (SCHAAL schermpixels per spritepixel),
-// zo breed als het scherm, dat een paar keer per seconde opnieuw getekend wordt zodat de dieren bewegen.
+// De boerderij als achtergrond van de homepage: een vast canvas achter alles, schermvullend,
+// met hele pixels (SCHAAL schermpixels per spritepixel). Het huis staat onderin, net boven het menu;
+// erboven komt zoveel lucht als het scherm hoog is. Een paar keer per seconde opnieuw getekend zodat de dieren bewegen.
 // Testen met alles erop: open de homepage met ?boerderij=alles
-import { tekenBoerderij, bezit, HOOGTE, UNLOCKS } from '../spel/spel-boerderij.js';
+import { tekenBoerderij, bezit, UNLOCKS } from '../spel/spel-boerderij.js';
 
 const SCHAAL = 3;
 const rustig = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -15,27 +16,36 @@ function welkeUnlocks() {
 
 let klok = null;
 let opMaat = null;
+let doek = null;
 
-/** Zet de boerderij in `plek` (een lege div) en laat hem leven. */
-export function startBoerderij(plek) {
+/** Zet de boerderij achter de pagina (of tekent hem opnieuw, bijv. na terugkomen van de markt). */
+export function startBoerderij() {
   clearInterval(klok);
-  const doek = document.createElement('canvas');
-  doek.className = 'boerderij-doek sprite';
-  doek.setAttribute('role', 'img');
-  plek.replaceChildren(doek);
+  if (!doek) {
+    doek = document.createElement('canvas');
+    doek.className = 'boerderij-doek sprite';
+    doek.setAttribute('aria-hidden', 'true');
+    document.body.prepend(doek);
+  }
   const ctx = doek.getContext('2d');
   const b = welkeUnlocks();
-  doek.setAttribute('aria-label', b.size ? 'Jouw boerderij' : 'Een lege boerderij');
 
   let t = 0;
   let W = 0;
+  let H = 0;
+  let onder = 0;
   const maat = () => {
-    W = Math.max(130, Math.ceil(plek.clientWidth / SCHAAL));
+    W = Math.max(130, Math.ceil(innerWidth / SCHAAL));
+    H = Math.ceil(innerHeight / SCHAAL);
+    // in kijkstand komt de boerderij wat hoger te staan, met gras eronder
+    const kijk = document.body.classList.contains('kijk-boerderij');
+    const menu = document.querySelector('nav.menu');
+    onder = kijk ? Math.max(30, Math.round((H - 100) * 0.4)) : Math.ceil((menu?.offsetHeight ?? 0) / SCHAAL);
     doek.width = W;
-    doek.height = HOOGTE;
+    doek.height = H;
     doek.style.width = `${W * SCHAAL}px`;
-    doek.style.height = `${HOOGTE * SCHAAL}px`;
-    tekenBoerderij(ctx, W, t, b);
+    doek.style.height = `${H * SCHAAL}px`;
+    tekenBoerderij(ctx, W, t, b, H, onder);
   };
   maat();
   removeEventListener('resize', opMaat);
@@ -45,7 +55,10 @@ export function startBoerderij(plek) {
     klok = setInterval(() => {
       if (document.hidden) return;
       t++;
-      tekenBoerderij(ctx, W, t, b);
+      tekenBoerderij(ctx, W, t, b, H, onder);
     }, 250);
   }
 }
+
+/** Herteken op de nieuwe maat, bijv. als het menu verdwijnt of terugkomt. */
+export const herschaalBoerderij = () => opMaat?.();

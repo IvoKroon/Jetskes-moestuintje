@@ -33,7 +33,7 @@ Een testpotje gaat niet naar de online top 10.
 
 ## De boerderij
 
-Bovenaan de homepage staat Jetskes boerderij (`src/boerderij.js`, tekening en unlocks in `spel/spel-boerderij.js`).
+De achtergrond van de homepage is Jetskes boerderij; het menu staat eroverheen en met "Bekijk je boerderij" zie je hem zonder menu (`src/boerderij.js`, tekening en unlocks in `spel/spel-boerderij.js`).
 Hij begint leeg en groeit met wat ze op de markt koopt: kippen, haan, geitjes, nieuwe keuken (opent de bakkerij),
 nieuwe badkamer en nieuwe gym. Prijzen staan bovenin `spel/spel-boerderij.js` (`UNLOCKS`).
 De katten zijn niet te koop: Dexter komt bij een record van 3000 punten, Willem bij 5000 (`KAT_PUNTEN` in `spel/spel-markt.js`).

@@ -113,19 +113,21 @@ p { margin: 0 0 12px; }
 .menu a.actief { background: var(--grond); color: var(--geel); }
 
 /* Homepage */
-.home-kop { text-align: center; margin: 0 0 20px; }
-/* De boerderij: van rand tot rand, over de opvulling van #app heen */
-.boerderij {
-  margin: -16px -16px 12px;
-  height: 300px;
-  overflow: hidden;
-  display: flex;
-  justify-content: center;
-  border-bottom: var(--rand) solid var(--inkt);
+.home-kop { text-align: center; margin: 8px 0 20px; }
+/* De boerderij als vaste achtergrond achter de homepage (src/boerderij.js) */
+.boerderij-doek { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: -1; display: block; }
+body:has(.boerderij-doek) { background: #7cc6f5; }
+.home-kop h1 { text-shadow: 2px 2px 0 var(--wit); }
+.bekijk-knop { background: var(--papier); text-align: left; }
+.bekijk-knop .sprite { flex: none; }
+.kijk-terug { display: none; }
+body.kijk-boerderij #app,
+body.kijk-boerderij .menu { display: none; }
+body.kijk-boerderij .kijk-terug {
+  display: flex; gap: 12px; justify-content: center;
+  position: fixed; left: 0; right: 0; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 5; padding: 0 16px;
 }
-.boerderij-doek { display: block; flex: none; }
-.home-kop h1 { margin-bottom: 6px; }
-.boerderij-teller { font-size: 9px; color: var(--inkt); }
+.kijk-terug .knop { flex: 1; max-width: 220px; font-size: 10px; padding: 12px 8px; }
 .home-kop .sprites { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
 .home-kop .zon { position: absolute; top: 12px; right: 12px; }
 .begroeting { margin-bottom: 24px; }

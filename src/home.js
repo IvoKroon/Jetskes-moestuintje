@@ -3,7 +3,7 @@ import { lees } from '../shared/opslag.js';
 import { BEGROETING } from './config.js';
 import { haalTop, vulLijst } from '../shared/highscore.js';
 import { startWillem } from './willem.js';
-import { startBoerderij } from './boerderij.js';
+import { startBoerderij, herschaalBoerderij } from './boerderij.js';
 import { aantalUnlocks, totaalUnlocks } from '../spel/spel-boerderij.js';
 
 function el(tag, klasse, tekst) {
@@ -14,15 +14,16 @@ function el(tag, klasse, tekst) {
 }
 
 function render(root) {
-  // De boerderij bovenaan groeit met alles wat ze op de markt koopt (spel/spel-boerderij.js)
+  // De boerderij is de achtergrond (src/boerderij.js) en groeit met alles wat ze op de markt koopt.
   const kop = el('header', 'home-kop');
-  const boerderij = el('div', 'boerderij');
   const n = aantalUnlocks();
-  const teller = el('a', 'boerderij-teller', n
-    ? `Boerderij: ${n} van ${totaalUnlocks}`
-    : 'Je boerderij is nog leeg. Bouw hem op de markt!');
-  teller.href = './markt/#boerderij';
-  kop.append(boerderij, el('h1', '', 'Jetskes moestuintje'), teller);
+  const bekijk = el('button', 'knop breed bekijk-knop');
+  bekijk.type = 'button';
+  const bekijkTekst = el('span', '', 'Bekijk je boerderij');
+  bekijkTekst.append(el('small', '', n ? `${n} van ${totaalUnlocks} gebouwd` : 'Nog leeg: bouw hem op de markt!'));
+  bekijk.append(sprite('kiemplant', { grootte: 32 }), bekijkTekst);
+  bekijk.addEventListener('click', () => kijkNaarBoerderij(true));
+  kop.append(el('h1', '', 'Jetskes moestuintje'));
 
   const begroeting = el('section', 'kader begroeting');
   begroeting.append(
@@ -60,7 +61,7 @@ function render(root) {
   );
   bakkerij.append(sprite('brood', { grootte: 40 }), bakkerijTekst);
 
-  keuzes.append(spel, tuin, markt, bakkerij);
+  keuzes.append(bekijk, spel, tuin, markt, bakkerij);
 
   // Laatste actie uit de moestuinplanner, alleen als die er is
   const weetjes = el('section', 'kader weetjes');
@@ -80,8 +81,28 @@ function render(root) {
   });
 
   root.replaceChildren(kop, begroeting, keuzes, weetjes, online);
-  startBoerderij(boerderij);
+  startBoerderij();
 }
+
+// Kijkstand: menu en kaarten weg, alleen de boerderij, met een knop om terug te gaan.
+const terug = el('div', 'kijk-terug');
+const terugKnop = el('button', 'knop', 'Terug');
+terugKnop.type = 'button';
+const marktLink = el('a', 'knop oranje', 'Bouw verder');
+marktLink.href = './markt/#boerderij';
+terugKnop.addEventListener('click', () => kijkNaarBoerderij(false));
+terug.append(terugKnop, marktLink);
+document.body.append(terug);
+
+function kijkNaarBoerderij(aan) {
+  document.body.classList.toggle('kijk-boerderij', aan);
+  herschaalBoerderij();
+  if (aan) scrollTo(0, 0);
+  (aan ? terugKnop : document.querySelector('.bekijk-knop'))?.focus();
+}
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') kijkNaarBoerderij(false);
+});
 
 const app = document.getElementById('app');
 render(app);

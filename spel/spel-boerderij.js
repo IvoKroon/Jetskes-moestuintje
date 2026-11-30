@@ -455,8 +455,33 @@ function wei(ctx, x0, x1) {
  * Tekent de hele boerderij. W = breedte in pixels (minstens ~130), t = tik (telt op, ongeveer 4 per seconde),
  * b = Set met unlocks (zie bezit()).
  */
-export function tekenBoerderij(ctx, W, t, b = bezit()) {
+export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   ctx.imageSmoothingEnabled = false;
+  // Is het doek hoger dan de tekening (schermvullend), dan komt er lucht boven en gras onder bij.
+  // `onder` = rijen die onderin onder het menu verdwijnen; daar staat alleen gras.
+  const dy = Math.max(0, H - onder - HOOGTE);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  rect(ctx, '#7cc6f5', 0, 0, W, dy);
+  // extra wolkjes hoog in de lucht
+  for (const [start, y, snel] of [[0.2, 0.25, 0.3], [0.75, 0.55, 0.5], [0.45, 0.8, 0.2]]) {
+    if (dy < 30) break;
+    const x = (((start * (W + 40) + t * 0.25 * snel) % (W + 40)) + W + 40) % (W + 40) - 20;
+    const wy = Math.round(y * (dy - 10)) + 4;
+    rect(ctx, 'w', x, wy, 12, 3);
+    rect(ctx, 'w', x + 3, wy - 2, 5, 2);
+    rect(ctx, 's', x + 1, wy + 3, 10, 1);
+  }
+  // extra gras onder de tekening, met sprietjes en bloemetjes
+  if (H > dy + HOOGTE) {
+    rect(ctx, 'g', 0, dy + HOOGTE, W, H);
+    const r = rnd(5);
+    for (let i = 0; i < (W * (H - dy - HOOGTE)) / 20; i++) {
+      const x = Math.floor(r() * W);
+      const y = dy + HOOGTE + Math.floor(r() * (H - dy - HOOGTE));
+      rect(ctx, r() < 0.08 ? ['w', 'y', 'p'][i % 3] : 'G', x, y, 1, 1);
+    }
+  }
+  ctx.translate(0, dy);
   lucht(ctx, W, t * 0.25);
   gras(ctx, W);
 
