@@ -815,14 +815,14 @@ function balk(v, deel, kleur) {
 
 function pasGrootteAan() {
   const ruimte = $('speelveld').getBoundingClientRect();
-  const rand = 12; // kaderrand en schaduw
+  const rand = 4; // een klein beetje lucht aan de zijkant
   const meldingRij = 64;
   const schaal = Math.max(1, Math.min((ruimte.width - rand) / W, (ruimte.height - rand - meldingRij) / (H + KAT_H)));
   bord.style.width = `${Math.floor(W * schaal)}px`;
   bord.style.height = `${Math.floor(H * schaal)}px`;
-  kattenpad.style.width = `${Math.floor(W * schaal) + 8}px`;
+  kattenpad.style.width = `${Math.floor(W * schaal)}px`;
   kattenpad.style.height = `${Math.floor(KAT_H * schaal)}px`;
-  meldingEl.parentElement.style.width = `${Math.floor(W * schaal) + 8}px`;
+  meldingEl.parentElement.style.width = `${Math.floor(W * schaal)}px`;
 }
 new ResizeObserver(pasGrootteAan).observe($('speelveld'));
 
