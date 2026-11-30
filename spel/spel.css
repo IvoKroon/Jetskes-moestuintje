@@ -175,7 +175,7 @@ body.frenzy #bord { border-color: #4a2a5a; }
 @keyframes frenzy-wiebel { 50% { transform: rotate(-1.5deg) scale(1.03); } }
 @keyframes frenzy-schud { 50% { transform: translate(2px, -2px); } }
 
-/* De gym-knop (alleen als je de gym hebt): rechts onder het veld, loopt in 30 seconden vol */
+/* De gym-knop (alleen als je de gym hebt): rechts onder het veld, loopt in 15 seconden vol */
 .melding-rij { position: relative; }
 .melding-rij:has(.gym-knop:not([hidden])) { padding-right: 60px; padding-left: 60px; }
 .gym-knop {
