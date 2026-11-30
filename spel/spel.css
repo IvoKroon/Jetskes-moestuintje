@@ -2,6 +2,18 @@
 
 html, body { overflow: hidden; overscroll-behavior: none; }
 body { background: var(--gras-donker); user-select: none; -webkit-user-select: none; }
+/* Op een breed scherm lopen lucht, schutting en gras door naast het spel (spel-achtergrond.js) */
+.achtergrond {
+  position: fixed;
+  z-index: -1;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+.achtergrond[hidden] { display: none; }
+body.doorlopend .score small { text-shadow: 2px 2px 0 var(--inkt); }
+/* de donkere laag van start, pauze en einde ligt dan over het hele scherm, niet alleen over de tuin */
+body.doorlopend .scherm { box-shadow: 0 0 0 100vmax rgb(43 29 20 / 0.45); }
 
 #spel {
   position: fixed;
@@ -59,10 +71,9 @@ body.speelt #spel { bottom: env(safe-area-inset-bottom); }
   image-rendering: crisp-edges;
   touch-action: none;
 }
+/* geen rand: het veld loopt over in het gras eromheen, en de schutting sluit er precies op aan */
 #bord {
   position: relative;
-  border: var(--rand) solid var(--inkt);
-  box-shadow: var(--schaduw);
   box-sizing: content-box;
 }
 #veld {
@@ -167,7 +178,6 @@ body.speelt #spel { bottom: env(safe-area-inset-bottom); }
 .frenzy-balk small { font-size: 8px; text-align: center; color: var(--geel); }
 .frenzy-balk i { display: block; height: 6px; background: var(--inkt); }
 .frenzy-balk b { display: block; height: 100%; width: 100%; background: #8a5aa6; }
-body.frenzy #bord { border-color: #4a2a5a; }
 @media (prefers-reduced-motion: no-preference) {
   .frenzy-balk { animation: frenzy-wiebel 0.3s steps(2) infinite; }
   body.frenzy-groeit #bord { animation: frenzy-schud 0.12s steps(2) infinite; }

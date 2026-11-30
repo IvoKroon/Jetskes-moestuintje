@@ -5,6 +5,7 @@ import { geluid } from './spel-geluid.js';
 import { GYM, TEST_GYM, heeftGym, maakKlap, werkKlapBij, tekenKlap, vulKnop, toonKnop } from './spel-gym.js';
 import { bewaarOogst, eigenKatten, KATTEN, KAT_PUNTEN, GEWAS_NAMEN } from './spel-markt.js';
 import { FRENZY, maakFrenzy, werkFrenzyBij, tekenFrenzy, pluk, plukOver } from './spel-frenzy.js';
+import { maakAchtergrond } from './spel-achtergrond.js';
 import { WEER_SOORTEN, maakWeer, wisselWeer, werkWeerBij, slaInBij, windKracht, tekenWeerVeld, tekenLucht } from './spel-weer.js';
 import { maakLucht, werkVogelsBij, tekenVogels } from './spel-vogel.js';
 import { maakMol, werkMolBij, tekenMol, tikMol } from './spel-mol.js';
@@ -815,14 +816,14 @@ function balk(v, deel, kleur) {
 
 function pasGrootteAan() {
   const ruimte = $('speelveld').getBoundingClientRect();
-  const rand = 12; // kaderrand en schaduw
+  const rand = 4; // een klein beetje lucht aan de zijkant
   const meldingRij = 64;
   const schaal = Math.max(1, Math.min((ruimte.width - rand) / W, (ruimte.height - rand - meldingRij) / (H + KAT_H)));
   bord.style.width = `${Math.floor(W * schaal)}px`;
   bord.style.height = `${Math.floor(H * schaal)}px`;
-  kattenpad.style.width = `${Math.floor(W * schaal) + 8}px`;
+  kattenpad.style.width = `${Math.floor(W * schaal)}px`;
   kattenpad.style.height = `${Math.floor(KAT_H * schaal)}px`;
-  meldingEl.parentElement.style.width = `${Math.floor(W * schaal) + 8}px`;
+  meldingEl.parentElement.style.width = `${Math.floor(W * schaal)}px`;
 }
 new ResizeObserver(pasGrootteAan).observe($('speelveld'));
 
@@ -982,6 +983,7 @@ const kattenpad = $('kattenpad');
 const kctx = kattenpad.getContext('2d');
 kattenpad.width = W;
 kattenpad.height = KAT_H;
+const tekenAchtergrond = maakAchtergrond(kattenpad, W, KAT_H, SCHUTTING_Y); // lucht, schutting en gras naast het spel op een breed scherm
 const schutting = (() => {
   const c = document.createElement('canvas');
   c.width = W;
@@ -1174,6 +1176,7 @@ function lus(nu) {
       if (toestand === 'spelen' && S.tijd >= S.volgendeFrenzy) startFrenzy();
     }
   }
+  tekenAchtergrond(S?.weer, S?.frenzy);
   if (S) {
     teken();
     tekenKat();
