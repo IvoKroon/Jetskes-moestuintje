@@ -56,7 +56,7 @@ function tekenOogst(v) {
   $('geenOogst').hidden = iets;
 }
 
-// Van je dieren: graan ruilen voor eieren (kippen) en appels voor geitenmelk (geitjes).
+// Van je dieren: voer de kippen graan, dan leggen ze eieren; voer de geitjes appels, dan geven ze melk.
 function tekenRuilen(v) {
   const lijst = $('ruilen');
   lijst.replaceChildren();
@@ -75,18 +75,18 @@ function tekenRuilen(v) {
     li.append(som);
 
     if (!dier) {
-      li.append(el('p', 'klein', `Koop ${r.dierNaam} op de markt om ${Object.keys(r.voor).map((g) => GEWAS_NAMEN[g].meer).join(' en ')} te ruilen voor ${r.meer}.`));
+      li.append(el('p', 'klein', `Koop ${r.dierNaam} op de markt. Voer ze ${Object.keys(r.voor).map((g) => GEWAS_NAMEN[g].meer).join(' en ')}, dan ${r.doen} ${r.meer}.`));
     } else {
       const uitleg = Object.entries(r.voor).map(([g, n]) => hoeveel(n, g)).join(' en ');
-      li.append(el('p', 'klein', x ? `Je hebt ${hoeveel(heb, wat)}. Ruil ${uitleg} voor 1 ${r.naam.toLowerCase()}.` : `Je hebt ${hoeveel(heb, wat)}. Voor 1 ${r.naam.toLowerCase()} heb je ${uitleg} nodig.`));
+      li.append(el('p', 'klein', `Voer je ${r.dierNaam} ${uitleg}, dan ${r.doen} 1 ${r.naam.toLowerCase()}. Je hebt ${hoeveel(heb, wat)}.`));
       const knoppen = el('div', 'ruil-knoppen');
-      const een = el('button', `knop klein${x ? ' groen' : ''}`, 'Ruil 1');
+      const een = el('button', `knop klein${x ? ' groen' : ''}`, 'Voer 1x');
       een.disabled = !x;
-      een.setAttribute('aria-label', `Ruil ${uitleg} voor 1 ${r.naam.toLowerCase()}`);
+      een.setAttribute('aria-label', `Voer je ${r.dierNaam} ${uitleg} voor 1 ${r.naam.toLowerCase()}`);
       een.addEventListener('click', () => ruilMet(wat, 1));
-      const alles = el('button', `knop klein${x > 1 ? ' groen' : ''}`, `Alles (${x})`);
+      const alles = el('button', `knop klein${x > 1 ? ' groen' : ''}`, x > 1 ? `Alles (${x}x)` : 'Alles');
       alles.disabled = x < 2;
-      alles.setAttribute('aria-label', `Ruil voor ${hoeveel(x, wat)}`);
+      alles.setAttribute('aria-label', `Voer je ${r.dierNaam} voor ${hoeveel(x, wat)}`);
       alles.addEventListener('click', () => ruilMet(wat, x));
       knoppen.append(een, alles);
       li.append(knoppen);

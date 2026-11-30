@@ -23,11 +23,11 @@ export const GEWAS_NAMEN = {
 // die zijn bijna niks waard: 100 vlierbessen = 1 munt.
 const GROENTE_PRIJZEN = { graan: 1, radijs: 2, wortel: 2, tomaat: 3, appel: 3, aardbei: 4, pompoen: 8, vlierbes: 0.01 };
 
-// Van je dieren: met kippen ruil je graan voor eieren, met geitjes appels voor geitenmelk.
+// Van je dieren: voer je kippen graan, dan leggen ze eieren; voer je geitjes appels, dan geven ze melk.
 // Eieren en melk verkoop je niet op de markt; ze zijn voor de bakkerij.
 export const RUILEN = {
-  ei: { naam: 'Ei', meer: 'eieren', dier: 'kippen', dierNaam: 'kippen', voor: { graan: 2 } },
-  geitenmelk: { naam: 'Fles geitenmelk', meer: 'flessen geitenmelk', kort: 'Melk', dier: 'geitjes', dierNaam: 'geitjes', voor: { appel: 2 } },
+  ei: { naam: 'Ei', meer: 'eieren', dier: 'kippen', dierNaam: 'kippen', doen: 'leggen ze', voor: { graan: 2 } },
+  geitenmelk: { naam: 'Fles geitenmelk', meer: 'flessen geitenmelk', kort: 'Melk', dier: 'geitjes', dierNaam: 'geitjes', doen: 'geven ze', voor: { appel: 2 } },
 };
 
 // De bakkerij: graan is de basis van alles; met wat oogst erbij bak je iets dat meer oplevert dan de losse producten.
@@ -80,7 +80,7 @@ export function kanRuilen(wat, v = voorraad()) {
   return Math.min(...Object.entries(r.voor).map(([g, n]) => Math.floor((v[g] ?? 0) / n)));
 }
 
-/** Ruilt graan voor eieren of appels voor geitenmelk. Geeft het aantal geruilde terug. */
+/** Voert de kippen graan (eieren) of de geitjes appels (geitenmelk). Geeft het aantal geruilde terug. */
 export function ruil(wat, aantal = 1) {
   const v = voorraad();
   const x = Math.min(aantal, kanRuilen(wat, v));
