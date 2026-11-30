@@ -6,17 +6,13 @@ Een website voor Jetske met een tuinierspel en een moestuinplanner, in pixelart-
 
 | Map | Wat |
 | --- | --- |
-| `index.html`, `src/` | Homepage met begroeting en menu |
+| `index.html`, `src/` | Homepage met menu |
 | `spel/` | Het tuinierspel |
 | `planner/` | De moestuinplanner (staat voorlopig uit, zie [docs/planner.md](docs/planner.md)) |
 | `shared/` | Gedeelde stijl (`style.css`), pixelart (`sprites.js`) en opslag (`opslag.js`) |
 
 Elke pagina is een losse `index.html` met gewone ES modules. Vite bouwt ze samen tot één site.
 Opslag gebruikt localStorage met sleutels `jetske.spel.*` en `jetske.moestuin.*`.
-
-## Persoonlijke tekst aanpassen
-
-De begroeting op de homepage staat in `src/config.js`.
 
 ## Lokaal draaien
 

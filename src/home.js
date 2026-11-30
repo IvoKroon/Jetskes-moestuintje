@@ -1,7 +1,6 @@
 import { PLANNER_AAN } from '../shared/functies.js';
 import { sprite } from '../shared/sprites.js';
 import { lees } from '../shared/opslag.js';
-import { BEGROETING } from './config.js';
 import { haalTop, vulLijst } from '../shared/highscore.js';
 import { startWillem } from './willem.js';
 import { startBoerderij } from './boerderij.js';
@@ -36,13 +35,6 @@ function render(root) {
   bekijk.append(sprite('kiemplant', { grootte: 32 }), bekijkTekst);
   bekijk.addEventListener('click', () => kijkNaarBoerderij(true));
   kop.append(el('h1', '', 'Jetskes moestuintje'));
-
-  const begroeting = el('section', 'kader begroeting');
-  begroeting.append(
-    el('h2', '', BEGROETING.titel),
-    el('p', '', BEGROETING.tekst),
-    el('p', 'afzender', BEGROETING.afzender),
-  );
 
   const keuzes = el('div', 'keuzes');
   const spel = el('a', 'knop groen breed');
@@ -95,7 +87,7 @@ function render(root) {
     online.hidden = false;
   });
 
-  root.replaceChildren(kop, begroeting, keuzes, weetjes, online);
+  root.replaceChildren(kop, keuzes, weetjes, online);
   startBoerderij();
 }
 
