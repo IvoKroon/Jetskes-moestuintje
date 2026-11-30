@@ -8,6 +8,8 @@ import { WEER_SOORTEN, maakWeer, wisselWeer, werkWeerBij, slaInBij, windKracht, 
 import { maakLucht, werkVogelsBij, tekenVogels } from './spel-vogel.js';
 import { maakMol, werkMolBij, tekenMol, tikMol } from './spel-mol.js';
 import { tekenMuis, maakDexter, werkDexterBij, tekenDexter } from './spel-muis.js';
+import { maakBadkamer, werkBadkamerBij, tekenBadkamer } from './spel-badkamer.js';
+import { heeft } from './spel-boerderij.js';
 import { haalTop, stuurScore, vulLijst, vulLeeg, laatsteNaam, bewaarNaam } from '../shared/highscore.js';
 
 // ---------- Instellingen ----------
@@ -207,6 +209,7 @@ function nieuwSpel() {
     muisKlok: rnd(...MUIS.eerste),
     muisUitgelegd: false,
     dexter: null, // Dexter in de tuin, als hij een muis komt vangen (spel-muis.js)
+    badkamer: maakBadkamer(heeft('badkamer')), // het gietertje uit de badkamer (spel-badkamer.js)
   };
 }
 
@@ -278,6 +281,16 @@ function geefWater(v) {
   geluid.water(keer);
   trilling(10);
   punt(punten);
+}
+
+// Het gietertje uit de badkamer geeft water: het plantje is gered, maar punten en combo zijn voor de speler.
+// laatsteWater = nu, zodat een tik van de speler er vlak na niet als te veel water telt.
+function badkamerWater(v) {
+  Object.assign(v, { dorstig: false, dorstT: 0, laatsteWater: S.tijd });
+  stof(v.x + 8, v.y + 4, KLEUR.u, 5);
+  geluid.water(1);
+  if (!S.badkamer.uitgelegd) melding('De badkamer helpt je af en toe met water geven!', 'druppel');
+  S.badkamer.uitgelegd = true;
 }
 
 // Water geven terwijl het plantje geen dorst heeft = te veel water.
@@ -627,6 +640,8 @@ function werkBij(dt) {
   werkBeestjesBij(dt);
   if (toestand !== 'spelen') return;
   werkMuizenBij(dt);
+  const geholpen = werkBadkamerBij(S.badkamer, dt, S.vakken, regent());
+  if (geholpen) badkamerWater(geholpen);
   werkEffectenBij(dt);
 }
 
@@ -753,6 +768,7 @@ function teken() {
   }
 
   if (S.dexter && !S.frenzy) tekenDexter(ctx, S.dexter);
+  if (!S.frenzy) tekenBadkamer(ctx, S.badkamer);
 
   if (S.frenzy) tekenFrenzy(ctx, S.frenzy, W, H, S.tijd + S.frenzyTijd);
   else tekenWeerVeld(ctx, S.weer, H, S.tijd, VAK); // tijdens de frenzy staat het weer stil
