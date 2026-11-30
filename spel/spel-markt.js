@@ -40,6 +40,10 @@ export const RECEPTEN = {
   tomatenquiche: { naam: 'Tomatenquiche', meer: 'tomatenquiches', nodig: { graan: 2, tomaat: 2, radijs: 2, ei: 1 }, prijs: 34 },
   aardbeientaart: { naam: 'Aardbeientaart', meer: 'aardbeientaarten', nodig: { graan: 2, aardbei: 3, ei: 1, geitenmelk: 1 }, prijs: 50 },
   pompoentaart: { naam: 'Pompoentaart', meer: 'pompoentaarten', nodig: { graan: 2, pompoen: 1, wortel: 2, ei: 1, geitenmelk: 1 }, prijs: 54 },
+  // Geheim recept: pas te zien en te maken als Willem op je boerderij woont (record van 5000 punten).
+  // Er groeit geen komkommer, dus de knapperige radijs neemt zijn plek in; de yoghurt is van geitenmelk
+  // en er hoort een pitabroodje (graan) bij. Waard zoveel als de duurdere taarten.
+  tsatsiki: { naam: 'Griekse tsatsiki', klein: 'bakje Griekse tsatsiki', meer: 'bakjes Griekse tsatsiki', nodig: { graan: 2, radijs: 3, geitenmelk: 2 }, prijs: 60, geheim: 'zwartwit', maken: true },
   // Jam van de frenzy-vlierbessen, zonder graan. Heel weinig waard, maar net iets meer dan de losse bessen.
   vlierbesjam: { naam: 'Vlierbesjam', meer: 'potjes vlierbesjam', nodig: { vlierbes: 100 }, prijs: 3 },
 };
@@ -134,7 +138,21 @@ export function verkoop(gewas) {
   return opbrengst;
 }
 
+/**
+ * Is een recept al bekend? Een geheim recept pas als de kat die erbij hoort er is.
+ * Testen in de bakkerij: ?tsatsiki=1 (bekend) of ?tsatsiki=geheim (nog geheim, ook met Willem).
+ */
+export function receptBekend(recept) {
+  const r = RECEPTEN[recept];
+  if (!r?.geheim) return true;
+  const test = new URLSearchParams(globalThis.location?.search ?? '').get(recept);
+  if (test === '1') return true;
+  if (test === 'geheim') return false;
+  return eigenKatten().includes(r.geheim);
+}
+
 export function kanBakken(recept, v = voorraad()) {
+  if (!receptBekend(recept)) return false;
   return Object.entries(RECEPTEN[recept].nodig).every(([g, n]) => (v[g] ?? 0) >= n);
 }
 

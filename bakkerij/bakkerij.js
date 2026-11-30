@@ -3,7 +3,7 @@
 import {
   RECEPTEN, GEWAS_NAMEN, RUILEN, BAKKERIJ_PRIJS,
   voorraad, munten, kanBakken, bak, beurs, heeftBakkerij, koopBakkerij,
-  heeftDier, kanRuilen, ruil, losseWaarde,
+  heeftDier, kanRuilen, ruil, losseWaarde, receptBekend, KATTEN, KAT_PUNTEN,
 } from '../spel/spel-markt.js';
 import { plaatjeUrl } from '../spel/spel-sprites.js';
 import { geluid } from '../spel/spel-geluid.js';
@@ -23,7 +23,7 @@ const img = (naam, klasse = '') => Object.assign(document.createElement('img'), 
 /** "1 wortel", "3 wortels", "2 wortelcakes" */
 const hoeveel = (n, ding) => {
   const namen = GEWAS_NAMEN[ding] ?? RUILEN[ding] ?? RECEPTEN[ding];
-  return `${n} ${n === 1 ? namen.naam.toLowerCase() : namen.meer}`;
+  return `${n} ${n === 1 ? namen.klein ?? namen.naam.toLowerCase() : namen.meer}`;
 };
 // afgerond, want 100 vlierbessen van 0.01 is in JavaScript niet altijd precies 1
 const losWaard = (recept) => Math.round(Object.entries(RECEPTEN[recept].nodig).reduce((s, [g, n]) => s + n * losseWaarde(g), 0) * 10) / 10;
@@ -102,7 +102,24 @@ function ruilMet(wat, aantal) {
   teken();
 }
 
+/** Een geheim recept: geen naam, plaatje of ingrediënten, alleen een hint. */
+function tekenGeheim(recept) {
+  const kat = RECEPTEN[recept].geheim;
+  const li = el('li', 'kader recept geheim');
+  const kop = el('div', 'recept-kop');
+  const plaatje = el('div', 'recept-plaatje');
+  plaatje.append(img('geheim'), el('span', 'slotje', '🔒'));
+  const naam = el('div', 'recept-naam');
+  naam.append(el('strong', '', '???'), el('small', '', 'Geheim recept'), el('small', 'winst', `${KATTEN[kat].naam} weet het...`));
+  kop.append(plaatje, naam);
+  const tekst = el('p', 'status mist', `Haal ${KAT_PUNTEN[kat]} punten in één potje. Dan komt ${KATTEN[kat].naam} wonen en verklapt hij het geheim.`);
+  li.append(kop, tekst);
+  li.setAttribute('aria-label', `Geheim recept. ${tekst.textContent}`);
+  return li;
+}
+
 function tekenRecept(recept, v) {
+  if (!receptBekend(recept)) return tekenGeheim(recept);
   const r = RECEPTEN[recept];
   const kan = kanBakken(recept, v);
   const li = el('li', `kader recept${kan ? ' kan' : ''}`);
@@ -114,6 +131,7 @@ function tekenRecept(recept, v) {
   if (klaar) plaatje.append(el('span', 'stapel', `${klaar}`));
   const naam = el('div', 'recept-naam');
   naam.append(el('strong', '', r.naam), el('small', '', `markt: ${r.prijs} munten`), el('small', 'winst', `los maar ${losWaard(recept)}`));
+  if (r.geheim) naam.prepend(el('small', 'verklapt', `Geheim van ${KATTEN[r.geheim].naam}`));
   kop.append(plaatje, naam);
 
   // Per ingrediënt: wat je nodig hebt en wat je hebt, met een vinkje of in het rood.
@@ -131,7 +149,8 @@ function tekenRecept(recept, v) {
   const status = el('p', `status${kan ? '' : ' mist'}`);
   if (kan) {
     const x = aantalTeBakken(recept, v);
-    status.textContent = x > 1 ? `Je kunt er ${x} bakken!` : 'Je kunt er 1 bakken!';
+    const doen = r.maken ? 'maken' : 'bakken';
+    status.textContent = x > 1 ? `Je kunt er ${x} ${doen}!` : `Je kunt er 1 ${doen}!`;
   } else {
     status.textContent = `Nog nodig: ${tekort.length > 1 ? `${tekort.slice(0, -1).join(', ')} en ${tekort.at(-1)}` : tekort[0]}.`;
     // eieren of melk missen en het dier is er nog niet: zeg waar je ze vandaan haalt
@@ -140,9 +159,9 @@ function tekenRecept(recept, v) {
   }
 
   const knop = el('button', `knop breed${kan ? ' groen' : ''}`);
-  knop.append(kan ? 'Bak!' : 'Nog niet genoeg');
+  knop.append(kan ? (r.maken ? 'Maak!' : 'Bak!') : 'Nog niet genoeg');
   knop.disabled = !kan;
-  knop.setAttribute('aria-label', kan ? `Bak een ${r.naam.toLowerCase()}` : `${r.naam}: ${status.textContent}`);
+  knop.setAttribute('aria-label', kan ? `${r.maken ? 'Maak' : 'Bak'} een ${r.klein ?? r.naam.toLowerCase()}` : `${r.naam}: ${status.textContent}`);
   knop.addEventListener('click', () => bakMet(recept));
 
   li.append(kop, nodig, status, knop);
@@ -199,7 +218,7 @@ async function bakMet(recept) {
   const scherm = $('bakken');
   scherm.hidden = false;
   document.body.classList.add('vast');
-  $('bakTitel').textContent = `${r.naam} bakken`;
+  $('bakTitel').textContent = `${r.naam} ${r.maken ? 'maken' : 'bakken'}`;
   $('bakTekst').textContent = 'Erin met de oogst...';
   $('bakKnoppen').hidden = true;
   $('bakTaart').hidden = true;
@@ -230,7 +249,7 @@ async function bakMet(recept) {
   // Oven aan: gloeien en het balkje vult
   $('bakOven').src = plaatjeUrl('ovenAan');
   $('bakOven').classList.add('gloei');
-  $('bakTekst').textContent = 'In de oven...';
+  $('bakTekst').textContent = r.maken ? 'Even goed roeren...' : 'In de oven...';
   void balk.offsetWidth;
   balk.style.transition = `width ${rustig ? 150 : 1400}ms steps(10)`;
   balk.style.width = '100%';
@@ -258,7 +277,7 @@ function toonKnoppen() {
   const nog = $('nogEen');
   const kan = kanBakken(huidig, v);
   nog.hidden = !kan;
-  nog.textContent = kan ? `Nog een ${RECEPTEN[huidig].naam.toLowerCase()}` : '';
+  nog.textContent = kan ? `Nog een ${RECEPTEN[huidig].klein ?? RECEPTEN[huidig].naam.toLowerCase()}` : '';
   $('bakKnoppen').hidden = false;
   (kan ? nog : $('klaar')).focus();
 }

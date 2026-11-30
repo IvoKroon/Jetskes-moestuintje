@@ -217,6 +217,32 @@ Object.assign(EIGEN, {
     '.kwwwwwsk.',
     '..kkkkkk..',
   ],
+  // Griekse tsatsiki: witte yoghurt met groene stipjes in een blauw Grieks schaaltje
+  tsatsiki: [
+    '..........',
+    '...kkkk...',
+    '..kwwgwk..',
+    '.kwgwwwwk.',
+    'kwwwwgwwgk',
+    'kkkkkkkkkk',
+    'kuuuuuuuuk',
+    '.kuwuuwuk.',
+    '..kuuuuk..',
+    '...kkkk...',
+  ],
+  // Een geheim recept: een donker kaartje met een vraagteken
+  geheim: [
+    '.kkkkkkkk.',
+    'kzzzzzzzzk',
+    'kzzyyyyzzk',
+    'kzyyzzyyzk',
+    'kzzzzzyyzk',
+    'kzzzzyyzzk',
+    'kzzzzyyzzk',
+    'kzzzzzzzzk',
+    'kzzzzyyzzk',
+    '.kkkkkkkk.',
+  ],
   // De oven van de bakkerij; ovenAan gloeit tijdens het bakken.
   oven: [
     '..kkkkkkkkkkkk..',
