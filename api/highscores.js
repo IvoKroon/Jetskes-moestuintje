@@ -1,5 +1,5 @@
 // Vercel-functie: /api/highscores
-//   GET  -> { top: [{ naam, score, datum }] }
+//   GET  -> { top: [{ naam, score, datum }] }   (?aantal=N voor meer dan de top 10, max 100)
 //   POST { naam, score, tijd } -> { top, plek }
 import { behandel, blobOpslag } from './_highscore.js';
 
