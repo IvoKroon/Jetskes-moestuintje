@@ -13,7 +13,7 @@ const WACHT_MAX = 120;
 const BLIJF = 12; // zo lang blijft hij met het zakje omhoog kijken
 
 // Linkerhelft van zijn kop (spiegelbeeld rechts), van voren. T vacht, t strepen, c lichte snuit,
-// p roze, g ogen, w snorharen. Onderaan loopt zijn nek door achter het menu.
+// p roze, g ogen (amber), w snorharen. Onderaan loopt zijn nek door achter het menu.
 const HELFT = [
   '.....kk.......',
   '....kTTk......',
@@ -44,7 +44,8 @@ const HELFT = [
 const B = HELFT[0].length * 2;
 const H = HELFT.length;
 const KOP = HELFT.map((r) => r + [...r].reverse().join(''));
-const KLEUREN = { ...KLEUR, T: KLEUR.T, t: KLEUR.t, c: KLEUR.c, g: '#63c74d' };
+// g: zijn ogen, warm amber zoals bij een echte cyperse kat
+const KLEUREN = { ...KLEUR, g: '#f0a830' };
 
 // Zakje dat aan een touwtje uit zijn bek hangt, met een muntje erop.
 const ZAKJE = [
