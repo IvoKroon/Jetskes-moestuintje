@@ -25,15 +25,6 @@ let klok = null;
 let opMaat = null;
 let doek = null;
 let luchtLaag = null;
-let b = new Set();
-let herteken = () => {};
-
-/** Dexter loopt even weg van zijn plekje naast het pad (src/dexter.js) en komt daarna terug. */
-export function dexterOpBezoek(weg) {
-  if (weg) b.delete('dexter');
-  else if (welkeUnlocks().has('dexter')) b.add('dexter');
-  herteken();
-}
 
 // Achterste laag: de lucht (een stil doek) met daarin de drijvende wolkjes.
 function zetLucht(W, H, S, onder) {
@@ -88,7 +79,7 @@ export function startBoerderij() {
     document.body.prepend(doek);
   }
   const ctx = doek.getContext('2d');
-  b = welkeUnlocks();
+  const b = welkeUnlocks();
 
   let t = 0;
   let W = 0;
@@ -115,7 +106,6 @@ export function startBoerderij() {
     zetLucht(W, H, S, onder);
     tekenBoerderij(ctx, Math.max(ERF, W), t, b, H, onder);
   };
-  herteken = () => tekenBoerderij(ctx, Math.max(ERF, W), t, b, H, onder);
   maat();
   removeEventListener('resize', opMaat);
   opMaat = maat;
