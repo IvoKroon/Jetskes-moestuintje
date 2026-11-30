@@ -1,8 +1,10 @@
 // De boerderij als achtergrond van de homepage: een vast canvas achter alles, schermvullend,
 // met hele pixels (zie schaal()). Het huis staat onderin, net boven het menu;
 // erboven komt zoveel lucht als het scherm hoog is. Een paar keer per seconde opnieuw getekend zodat de dieren bewegen.
+// De lucht ligt op een eigen laag erachter. De wolkjes daarin zijn losse plaatjes die de browser zelf
+// vloeiend laat drijven (Web Animations, op de grafische kaart), zodat ze niet per hele pixel verspringen.
 // Testen met alles erop: open de homepage met ?boerderij=alles
-import { tekenBoerderij, bezit, UNLOCKS } from '../spel/spel-boerderij.js';
+import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS } from '../spel/spel-boerderij.js';
 
 // Hoe groot een spritepixel op het scherm is: groot, zodat het huis het scherm vult; de menukaarten
 // vallen eroverheen. Het huis met dak is zo'n 66 pixels breed: dat moet altijd passen.
@@ -22,6 +24,50 @@ function welkeUnlocks() {
 let klok = null;
 let opMaat = null;
 let doek = null;
+let luchtLaag = null;
+
+// Achterste laag: de lucht (een stil doek) met daarin de drijvende wolkjes.
+function zetLucht(W, H, S, onder) {
+  if (!luchtLaag) {
+    luchtLaag = document.createElement('div');
+    luchtLaag.className = 'boerderij-lucht';
+    luchtLaag.setAttribute('aria-hidden', 'true');
+    document.body.prepend(luchtLaag);
+  }
+  luchtLaag.style.width = `${W * S}px`;
+  luchtLaag.style.height = `${H * S}px`;
+  const achter = document.createElement('canvas');
+  achter.className = 'sprite';
+  achter.width = W;
+  achter.height = H;
+  achter.style.width = `${W * S}px`;
+  achter.style.height = `${H * S}px`;
+  tekenLucht(achter.getContext('2d'), W, H, onder);
+  const lagen = [achter];
+  for (const w of wolkjes(W, H, onder)) {
+    const el = w.plaatje;
+    el.className = 'sprite wolkje';
+    el.style.width = `${el.width * S}px`;
+    el.style.height = `${el.height * S}px`;
+    el.style.top = `${w.y * S}px`;
+    // in schermpixels: van x = -20 tot x = periode - 20, en dan weer opnieuw (net buiten beeld)
+    const van = -20 * S;
+    const tot = (w.periode - 20) * S;
+    const duur = (w.periode / w.snel) * 1000;
+    if (rustig) {
+      el.style.transform = `translateX(${van + w.x0 * S}px)`;
+    } else {
+      el.animate([{ transform: `translateX(${van}px)` }, { transform: `translateX(${tot}px)` }], {
+        duration: duur,
+        iterations: Infinity,
+        easing: 'linear',
+        delay: -(w.x0 / w.snel) * 1000, // begin halverwege, zodat de wolkjes verspreid staan
+      });
+    }
+    lagen.push(el);
+  }
+  luchtLaag.replaceChildren(...lagen);
+}
 
 /** Zet de boerderij achter de pagina (of tekent hem opnieuw, bijv. na terugkomen van de markt). */
 export function startBoerderij() {
@@ -57,6 +103,7 @@ export function startBoerderij() {
     doek.height = H;
     doek.style.width = `${W * S}px`;
     doek.style.height = `${H * S}px`;
+    zetLucht(W, H, S, onder);
     tekenBoerderij(ctx, Math.max(ERF, W), t, b, H, onder);
   };
   maat();
