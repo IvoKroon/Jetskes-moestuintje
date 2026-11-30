@@ -1,10 +1,17 @@
 // De boerderij als achtergrond van de homepage: een vast canvas achter alles, schermvullend,
-// met hele pixels (SCHAAL schermpixels per spritepixel). Het huis staat onderin, net boven het menu;
+// met hele pixels (zie schaal()). Het huis staat onderin, net boven het menu;
 // erboven komt zoveel lucht als het scherm hoog is. Een paar keer per seconde opnieuw getekend zodat de dieren bewegen.
 // Testen met alles erop: open de homepage met ?boerderij=alles
 import { tekenBoerderij, bezit, UNLOCKS } from '../spel/spel-boerderij.js';
 
-const SCHAAL = 3;
+// Hoe groot een spritepixel op het scherm is. Achter het menu groot (het huis vult het scherm, de kaarten
+// vallen eroverheen), in de kijkstand kleiner zodat het hele erf erop past.
+// Het huis met dak is zo'n 66 pixels breed: dat moet altijd passen.
+function schaal(kijk) {
+  if (kijk) return Math.max(2, Math.min(Math.floor(innerWidth / 115), Math.floor((innerHeight * 0.8) / 100)));
+  return Math.max(3, Math.min(Math.floor(innerWidth / 66), Math.floor((innerHeight * 0.7) / 100)));
+}
+const ERF = 130; // zo breed wordt de tekening minstens opgezet; is het scherm smaller, dan valt rechts wat weg
 const rustig = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function welkeUnlocks() {
@@ -34,18 +41,20 @@ export function startBoerderij() {
   let W = 0;
   let H = 0;
   let onder = 0;
+  let S = 3;
   const maat = () => {
-    W = Math.max(130, Math.ceil(innerWidth / SCHAAL));
-    H = Math.ceil(innerHeight / SCHAAL);
-    // in kijkstand komt de boerderij wat hoger te staan, met gras eronder
     const kijk = document.body.classList.contains('kijk-boerderij');
+    S = schaal(kijk);
+    W = Math.ceil(innerWidth / S);
+    H = Math.ceil(innerHeight / S);
+    // in kijkstand komt de boerderij wat hoger te staan, met gras eronder
     const menu = document.querySelector('nav.menu');
-    onder = kijk ? Math.max(30, Math.round((H - 100) * 0.4)) : Math.ceil((menu?.offsetHeight ?? 0) / SCHAAL);
+    onder = kijk ? Math.max(Math.ceil(90 / S), Math.round((H - 100) * 0.4)) : Math.ceil((menu?.offsetHeight ?? 0) / S);
     doek.width = W;
     doek.height = H;
-    doek.style.width = `${W * SCHAAL}px`;
-    doek.style.height = `${H * SCHAAL}px`;
-    tekenBoerderij(ctx, W, t, b, H, onder);
+    doek.style.width = `${W * S}px`;
+    doek.style.height = `${H * S}px`;
+    tekenBoerderij(ctx, Math.max(ERF, W), t, b, H, onder);
   };
   maat();
   removeEventListener('resize', opMaat);
@@ -55,7 +64,7 @@ export function startBoerderij() {
     klok = setInterval(() => {
       if (document.hidden) return;
       t++;
-      tekenBoerderij(ctx, W, t, b, H, onder);
+      tekenBoerderij(ctx, Math.max(ERF, W), t, b, H, onder);
     }, 250);
   }
 }

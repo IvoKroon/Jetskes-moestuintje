@@ -482,7 +482,7 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
     }
   }
   ctx.translate(0, dy);
-  lucht(ctx, W, t * 0.25);
+  lucht(ctx, Math.min(W, ctx.canvas.width), t * 0.25);
   gras(ctx, W);
 
   const extra = Math.max(0, W - 130);
