@@ -5,6 +5,8 @@ import { haalTop, vulLijst } from '../shared/highscore.js';
 import { startWillem } from './willem.js';
 import { startBoerderij } from './boerderij.js';
 import { aantalUnlocks, totaalUnlocks } from '../spel/spel-boerderij.js';
+import { heeftBakkerij, munten, BAKKERIJ_PRIJS } from '../spel/spel-markt.js';
+import { plaatjeUrl } from '../spel/spel-sprites.js';
 
 function el(tag, klasse, tekst) {
   const e = document.createElement(tag);
@@ -51,15 +53,21 @@ function render(root) {
   marktTekst.append(el('small', '', 'Verkoop je oogst voor munten'));
   markt.append(sprite('wortel', { grootte: 40 }), marktTekst);
 
-  // De bakkerij moet eerst gekocht worden (op de markt- of bakkerijpagina); de kaart linkt altijd
-  const bakkerijOpen = lees('spel.bakkerij', false) === true;
-  const bakkerij = el('a', 'knop breed');
-  bakkerij.href = './bakkerij/';
-  const bakkerijTekst = el('span', '', 'Bakkerij');
-  bakkerijTekst.append(
-    el('small', '', bakkerijOpen ? 'Bak lekkers van je oogst' : 'Op slot: bouw eerst de nieuwe keuken'),
-  );
-  bakkerij.append(sprite('brood', { grootte: 40 }), bakkerijTekst);
+  // De bakkerij zit in de nieuwe keuken van de boerderij. Zolang die er niet is: grijze kaart met slotje,
+  // die naar de markt gaat waar ze de keuken kan bouwen.
+  const bakkerijOpen = heeftBakkerij();
+  const bakkerij = el('a', `knop breed${bakkerijOpen ? '' : ' op-slot'}`);
+  bakkerij.href = bakkerijOpen ? './bakkerij/' : './markt/#boerderij';
+  const bakkerijTekst = el('span', '', bakkerijOpen ? 'Bakkerij' : 'Bakkerij (op slot)');
+  bakkerijTekst.append(el('small', '', bakkerijOpen
+    ? 'Bak lekkers van je oogst'
+    : `Bouw eerst de nieuwe keuken op de markt: ${Math.min(munten(), BAKKERIJ_PRIJS)} van ${BAKKERIJ_PRIJS} munten gespaard`));
+  const icoon = el('span', 'slot-icoon');
+  icoon.append(sprite('brood', { grootte: 40 }));
+  if (!bakkerijOpen) {
+    icoon.append(Object.assign(document.createElement('img'), { src: plaatjeUrl('slot'), className: 'sprite slotje', alt: 'op slot' }));
+  }
+  bakkerij.append(icoon, bakkerijTekst);
 
   keuzes.append(bekijk, spel, tuin, markt, bakkerij);
 
