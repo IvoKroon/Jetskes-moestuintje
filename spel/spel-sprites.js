@@ -243,6 +243,38 @@ Object.assign(EIGEN, {
     'kzzzzyyzzk',
     '.kkkkkkkk.',
   ],
+  // Het pannetje voor de vlierbesjam, op een fornuisje. I is wat erin zit, F de vlammetjes.
+  // pan = leeg en uit; panAan en panAan2 = koken (twee vlammen-plaatjes).
+  pan: [
+    '...kkkkkkkkkkkk...',
+    '..kwwwwwwwwwwwwk..',
+    '..kIIIIIIIIIIIIk..',
+    '..kIIIIIIIIIIIIk..',
+    '..kkkkkkkkkkkkkk..',
+    'kkkrwrrrrrrrrrRkkk',
+    'k.krwrrrrrrrrrRk.k',
+    'kkkrrrrrrrrrrrRkkk',
+    '..krrrrrrrrrrrRk..',
+    '...kkkkkkkkkkkk...',
+    '....FfFFfFFfFFf...',
+    '...FFFFFFFFFFFF...',
+    '.kkkkkkkkkkkkkkkk.',
+    '.ksrssssssssssygk.',
+    '.kkkkkkkkkkkkkkkk.',
+  ],
+  // Een belletje dat in de jam opborrelt en knapt
+  bubbel: [
+    '.q.',
+    'qwq',
+    '.q.',
+  ],
+  // Een wolkje stoom boven het pannetje
+  stoom: [
+    '.ww..',
+    'wwwws',
+    '.wwss',
+    '..s..',
+  ],
   // De oven van de bakkerij; ovenAan gloeit tijdens het bakken.
   oven: [
     '..kkkkkkkkkkkk..',
@@ -263,6 +295,20 @@ Object.assign(EIGEN, {
   ],
 });
 EIGEN.ovenAan = EIGEN.oven.map((rij, y) => (y >= 6 && y <= 9 ? rij.replace(/z/g, y === 6 || y === 9 ? 'o' : 'y') : rij));
+// Het pannetje: wat erin zit (I) en de vlammetjes (F en f) per stand invullen.
+{
+  // vuur uit: geen vlammetjes, alleen de grijze brander onder het pannetje
+  const pan = (binnen, vlam, tip) => EIGEN.pan.map((rij, y) => rij
+    .replace(/I/g, (_, x) => binnen(x, y))
+    .replace(/F/g, vlam || (y === 11 ? 's' : '.'))
+    .replace(/f/g, tip || '.'));
+  const leeg = () => 'z';
+  const jam = (x, y) => ((x * 3 + y * 5) % 7 === 0 ? 'q' : 'P');
+  const pit = (x, y) => ((x * 5 + y * 3) % 7 === 0 ? 'q' : 'P');
+  EIGEN.panAan = pan(jam, 'o', 'y');
+  EIGEN.panAan2 = pan(pit, 'y', 'o');
+  EIGEN.pan = pan(leeg);
+}
 
 function maak(raster, omzet) {
   const breedte = Math.max(...raster.map((r) => r.length));

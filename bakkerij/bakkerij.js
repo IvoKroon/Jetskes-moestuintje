@@ -28,6 +28,7 @@ const hoeveel = (n, ding) => {
 // afgerond, want 100 vlierbessen van 0.01 is in JavaScript niet altijd precies 1
 const losWaard = (recept) => Math.round(Object.entries(RECEPTEN[recept].nodig).reduce((s, [g, n]) => s + n * losseWaarde(g), 0) * 10) / 10;
 const VIJF = 5;
+const werkwoord = (r) => (r.maken ? 'maken' : r.kook ? 'koken' : 'bakken');
 const aantalTeBakken = (recept, v) => Math.min(...Object.entries(RECEPTEN[recept].nodig).map(([g, n]) => Math.floor((v[g] ?? 0) / n)));
 
 function tekenDicht() {
@@ -150,7 +151,7 @@ function tekenRecept(recept, v) {
   const status = el('p', `status${kan ? '' : ' mist'}`);
   if (kan) {
     const x = aantalTeBakken(recept, v);
-    const doen = r.maken ? 'maken' : 'bakken';
+    const doen = werkwoord(r);
     status.textContent = x > 1 ? `Je kunt er ${x} ${doen}!` : `Je kunt er 1 ${doen}!`;
   } else {
     status.textContent = `Nog nodig: ${tekort.length > 1 ? `${tekort.slice(0, -1).join(', ')} en ${tekort.at(-1)}` : tekort[0]}.`;
@@ -231,7 +232,7 @@ async function bakMet(recept, aantal = 1) {
   const scherm = $('bakken');
   scherm.hidden = false;
   document.body.classList.add('vast');
-  $('bakTitel').textContent = veel ? `${hoeveel(aantal, recept)} ${r.maken ? 'maken' : 'bakken'}` : `${r.naam} ${r.maken ? 'maken' : 'bakken'}`;
+  $('bakTitel').textContent = veel ? `${hoeveel(aantal, recept)} ${werkwoord(r)}` : `${r.naam} ${werkwoord(r)}`;
   $('bakKeer').hidden = !veel;
   $('bakKeer').textContent = `${aantal}x`;
   $('bakKader').classList.toggle('veel', veel);
@@ -240,9 +241,14 @@ async function bakMet(recept, aantal = 1) {
   $('bakKnoppen').hidden = true;
   $('bakTaart').hidden = true;
   $('bakTaart').src = plaatjeUrl(recept);
-  $('bakOven').src = plaatjeUrl('oven');
+  // Jam kookt in een pannetje op het fornuis, de rest gaat de oven in
+  const pan = !!r.kook;
+  const uit = pan ? 'pan' : 'oven';
+  $('bakOven').src = plaatjeUrl(uit);
+  $('bakOven').classList.toggle('pan', pan);
   $('bakOven').classList.remove('gloei');
   $('glinsters').replaceChildren();
+  $('pruttel').replaceChildren();
   const balk = $('bakBalk');
   balk.style.transition = 'none';
   balk.style.width = '0%';
@@ -265,17 +271,24 @@ async function bakMet(recept, aantal = 1) {
   }
   await wacht(260 + i * (veel ? 80 : 160));
 
-  // Oven aan: gloeien en het balkje vult
-  $('bakOven').src = plaatjeUrl('ovenAan');
-  $('bakOven').classList.add('gloei');
-  $('bakTekst').textContent = r.maken ? 'Even goed roeren...' : 'In de oven...';
+  // Oven aan: gloeien en het balkje vult. Of: het vuur onder het pannetje aan, de jam borrelt en dampt.
+  let stop = () => {};
+  if (pan) {
+    vliegers.replaceChildren();
+    stop = kook(veel);
+  } else {
+    $('bakOven').src = plaatjeUrl('ovenAan');
+    $('bakOven').classList.add('gloei');
+  }
+  const bezigTekst = r.maken ? 'Roeren' : pan ? 'Pruttelen' : 'In de oven';
+  $('bakTekst').textContent = r.maken ? 'Even goed roeren...' : pan ? 'De jam pruttelt in het pannetje...' : 'In de oven...';
   void balk.offsetWidth;
   if (veel) {
     // het balkje vult in 5 stapjes, en bij elk stapje telt de teller op
     for (let k = 1; k <= aantal; k++) {
       balk.style.transition = `width ${rustig ? 30 : 380}ms steps(3)`;
       balk.style.width = `${(k / aantal) * 100}%`;
-      $('bakTekst').textContent = `${r.maken ? 'Roeren' : 'In de oven'}... ${k} van de ${aantal}`;
+      $('bakTekst').textContent = `${bezigTekst}... ${k} van de ${aantal}`;
       $('bakKeer').textContent = `${k}x`;
       $('bakKeer').classList.remove('tel');
       void $('bakKeer').offsetWidth;
@@ -289,8 +302,9 @@ async function bakMet(recept, aantal = 1) {
     await wacht(1450);
   }
 
-  // Ping! De taart komt eruit
-  $('bakOven').src = plaatjeUrl('oven');
+  // Ping! De taart komt eruit (of de jam gaat in een potje)
+  stop();
+  $('bakOven').src = plaatjeUrl(uit);
   $('bakOven').classList.remove('gloei');
   vliegers.replaceChildren();
   if (veel) {
@@ -317,6 +331,46 @@ async function bakMet(recept, aantal = 1) {
   teken();
   toonKnoppen();
   bezig = false;
+}
+
+/**
+ * Het pannetje kookt: de vlammetjes flakkeren, er borrelen belletjes op in de jam
+ * en er stijgen wolkjes stoom op. Geeft een functie terug die het vuur weer uitzet.
+ */
+function kook(veel) {
+  const pot = $('bakOven');
+  const plek = $('pruttel');
+  const plaatjes = [plaatjeUrl('panAan'), plaatjeUrl('panAan2')];
+  let stand = 0;
+  pot.src = plaatjes[0];
+  pot.classList.add('kookt');
+  const vlam = setInterval(() => { pot.src = plaatjes[++stand % 2]; }, veel ? 110 : 180);
+  if (!rustig) {
+    // belletjes op het jamoppervlak, steeds op een andere plek
+    const bellen = veel ? 9 : 6;
+    for (let b = 0; b < bellen; b++) {
+      const bel = img('bubbel', 'bel');
+      bel.style.setProperty('--x', `${((b * 37) % 100) - 50}px`);
+      bel.style.setProperty('--y', `${(b % 2) * 10}px`);
+      bel.style.setProperty('--d', `${b * (veel ? 90 : 140)}ms`);
+      plek.append(bel);
+    }
+    // wolkjes stoom die opstijgen en wegwaaien
+    for (let w = 0; w < 4; w++) {
+      const wolk = img('stoom', 'wolk');
+      wolk.style.setProperty('--x', `${(w % 2 ? 1 : -1) * (14 + w * 9)}px`);
+      wolk.style.setProperty('--d', `${w * 330}ms`);
+      plek.append(wolk);
+    }
+  }
+  // af en toe hoor je een blubje
+  const blub = setInterval(() => geluid.tik(), veel ? 300 : 450);
+  return () => {
+    clearInterval(vlam);
+    clearInterval(blub);
+    pot.classList.remove('kookt');
+    plek.replaceChildren();
+  };
 }
 
 function toonKnoppen() {
