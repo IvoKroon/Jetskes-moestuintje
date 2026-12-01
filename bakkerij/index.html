@@ -59,18 +59,21 @@
     </main>
 
     <div id="bakken" class="bakken" hidden role="dialog" aria-modal="true" aria-labelledby="bakTitel">
-      <div class="kader bak-kader">
+      <div id="bakKader" class="kader bak-kader">
         <p id="bakTitel" class="bak-titel"></p>
         <div class="bak-plek">
           <div id="vliegers" class="vliegers"></div>
           <img id="bakOven" class="sprite bak-oven" alt="" />
           <img id="bakTaart" class="sprite bak-taart" alt="" hidden />
+          <div id="bakStapel" class="bak-stapel"></div>
+          <span id="bakKeer" class="bak-keer" hidden aria-hidden="true">5x</span>
           <div id="glinsters" class="glinsters"></div>
         </div>
         <div class="balk" aria-hidden="true"><div id="bakBalk"></div></div>
         <p id="bakTekst" class="klein" aria-live="polite"></p>
         <div id="bakKnoppen" class="bak-knoppen" hidden>
           <button id="nogEen" class="knop groen breed"></button>
+          <button id="nogVijf" class="knop groen breed" hidden></button>
           <button id="klaar" class="knop breed">Verder</button>
         </div>
       </div>

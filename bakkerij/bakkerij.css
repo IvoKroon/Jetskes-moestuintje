@@ -79,6 +79,10 @@ h2 { font-size: 12px; margin-bottom: 10px; }
 .nodig .mist { background: #ffe3e3; }
 .nodig .mist .heb { color: var(--rood); }
 
+/* Maak en Maak 5 keer naast elkaar */
+.maak-knoppen { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.maak-knoppen .knop { padding-left: 8px; padding-right: 8px; }
+
 .status { font-size: 9px; margin: 0 0 12px; color: var(--gras-donker); }
 .status.mist { color: var(--rood); }
 
@@ -104,6 +108,18 @@ h2 { font-size: 12px; margin-bottom: 10px; }
 .vliegers, .glinsters { position: absolute; inset: 0; pointer-events: none; }
 .vlieger { position: absolute; left: 50%; top: 0; width: 32px; height: 32px; margin-left: -16px; opacity: 0; }
 .glinster { position: absolute; left: 50%; top: 40px; width: 20px; height: 20px; margin: -10px; }
+/* 5 keer maken: een gouden rand, een teller en een rij taarten */
+.bak-kader.veel { background: #fff3c4; }
+.bak-keer {
+  position: absolute; right: 8px; bottom: 16px; z-index: 2;
+  padding: 6px 8px; font-size: 14px;
+  background: var(--geel); border: 3px solid var(--inkt); box-shadow: 3px 3px 0 var(--inkt);
+}
+.bak-stapel { position: absolute; inset: 0; pointer-events: none; }
+.stapel-taart {
+  position: absolute; left: 50%; top: 10px; width: 56px; height: 56px;
+  margin-left: calc(-28px + var(--plek) * 46px);
+}
 .bak-knoppen { display: grid; gap: 12px; margin-top: 12px; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -125,6 +141,16 @@ h2 { font-size: 12px; margin-bottom: 10px; }
   @keyframes spat {
     0% { transform: rotate(var(--hoek)) translateY(0); opacity: 1; }
     100% { transform: rotate(var(--hoek)) translateY(-70px); opacity: 0; }
+  }
+  .vlieger.snel { animation-duration: 360ms; }
+  .bak-keer.tel { animation: tel 380ms steps(3); }
+  @keyframes tel { 40% { transform: scale(1.5) rotate(-8deg); } }
+  .veel .gloei { animation-duration: 150ms; }
+  .stapel-taart { opacity: 0; animation: rij 520ms steps(5) calc(var(--k) * 120ms) forwards; }
+  @keyframes rij {
+    0% { opacity: 1; transform: translate(calc(var(--plek) * -46px), 120px) scale(0.3); }
+    60% { opacity: 1; transform: translateY(-16px) scale(1.15); }
+    100% { opacity: 1; transform: none; }
   }
   .recept.kan .knop { animation: wip 1.4s steps(2) infinite; }
   @keyframes wip { 50% { transform: translateY(-2px); } }
