@@ -101,7 +101,9 @@ terugKnop.type = 'button';
 const marktLink = el('a', 'knop oranje', 'Bouw verder');
 marktLink.href = './markt/#boerderij';
 terugKnop.addEventListener('click', () => kijkNaarBoerderij(false));
-terug.append(terugKnop, marktLink);
+const veegHint = el('p', 'veeg-hint', '\u2190 Veeg opzij om alles te zien \u2192');
+veegHint.setAttribute('aria-hidden', 'true');
+terug.append(terugKnop, marktLink, veegHint);
 document.body.append(terug);
 
 // Onthoud waar ze in het menu was, zodat het menu na Terug niet naar boven springt.
@@ -110,7 +112,11 @@ function kijkNaarBoerderij(aan) {
   if (aan === document.body.classList.contains('kijk-boerderij')) return;
   if (aan) menuScroll = scrollY;
   document.body.classList.toggle('kijk-boerderij', aan);
-  if (!aan) scrollTo(0, menuScroll);
+  if (!aan) {
+    // Weer helemaal naar links (met het huis), zoals de boerderij achter het menu staat.
+    document.querySelector('.boerderij-veld')?.scrollTo(0, 0);
+    scrollTo(0, menuScroll);
+  }
   (aan ? terugKnop : document.querySelector('.bekijk-knop'))?.focus({ preventScroll: true });
 }
 addEventListener('keydown', (e) => {

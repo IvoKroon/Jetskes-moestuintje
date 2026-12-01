@@ -12,6 +12,7 @@ function schaal() {
   return Math.max(3, Math.min(Math.floor(innerWidth / 66), Math.floor((innerHeight * 0.7) / 100)));
 }
 const ERF = 130; // zo breed wordt de tekening minstens opgezet; is het scherm smaller, dan valt rechts wat weg
+// (achter het menu). Bij "Bekijk je boerderij" kan ze dan opzij vegen om de rest te zien (zie .boerderij-veld).
 const rustig = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function welkeUnlocks() {
@@ -23,6 +24,8 @@ function welkeUnlocks() {
 
 let klok = null;
 let opMaat = null;
+let veld = null; // vaste laag over het hele scherm; scrollt opzij als de boerderij breder is dan het scherm
+let binnen = null; // daarin lucht + doek, onderaan vastgezet
 let doek = null;
 let luchtLaag = null;
 let tekenNu = null; // tekent het doek meteen opnieuw (gezet door startBoerderij)
@@ -75,7 +78,7 @@ function zetLucht(W, H, S, onder) {
     luchtLaag = document.createElement('div');
     luchtLaag.className = 'boerderij-lucht';
     luchtLaag.setAttribute('aria-hidden', 'true');
-    document.body.prepend(luchtLaag);
+    binnen.prepend(luchtLaag);
   }
   luchtLaag.style.width = `${W * S}px`;
   luchtLaag.style.height = `${H * S}px`;
@@ -116,10 +119,18 @@ function zetLucht(W, H, S, onder) {
 export function startBoerderij() {
   clearInterval(klok);
   if (!doek) {
+    veld = document.createElement('div');
+    veld.className = 'boerderij-veld';
+    binnen = document.createElement('div');
+    binnen.className = 'boerderij-binnen';
     doek = document.createElement('canvas');
     doek.className = 'boerderij-doek sprite';
     doek.setAttribute('aria-hidden', 'true');
-    document.body.prepend(doek);
+    binnen.append(doek);
+    veld.append(binnen);
+    document.body.prepend(veld);
+    // Na opzij vegen staat de haan ergens anders: het ballonnetje dan weghalen.
+    veld.addEventListener('scroll', () => { if (ballon) ballon.hidden = true; }, { passive: true });
   }
   const ctx = doek.getContext('2d');
   const b = welkeUnlocks();
@@ -136,7 +147,9 @@ export function startBoerderij() {
     if (innerWidth === breedte) return;
     breedte = innerWidth;
     S = schaal();
-    W = Math.ceil(innerWidth / S);
+    // Minstens ERF breed, ook op een smal scherm: wat niet past valt rechts buiten beeld en kan
+    // bij "Bekijk je boerderij" opzij gescrold worden (kippen, hok en haan staan daar).
+    W = Math.max(ERF, Math.ceil(innerWidth / S));
     // Het doek staat vast aan de onderkant en is zo hoog als het scherm maximaal kan worden;
     // wat er bovenaan buiten beeld valt is alleen lucht. Onderin staat het menu over het gras.
     H = Math.ceil(Math.max(innerHeight, screen.height || 0) / S);
@@ -146,23 +159,30 @@ export function startBoerderij() {
     doek.height = H;
     doek.style.width = `${W * S}px`;
     doek.style.height = `${H * S}px`;
+    binnen.style.width = `${W * S}px`;
+    binnen.style.height = `${H * S}px`;
+    // Breder dan het scherm (telefoon): links beginnen, met het huis in beeld; dan kan ze opzij vegen.
+    // Anders in het midden (dat scheelt hooguit een paar pixels).
+    const breed = W > Math.ceil(innerWidth / S);
+    binnen.style.left = breed ? '0px' : `${Math.floor((innerWidth - W * S) / 2)}px`;
+    document.body.classList.toggle('boerderij-breed', breed);
     zetLucht(W, H, S, onder);
-    tekenBoerderij(ctx, Math.max(ERF, W), t, b, H, onder);
+    tekenBoerderij(ctx, W, t, b, H, onder);
   };
   maat();
   // Na een tik: meteen tekenen, en zolang er een kip vliegt of de haan kraait zo'n 25 keer per seconde.
   let snel = null;
   tekenNu = () => {
-    tekenBoerderij(ctx, Math.max(ERF, W), t, b, H, onder);
+    tekenBoerderij(ctx, W, t, b, H, onder);
     if (rustig) {
       // geen beweging: alleen de eindstand laten zien
       setTimeout(tekenNu, 700);
-      setTimeout(() => tekenBoerderij(ctx, Math.max(ERF, W), t, b, H, onder), HAAN_KRAAI_MS + 50);
+      setTimeout(() => tekenBoerderij(ctx, W, t, b, H, onder), HAAN_KRAAI_MS + 50);
       return;
     }
     if (snel) return;
     snel = setInterval(() => {
-      tekenBoerderij(ctx, Math.max(ERF, W), t, b, H, onder);
+      tekenBoerderij(ctx, W, t, b, H, onder);
       if (!dierBeweegt()) {
         clearInterval(snel);
         snel = null;
@@ -180,7 +200,7 @@ export function startBoerderij() {
     klok = setInterval(() => {
       if (document.hidden) return;
       t++;
-      tekenBoerderij(ctx, Math.max(ERF, W), t, b, H, onder);
+      tekenBoerderij(ctx, W, t, b, H, onder);
     }, 250);
   }
 }
