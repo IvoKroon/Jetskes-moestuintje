@@ -240,7 +240,11 @@ function lucht(ctx, W) {
 }
 
 /** Hoeveel extra lucht er boven de tekening komt als het doek hoger is (schermvullend). */
-const luchtBoven = (H, onder) => Math.max(0, H - onder - HOOGTE);
+// Hoeveel rijen extra tuin er onder de tekening komen: het huis staat dan hoger en de tuin wordt dieper.
+// Wel altijd minstens 12 rijen lucht boven de tekening laten (op een laag scherm dus minder tuin).
+const TUIN_DIEP = 24;
+const tuinDiep = (H, onder) => Math.max(0, Math.min(TUIN_DIEP, H - onder - HOOGTE - 12));
+const luchtBoven = (H, onder) => Math.max(0, H - onder - HOOGTE - tuinDiep(H, onder));
 
 /**
  * Tekent de lucht (zonder wolkjes) voor een doek van W x H: de achterste laag op de homepage.
@@ -569,11 +573,10 @@ export function tikDier(x, y, zicht = Infinity) {
 }
 
 /** Waar het huis begint (linkerkant van de muren; het dak steekt er 7 pixels links en rechts overheen).
- * Hoe breder de tekening, hoe meer tuin er links van het huis komt. */
+ * Tot 210 breed (telefoon) staat het huis links; daarboven schuift het een beetje mee naar het midden. */
 export function huisX(W) {
-  return 12 + Math.round(Math.max(0, W - 130) * 0.3);
+  return 12 + Math.round(Math.max(0, W - 210) * 0.15);
 }
-export const HUIS_BREED = HUIS.b;
 
 /**
  * Tekent de hele boerderij. W = breedte in pixels (minstens ~130), t = tik (telt op, ongeveer 4 per seconde),
@@ -608,9 +611,11 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   huis(ctx, hx, b, t);
 
   // pad van de deur naar beneden
-  rect(ctx, '#e4a672', hx + 20, GRAS_Y + 1, 10, HOOGTE - GRAS_Y);
-  rect(ctx, '#c98b59', hx + 20, GRAS_Y + 1, 1, HOOGTE - GRAS_Y);
-  rect(ctx, '#c98b59', hx + 29, GRAS_Y + 1, 1, HOOGTE - GRAS_Y);
+  // (tot onderaan het doek, ook door de extra diepe tuin)
+  const padLang = Math.max(HOOGTE, H - dy) - GRAS_Y;
+  rect(ctx, '#e4a672', hx + 20, GRAS_Y + 1, 10, padLang);
+  rect(ctx, '#c98b59', hx + 20, GRAS_Y + 1, 1, padLang);
+  rect(ctx, '#c98b59', hx + 29, GRAS_Y + 1, 1, padLang);
 
   const hokX = rechts + 4 + Math.round(extra * 0.1);
   if (b.has('kippen') || b.has('haan')) kippenhok(ctx, hokX);

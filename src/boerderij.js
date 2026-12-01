@@ -4,16 +4,15 @@
 // De lucht ligt op een eigen laag erachter. De wolkjes daarin zijn losse plaatjes die de browser zelf
 // vloeiend laat drijven (Web Animations, op de grafische kaart), zodat ze niet per hele pixel verspringen.
 // Testen met alles erop: open de homepage met ?boerderij=alles
-import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, huisX, HUIS_BREED } from '../spel/spel-boerderij.js';
+import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS} from '../spel/spel-boerderij.js';
 
 // Hoe groot een spritepixel op het scherm is: groot, zodat het huis het scherm vult; de menukaarten
 // vallen eroverheen. Het huis met dak is zo'n 66 pixels breed: dat moet altijd passen.
 function schaal() {
   return Math.max(3, Math.min(Math.floor(innerWidth / 66), Math.floor((innerHeight * 0.7) / 100)));
 }
-// Zo breed wordt de tekening minstens opgezet: een lange tuin, met links van het huis ook gras.
-// Op een smal scherm (telefoon) staat het huis in beeld en valt de rest links en rechts weg;
-// bij "Bekijk je boerderij" kan ze opzij vegen om de rest te zien (zie .boerderij-veld).
+// Zo breed wordt de tekening minstens opgezet: een lange tuin. Op een smal scherm (telefoon) staat het huis
+// links in beeld en valt de rest rechts weg; bij "Bekijk je boerderij" kan ze naar rechts vegen (zie .boerderij-veld).
 const ERF = 210;
 const rustig = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -29,14 +28,13 @@ let opMaat = null;
 let veld = null; // vaste laag over het hele scherm; scrollt opzij als de boerderij breder is dan het scherm
 let binnen = null; // daarin lucht + doek, onderaan vastgezet
 let doek = null;
-let beginScroll = 0; // waar het veld begint: met het huis in beeld
 
-/** Schuif de boerderij terug naar het begin, met het huis in beeld (na "Terug"). */
+/** Schuif de boerderij terug naar links, met het huis in beeld (na "Terug"). */
 export function naarHuis() {
-  veld?.scrollTo(beginScroll, 0);
+  veld?.scrollTo(0, 0);
 }
-/** Of ze al een stukje opzij geveegd heeft vanaf het begin. */
-export const opzijGeveegd = () => !!veld && Math.abs(veld.scrollLeft - beginScroll) > 8;
+/** Of ze al een stukje naar rechts geveegd heeft. */
+export const opzijGeveegd = () => !!veld && veld.scrollLeft > 8;
 let luchtLaag = null;
 let tekenNu = null; // tekent het doek meteen opnieuw (gezet door startBoerderij)
 let ballon = null;
@@ -196,8 +194,6 @@ export function startBoerderij() {
     const breed = W > Math.ceil(innerWidth / S);
     binnen.style.left = breed ? '0px' : `${Math.floor((innerWidth - W * S) / 2)}px`;
     document.body.classList.toggle('boerderij-breed', breed);
-    // Begin met het huis in het midden van het scherm.
-    beginScroll = breed ? Math.max(0, Math.min(W * S - innerWidth, Math.round((huisX(W) + HUIS_BREED / 2) * S - innerWidth / 2))) : 0;
     zetLucht(W, H, S, onder);
     tekenBoerderij(ctx, W, t, b, H, onder);
     zetRand(H, S, onder);
