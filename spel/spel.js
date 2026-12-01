@@ -3,7 +3,7 @@ import { lees, bewaar } from '../shared/opslag.js';
 import { plaatje, plaatjeUrl, katPlaatje, maakGrond, maakGras, tekenTekst, KLEUR } from './spel-sprites.js';
 import { geluid } from './spel-geluid.js';
 import { GYM, TEST_GYM, heeftGym, maakKlap, werkKlapBij, tekenKlap, vulKnop, toonKnop } from './spel-gym.js';
-import { bewaarOogst, eigenKatten, KATTEN, KAT_PUNTEN, GEWAS_NAMEN } from './spel-markt.js';
+import { bewaarOogst, eigenKatten, KATTEN, GEWAS_NAMEN } from './spel-markt.js';
 import { FRENZY, maakFrenzy, werkFrenzyBij, tekenFrenzy, pluk, plukOver } from './spel-frenzy.js';
 import { maakAchtergrond } from './spel-achtergrond.js';
 import { WEER_SOORTEN, maakWeer, wisselWeer, werkWeerBij, slaInBij, windKracht, tekenWeerVeld, tekenLucht } from './spel-weer.js';
@@ -12,6 +12,7 @@ import { maakMol, werkMolBij, tekenMol, tikMol } from './spel-mol.js';
 import { tekenMuis, maakDexter, werkDexterBij, tekenDexter } from './spel-muis.js';
 import { maakBadkamer, werkBadkamerBij, tekenBadkamer } from './spel-badkamer.js';
 import { heeft } from './spel-boerderij.js';
+import { vierUnlocks, TEST_UNLOCK } from './spel-unlock.js';
 import { haalTop, stuurScore, vulLijst, vulLeeg, laatsteNaam, bewaarNaam } from '../shared/highscore.js';
 
 // ---------- Instellingen ----------
@@ -1312,7 +1313,10 @@ function eindeSpel() {
   const scores = lees('spel.scores', []);
   const oudRecord = lees('spel.highscore', 0) ?? 0;
   const nieuwRecord = S.score > oudRecord;
+  const kattenVoor = eigenKatten(); // gekochte katten tellen mee, die zijn niet 'nieuw'
   if (nieuwRecord) bewaar('spel.highscore', S.score);
+  // Nieuwe kat vrijgespeeld? Dexter komt bij 3000 punten, Willem bij 5000 (zie KAT_PUNTEN).
+  const nieuweKatten = TEST_UNLOCK ?? eigenKatten().filter((k) => !kattenVoor.includes(k));
   scores.push({ score: S.score, datum: new Date().toISOString().slice(0, 10) });
   scores.sort((a, b) => b.score - a.score);
   bewaar('spel.scores', scores.slice(0, 5));
@@ -1320,9 +1324,10 @@ function eindeSpel() {
   $('eindScore').textContent = S.score;
   $('eindTitel').textContent = nieuwRecord && S.score > 0 ? 'Nieuw record!' : 'Oogst voorbij';
   $('eindTekst').textContent = nieuwRecord && S.score > 0 ? 'Wauw Jetske, dat is je beste ooit!' : `Je record is ${oudRecord}. Nog een keer?`;
-  // Nieuwe kat vrijgespeeld? Dexter komt bij 3000 punten, Willem bij 5000 (zie KAT_PUNTEN).
-  const nieuweKat = Object.keys(KAT_PUNTEN).find((k) => oudRecord < KAT_PUNTEN[k] && S.score >= KAT_PUNTEN[k]);
-  if (nieuweKat) $('eindTekst').textContent += ` ${KATTEN[nieuweKat].naam} komt op je boerderij wonen!`;
+  if (nieuweKatten.length) {
+    const namen = nieuweKatten.map((k) => KATTEN[k].naam).join(' en ');
+    $('eindTekst').textContent += ` ${namen} ${nieuweKatten.length > 1 ? 'komen' : 'komt'} op je boerderij wonen!`;
+  }
   const oogst = $('eindOogst');
   oogst.replaceChildren();
   const lijst = Object.entries(S.geoogst).sort((a, b) => b[1] - a[1]);
@@ -1349,6 +1354,8 @@ function eindeSpel() {
   toonRecords();
   toonOnline();
   setTimeout(() => toestand === 'einde' && toon('einde'), 700);
+  // de feestmelding komt net na het eindscherm, eroverheen
+  if (nieuweKatten.length) setTimeout(() => toestand === 'einde' && vierUnlocks(nieuweKatten), 1000);
 }
 
 // ---------- Online highscore ----------
