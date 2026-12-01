@@ -54,7 +54,7 @@ export const PRIJZEN = {
 };
 
 export const KATTEN = {
-  cyperse: { naam: 'Dexter', tekst: 'Rode cyperse kat. Graaft graag naar schatten.' },
+  cyperse: { naam: 'Dexter', tekst: 'Brengt je goud en vangt muizen.' },
   zwartwit: { naam: 'Willem', tekst: 'Zwart-witte kat met een aureooltje. Een echte engel.' },
 };
 

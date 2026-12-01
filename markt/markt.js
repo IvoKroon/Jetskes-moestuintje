@@ -74,7 +74,8 @@ function toonBoerderij() {
     const wie = el('div', 'wie');
     let uitleg = u.tekst;
     if (heb) uitleg = u.id === 'keuken' ? 'Klaar! De bakkerij is open.' : 'Staat op je boerderij!';
-    else if (u.punten) uitleg = `${u.tekst} Komt bij ${u.punten} punten in één potje (je record: ${record()}).`;
+    // Bij een korte uitleg (Dexter) blijft alleen de tekst staan; het tekort staat er al naast.
+    else if (u.punten && !u.kort) uitleg = `${u.tekst} Komt bij ${u.punten} punten in één potje (je record: ${record()}).`;
     wie.append(el('strong', '', u.naam), el('small', '', uitleg));
     li.append(foto, wie);
     if (!heb && u.punten) {

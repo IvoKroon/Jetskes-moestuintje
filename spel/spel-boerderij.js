@@ -14,7 +14,7 @@ export const UNLOCKS = [
   { id: 'geitjes', naam: 'Geitjes', prijs: 150, tekst: 'Twee springerige geitjes in een wei. Voer ze appels, dan geven ze melk voor de bakkerij.' },
   { id: 'badkamer', naam: 'Nieuwe badkamer', prijs: 200, tekst: 'Op de middelste verdieping, met bad.' },
   { id: 'gym', naam: 'Nieuwe gym', prijs: 400, tekst: 'Op zolder, met halters en een bankje.' },
-  { id: 'dexter', naam: 'Dexter', punten: KAT_PUNTEN.cyperse, kat: 'cyperse', tekst: 'Rode cyperse kat. Graaft graag naar schatten.' },
+  { id: 'dexter', naam: 'Dexter', punten: KAT_PUNTEN.cyperse, kat: 'cyperse', tekst: 'Brengt je goud en vangt muizen.', kort: true },
   { id: 'willem', naam: 'Willem', punten: KAT_PUNTEN.zwartwit, kat: 'zwartwit', tekst: 'Zwart-witte kat met een aureooltje.' },
 ];
 const PER_ID = Object.fromEntries(UNLOCKS.map((u) => [u.id, u]));
