@@ -160,27 +160,6 @@ body.kijk-boerderij .kijk-terug {
   @keyframes wiebel { 50% { transform: translateY(-4px); } }
 }
 
-/* Willem de engelenkat die over het hoofdscherm omhoog vliegt (src/willem.js) */
-.willem-vlieg,
-.willem-ster {
-  position: fixed;
-  left: 0;
-  top: 0;
-  pointer-events: none;
-  z-index: 20;
-  image-rendering: pixelated;
-}
-.willem-ster {
-  width: 4px;
-  height: 4px;
-  background: #fee761;
-  box-shadow: 4px 0 #fee761, -4px 0 #fee761, 0 4px #fee761, 0 -4px #fee761;
-  animation: willem-glinster 0.7s steps(4) forwards;
-}
-@keyframes willem-glinster {
-  to { opacity: 0; }
-}
-
 /* Dexter die af en toe met zijn grote kop onderin het hoofdscherm een zakje muntjes komt brengen
    (src/dexter.js). Hij schuift van achter het menu omhoog, over de kaarten heen, zodat het zakje altijd te pakken is. */
 .dexter-bezoek {
