@@ -10,7 +10,7 @@ import { KLEUR, katPlaatje, plaatje } from './spel-sprites.js';
 export const UNLOCKS = [
   { id: 'kippen', naam: 'Kippen', prijs: 40, tekst: 'Drie kippen met een eigen hok. Voer ze graan, dan leggen ze eieren voor de bakkerij.' },
   { id: 'keuken', naam: 'Nieuwe keuken', prijs: BAKKERIJ_PRIJS, tekst: 'Beneden in huis. Opent de bakkerij!' },
-  { id: 'haan', naam: 'Haan', prijs: 60, tekst: 'Kraait op het kippenhok.' },
+  { id: 'haan', naam: 'Haan', prijs: 60, tekst: 'Kraait op het kippenhok. Geeft je een extra hartje in het spel.' },
   { id: 'geitjes', naam: 'Geitjes', prijs: 150, tekst: 'Twee springerige geitjes in een wei. Voer ze appels, dan geven ze melk voor de bakkerij. Met kippen én geitjes groeien er ook komkommers in je tuin.' },
   { id: 'badkamer', naam: 'Nieuwe badkamer', prijs: 200, tekst: 'Op de middelste verdieping, met bad.' },
   { id: 'gym', naam: 'Nieuwe gym', prijs: 400, tekst: 'Op zolder, met halters en een bankje.' },
