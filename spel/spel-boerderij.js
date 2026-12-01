@@ -102,6 +102,27 @@ const RASTERS = {
     '.kwwwwk.',
     '...o.o..',
   ],
+  // fladderende kip (na een tik op het hoofdscherm): vleugel omhoog en omlaag
+  kipVliegOp: [
+    '.....r..',
+    '.s..kwk.',
+    'sws.wkwo',
+    'kws.ww..',
+    'kwwwwww.',
+    'kwwwwww.',
+    '.kwwwwk.',
+    '..o.o...',
+  ],
+  kipVliegNeer: [
+    '.....r..',
+    '....kwk.',
+    '....wkwo',
+    'k...ww..',
+    'kwwwwww.',
+    'kwwwwww.',
+    'skwwwwk.',
+    'ss.o.o..',
+  ],
   haan: [
     '......rr..',
     '.....rrr..',
@@ -502,6 +523,51 @@ function wei(ctx, x0, x1) {
   rect(ctx, 'B', x1, y - 2, 2, 8);
 }
 
+// ---------- Tikken op de dieren (hoofdscherm) ----------
+// tekenBoerderij onthoudt waar de dieren staan (in doekpixels), zodat een tik erop te vinden is.
+const dieren = [];
+let dyTek = 0;
+const VLUCHT_MS = 650;
+export const HAAN_KRAAI_MS = 1600;
+const kipStaat = [0, 1, 2].map(() => ({ x: 0, vlucht: null })); // x = hoeveel ze opzij gevlogen is
+let haanKraaitTot = 0;
+
+/** Of er nu een kip vliegt of de haan kraait: dan moet het doek vaker opnieuw getekend worden. */
+export const dierBeweegt = () => kipStaat.some((k) => k.vlucht) || performance.now() < haanKraaitTot;
+
+/**
+ * Tik op (x, y) in doekpixels. Raakt hij een kip, dan fladdert die 9-15 pixels naar links of rechts
+ * (binnen het erf en het zichtbare stuk, zicht = breedte in beeld); de haan gaat kraaien.
+ * Geeft het geraakte dier terug ({ soort, x, y, b, h }) of null.
+ */
+export function tikDier(x, y, zicht = Infinity) {
+  const marge = 3; // een vinger is groter dan een kip
+  let beste = null;
+  let afstand = Infinity;
+  for (const d of dieren) {
+    if (x < d.x - marge || x > d.x + d.b + marge || y < d.y - marge || y > d.y + d.h + marge) continue;
+    const a = Math.hypot(x - (d.x + d.b / 2), y - (d.y + d.h / 2));
+    if (a < afstand) [beste, afstand] = [d, a];
+  }
+  if (!beste) return null;
+  if (beste.soort === 'haan') {
+    haanKraaitTot = performance.now() + HAAN_KRAAI_MS;
+    return beste;
+  }
+  const k = kipStaat[beste.i];
+  if (k.vlucht) return beste;
+  // Ze scharrelt 3 pixels heen en weer om haar basis; houd basis + x binnen [links, rechts].
+  const links = dieren.erf[0] + 3 - beste.basis;
+  const rechts = Math.min(dieren.erf[1], zicht - 9) - 3 - beste.basis;
+  const stap = 9 + Math.floor(Math.random() * 7);
+  let kant = Math.random() < 0.5 ? -1 : 1;
+  if (k.x + kant * stap < links || k.x + kant * stap > rechts) kant = -kant;
+  const naar = Math.max(links, Math.min(rechts, k.x + kant * stap));
+  if (naar === k.x) return beste;
+  k.vlucht = { start: performance.now(), naar };
+  return beste;
+}
+
 /**
  * Tekent de hele boerderij. W = breedte in pixels (minstens ~130), t = tik (telt op, ongeveer 4 per seconde),
  * b = Set met unlocks (zie bezit()). De lucht zelf tekent tekenLucht() op een laag erachter.
@@ -525,6 +591,7 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
     }
   }
   ctx.translate(0, dy);
+  dyTek = dy;
   gras(ctx, W);
 
   const extra = Math.max(0, W - 130);
@@ -553,22 +620,43 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
     teken(ctx, g, weiX + 6 + wandel, GRAS_Y + 14, true);
   }
 
-  // kippen scharrelen voor het hok
+  // kippen scharrelen voor het hok; na een tik fladderen ze een stukje opzij (zie tikDier)
+  const nu = performance.now();
+  dieren.length = 0;
+  dieren.erf = [rechts + 1, b.has('geitjes') ? weiX - 9 : W - 9];
   if (b.has('kippen')) {
     const kip = boerderijPlaatje('kip');
     const pik = boerderijPlaatje('kipPik');
     [[0, 0], [8, 7], [15, 2]].forEach(([dx, dy], i) => {
+      const k = kipStaat[i];
       const fase = (t + i * 5) % 16;
       const loop = Math.round(Math.sin((t + i * 13) / 7) * 3);
-      const x = hokX + dx + loop;
-      teken(ctx, fase < 4 ? pik : kip, x, GRAS_Y + 2 + dy, Math.cos((t + i * 13) / 7) < 0);
+      let x = hokX + dx + loop + k.x;
+      let y = GRAS_Y + 2 + dy;
+      let plaatje = fase < 4 ? pik : kip;
+      let spiegel = Math.cos((t + i * 13) / 7) < 0;
+      if (k.vlucht) {
+        const v = k.vlucht;
+        const p = Math.min(1, (nu - v.start) / VLUCHT_MS);
+        x += (v.naar - k.x) * p;
+        y -= Math.sin(p * Math.PI) * 7; // boogje door de lucht
+        plaatje = boerderijPlaatje(Math.floor((nu - v.start) / 90) % 2 ? 'kipVliegNeer' : 'kipVliegOp');
+        spiegel = v.naar < k.x;
+        if (p >= 1) {
+          k.x = v.naar;
+          k.vlucht = null;
+        }
+      }
+      teken(ctx, plaatje, x, y, spiegel);
+      dieren.push({ soort: 'kip', i, x: Math.round(x), y: Math.round(y) + dyTek, b: 8, h: 8, basis: hokX + dx + loop });
     });
   }
 
-  // de haan op het dak van het hok, kraait af en toe
+  // de haan op het dak van het hok, kraait af en toe (en altijd even na een tik)
   if (b.has('haan')) {
-    const kraait = t % 24 < 4;
+    const kraait = t % 24 < 4 || nu < haanKraaitTot;
     teken(ctx, boerderijPlaatje(kraait ? 'haanKraai' : 'haan'), hokX + 4, GRAS_Y - 14 - 10);
+    dieren.push({ soort: 'haan', x: hokX + 4, y: GRAS_Y - 24 + dyTek, b: 10, h: 11 });
     if (kraait) {
       rect(ctx, 'k', hokX + 16, GRAS_Y - 30 - (t % 2), 1, 3);
       rect(ctx, 'k', hokX + 15, GRAS_Y - 28 - (t % 2), 2, 1);

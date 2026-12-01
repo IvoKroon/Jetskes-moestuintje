@@ -120,6 +120,13 @@ body:has(.boerderij-doek) { background: #7cc6f5; }
 .boerderij-lucht { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: -2; overflow: hidden; pointer-events: none; }
 .boerderij-lucht > canvas { position: absolute; left: 0; top: 0; display: block; }
 .boerderij-lucht .wolkje { will-change: transform; }
+/* "Kukeleku!" boven de haan na een tik; achter de menukaarten, net als de haan zelf */
+.boerderij-ballon {
+  position: fixed; z-index: -1; pointer-events: none; transform: translate(-50%, calc(-100% - 6px));
+  background: var(--wit); color: #262b44; border: 3px solid #262b44; box-shadow: 3px 3px 0 #262b44;
+  padding: 6px 8px; font-family: var(--font); font-size: 10px; white-space: nowrap;
+}
+.boerderij-ballon[hidden] { display: none; }
 .home-kop h1 { text-shadow: 2px 2px 0 var(--wit); }
 .bekijk-knop { background: var(--papier); text-align: left; }
 .bekijk-knop .sprite { flex: none; }
