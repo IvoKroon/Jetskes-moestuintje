@@ -240,7 +240,16 @@ function lucht(ctx, W) {
 }
 
 /** Hoeveel extra lucht er boven de tekening komt als het doek hoger is (schermvullend). */
-const luchtBoven = (H, onder) => Math.max(0, H - onder - HOOGTE);
+// Hoeveel rijen extra tuin er onder de tekening komen: het huis staat dan hoger en de tuin wordt dieper.
+// Wel altijd minstens 12 rijen lucht boven de tekening laten (op een laag scherm dus minder tuin).
+const TUIN_DIEP = 24;
+// Ivo: daarna toch 10% van de zichtbare schermhoogte weer omlaag (in rijen, gezet door de homepage).
+let omlaag = 0;
+export function zetOmlaag(rijen) {
+  omlaag = Math.max(0, Math.round(rijen));
+}
+const tuinDiep = (H, onder) => Math.max(0, Math.min(TUIN_DIEP - omlaag, H - onder - HOOGTE - 12));
+const luchtBoven = (H, onder) => Math.max(0, H - onder - HOOGTE - tuinDiep(H, onder));
 
 /**
  * Tekent de lucht (zonder wolkjes) voor een doek van W x H: de achterste laag op de homepage.
@@ -568,6 +577,12 @@ export function tikDier(x, y, zicht = Infinity) {
   return beste;
 }
 
+/** Waar het huis begint (linkerkant van de muren; het dak steekt er 7 pixels links en rechts overheen).
+ * Tot 210 breed (telefoon) staat het huis links; daarboven schuift het een beetje mee naar het midden. */
+export function huisX(W) {
+  return 12 + Math.round(Math.max(0, W - 210) * 0.15);
+}
+
 /**
  * Tekent de hele boerderij. W = breedte in pixels (minstens ~130), t = tik (telt op, ongeveer 4 per seconde),
  * b = Set met unlocks (zie bezit()). De lucht zelf tekent tekenLucht() op een laag erachter.
@@ -595,15 +610,17 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   gras(ctx, W);
 
   const extra = Math.max(0, W - 130);
-  const hx = 12 + Math.round(extra * 0.15);
+  const hx = huisX(W);
   const rechts = hx + HUIS.b + 6; // begin van het erf rechts van het huis
   hek(ctx, rechts, W);
   huis(ctx, hx, b, t);
 
   // pad van de deur naar beneden
-  rect(ctx, '#e4a672', hx + 20, GRAS_Y + 1, 10, HOOGTE - GRAS_Y);
-  rect(ctx, '#c98b59', hx + 20, GRAS_Y + 1, 1, HOOGTE - GRAS_Y);
-  rect(ctx, '#c98b59', hx + 29, GRAS_Y + 1, 1, HOOGTE - GRAS_Y);
+  // (tot onderaan het doek, ook door de extra diepe tuin)
+  const padLang = Math.max(HOOGTE, H - dy) - GRAS_Y;
+  rect(ctx, '#e4a672', hx + 20, GRAS_Y + 1, 10, padLang);
+  rect(ctx, '#c98b59', hx + 20, GRAS_Y + 1, 1, padLang);
+  rect(ctx, '#c98b59', hx + 29, GRAS_Y + 1, 1, padLang);
 
   const hokX = rechts + 4 + Math.round(extra * 0.1);
   if (b.has('kippen') || b.has('haan')) kippenhok(ctx, hokX);

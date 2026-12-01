@@ -3,7 +3,7 @@ import { sprite } from '../shared/sprites.js';
 import { lees } from '../shared/opslag.js';
 import { haalTop, vulLijst, vulLeeg } from '../shared/highscore.js';
 import { startDexter } from './dexter.js';
-import { startBoerderij } from './boerderij.js';
+import { startBoerderij, naarHuis, opzijGeveegd } from './boerderij.js';
 import { aantalUnlocks, totaalUnlocks } from '../spel/spel-boerderij.js';
 import { heeftBakkerij, munten, BAKKERIJ_PRIJS } from '../spel/spel-markt.js';
 import { plaatjeUrl } from '../spel/spel-sprites.js';
@@ -100,7 +100,9 @@ terugKnop.type = 'button';
 const marktLink = el('a', 'knop oranje', 'Bouw verder');
 marktLink.href = './markt/#boerderij';
 terugKnop.addEventListener('click', () => kijkNaarBoerderij(false));
-terug.append(terugKnop, marktLink);
+const veegHint = el('p', 'veeg-hint', 'Veeg naar rechts om alles te zien \u2192');
+veegHint.setAttribute('aria-hidden', 'true');
+terug.append(terugKnop, marktLink, veegHint);
 document.body.append(terug);
 
 // Onthoud waar ze in het menu was, zodat het menu na Terug niet naar boven springt.
@@ -109,7 +111,11 @@ function kijkNaarBoerderij(aan) {
   if (aan === document.body.classList.contains('kijk-boerderij')) return;
   if (aan) menuScroll = scrollY;
   document.body.classList.toggle('kijk-boerderij', aan);
-  if (!aan) scrollTo(0, menuScroll);
+  if (!aan) {
+    // Weer helemaal naar links (met het huis), zoals de boerderij achter het menu staat.
+    naarHuis();
+    scrollTo(0, menuScroll);
+  }
   (aan ? terugKnop : document.querySelector('.bekijk-knop'))?.focus({ preventScroll: true });
 }
 addEventListener('keydown', (e) => {
@@ -118,6 +124,23 @@ addEventListener('keydown', (e) => {
 
 const app = document.getElementById('app');
 render(app);
+
+// Pijltje aan de rechterkant: er staat nog meer boerderij (kippen, haan, geitjes) rechts buiten beeld.
+// Alleen als het scherm te smal is; verdwijnt zodra ze een stukje opzij geveegd heeft. Tikken veegt voor haar.
+const veegPijl = el('button', 'veeg-pijl');
+veegPijl.type = 'button';
+veegPijl.setAttribute('aria-label', 'Kijk naar rechts');
+veegPijl.innerHTML =
+  '<svg viewBox="0 0 7 9" width="28" height="36" shape-rendering="crispEdges" aria-hidden="true">' +
+  '<path fill="#2b1d14" d="M0 0h2v1h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v1h-2v-1h1v-1h1v-1h1v-1h1v-1h-1v-1h-1v-1h-1v-1h-1z"/></svg>';
+document.body.append(veegPijl);
+const veld = document.querySelector('.boerderij-veld');
+veegPijl.addEventListener('click', () => veld?.scrollBy({ left: innerWidth * 0.6, behavior: 'smooth' }));
+veld?.addEventListener(
+  'scroll',
+  () => document.body.classList.toggle('boerderij-gescrold', opzijGeveegd()),
+  { passive: true },
+);
 // Terug met de terugknop (pagina uit het geheugen van de browser): opnieuw tekenen,
 // anders staat de bakkerij nog op slot terwijl ze hem net gekocht heeft.
 addEventListener('pageshow', (e) => {

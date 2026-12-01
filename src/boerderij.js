@@ -4,14 +4,16 @@
 // De lucht ligt op een eigen laag erachter. De wolkjes daarin zijn losse plaatjes die de browser zelf
 // vloeiend laat drijven (Web Animations, op de grafische kaart), zodat ze niet per hele pixel verspringen.
 // Testen met alles erop: open de homepage met ?boerderij=alles
-import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS } from '../spel/spel-boerderij.js';
+import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, zetOmlaag } from '../spel/spel-boerderij.js';
 
 // Hoe groot een spritepixel op het scherm is: groot, zodat het huis het scherm vult; de menukaarten
 // vallen eroverheen. Het huis met dak is zo'n 66 pixels breed: dat moet altijd passen.
 function schaal() {
   return Math.max(3, Math.min(Math.floor(innerWidth / 66), Math.floor((innerHeight * 0.7) / 100)));
 }
-const ERF = 130; // zo breed wordt de tekening minstens opgezet; is het scherm smaller, dan valt rechts wat weg
+// Zo breed wordt de tekening minstens opgezet: een lange tuin. Op een smal scherm (telefoon) staat het huis
+// links in beeld en valt de rest rechts weg; bij "Bekijk je boerderij" kan ze naar rechts vegen (zie .boerderij-veld).
+const ERF = 210;
 const rustig = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function welkeUnlocks() {
@@ -23,7 +25,16 @@ function welkeUnlocks() {
 
 let klok = null;
 let opMaat = null;
+let veld = null; // vaste laag over het hele scherm; scrollt opzij als de boerderij breder is dan het scherm
+let binnen = null; // daarin lucht + doek, onderaan vastgezet
 let doek = null;
+
+/** Schuif de boerderij terug naar links, met het huis in beeld (na "Terug"). */
+export function naarHuis() {
+  veld?.scrollTo(0, 0);
+}
+/** Of ze al een stukje naar rechts geveegd heeft. */
+export const opzijGeveegd = () => !!veld && veld.scrollLeft > 8;
 let luchtLaag = null;
 let tekenNu = null; // tekent het doek meteen opnieuw (gezet door startBoerderij)
 let ballon = null;
@@ -75,7 +86,7 @@ function zetLucht(W, H, S, onder) {
     luchtLaag = document.createElement('div');
     luchtLaag.className = 'boerderij-lucht';
     luchtLaag.setAttribute('aria-hidden', 'true');
-    document.body.prepend(luchtLaag);
+    binnen.prepend(luchtLaag);
   }
   luchtLaag.style.width = `${W * S}px`;
   luchtLaag.style.height = `${H * S}px`;
@@ -112,14 +123,42 @@ function zetLucht(W, H, S, onder) {
   luchtLaag.replaceChildren(...lagen);
 }
 
+// Achtergrond van het veld zelf: een smal reepje lucht met gras eronder, herhaald naar links en rechts.
+// Veeg je voorbij het einde (de telefoon veert dan even door), dan loopt de wereld gewoon door.
+const REEP = 16;
+function zetRand(H, S, onder) {
+  const reep = document.createElement('canvas');
+  reep.width = REEP;
+  reep.height = H;
+  const c = reep.getContext('2d');
+  tekenLucht(c, REEP, H, onder);
+  // Het gras van de linkerrand van het doek: van onderen omhoog tot waar het doorzichtig wordt.
+  const kolom = doek.getContext('2d').getImageData(0, 0, 1, H).data;
+  let boven = H;
+  while (boven > 0 && kolom[(boven - 1) * 4 + 3] > 0) boven--;
+  if (boven < H) c.drawImage(doek, 0, boven, REEP, H - boven, 0, boven, REEP, H - boven);
+  veld.style.backgroundImage = `url(${reep.toDataURL()})`;
+  veld.style.backgroundSize = `${REEP * S}px ${H * S}px`;
+  veld.style.backgroundPosition = 'left bottom';
+  veld.style.backgroundRepeat = 'repeat-x';
+}
+
 /** Zet de boerderij achter de pagina (of tekent hem opnieuw, bijv. na terugkomen van de markt). */
 export function startBoerderij() {
   clearInterval(klok);
   if (!doek) {
+    veld = document.createElement('div');
+    veld.className = 'boerderij-veld';
+    binnen = document.createElement('div');
+    binnen.className = 'boerderij-binnen';
     doek = document.createElement('canvas');
     doek.className = 'boerderij-doek sprite';
     doek.setAttribute('aria-hidden', 'true');
-    document.body.prepend(doek);
+    binnen.append(doek);
+    veld.append(binnen);
+    document.body.prepend(veld);
+    // Na opzij vegen staat de haan ergens anders: het ballonnetje dan weghalen.
+    veld.addEventListener('scroll', () => { if (ballon) ballon.hidden = true; }, { passive: true });
   }
   const ctx = doek.getContext('2d');
   const b = welkeUnlocks();
@@ -136,33 +175,45 @@ export function startBoerderij() {
     if (innerWidth === breedte) return;
     breedte = innerWidth;
     S = schaal();
-    W = Math.ceil(innerWidth / S);
+    // Minstens ERF breed, ook op een smal scherm: wat niet past valt rechts buiten beeld en kan
+    // bij "Bekijk je boerderij" opzij gescrold worden (kippen, hok en haan staan daar).
+    W = Math.max(ERF, Math.ceil(innerWidth / S));
     // Het doek staat vast aan de onderkant en is zo hoog als het scherm maximaal kan worden;
     // wat er bovenaan buiten beeld valt is alleen lucht. Onderin staat het menu over het gras.
     H = Math.ceil(Math.max(innerHeight, screen.height || 0) / S);
     const menu = document.querySelector('nav.menu');
     onder = Math.ceil((menu?.offsetHeight ?? 0) / S);
+    zetOmlaag((innerHeight * 0.1) / S); // huis 10% van het scherm lager dan helemaal omhoog
     doek.width = W;
     doek.height = H;
     doek.style.width = `${W * S}px`;
     doek.style.height = `${H * S}px`;
+    binnen.style.width = `${W * S}px`;
+    binnen.style.height = `${H * S}px`;
+    // Breder dan het scherm (telefoon): links beginnen, met het huis in beeld; dan kan ze opzij vegen.
+    // Anders in het midden (dat scheelt hooguit een paar pixels).
+    const breed = W > Math.ceil(innerWidth / S);
+    binnen.style.left = breed ? '0px' : `${Math.floor((innerWidth - W * S) / 2)}px`;
+    document.body.classList.toggle('boerderij-breed', breed);
     zetLucht(W, H, S, onder);
-    tekenBoerderij(ctx, Math.max(ERF, W), t, b, H, onder);
+    tekenBoerderij(ctx, W, t, b, H, onder);
+    zetRand(H, S, onder);
+    naarHuis();
   };
   maat();
   // Na een tik: meteen tekenen, en zolang er een kip vliegt of de haan kraait zo'n 25 keer per seconde.
   let snel = null;
   tekenNu = () => {
-    tekenBoerderij(ctx, Math.max(ERF, W), t, b, H, onder);
+    tekenBoerderij(ctx, W, t, b, H, onder);
     if (rustig) {
       // geen beweging: alleen de eindstand laten zien
       setTimeout(tekenNu, 700);
-      setTimeout(() => tekenBoerderij(ctx, Math.max(ERF, W), t, b, H, onder), HAAN_KRAAI_MS + 50);
+      setTimeout(() => tekenBoerderij(ctx, W, t, b, H, onder), HAAN_KRAAI_MS + 50);
       return;
     }
     if (snel) return;
     snel = setInterval(() => {
-      tekenBoerderij(ctx, Math.max(ERF, W), t, b, H, onder);
+      tekenBoerderij(ctx, W, t, b, H, onder);
       if (!dierBeweegt()) {
         clearInterval(snel);
         snel = null;
@@ -180,7 +231,7 @@ export function startBoerderij() {
     klok = setInterval(() => {
       if (document.hidden) return;
       t++;
-      tekenBoerderij(ctx, Math.max(ERF, W), t, b, H, onder);
+      tekenBoerderij(ctx, W, t, b, H, onder);
     }, 250);
   }
 }
