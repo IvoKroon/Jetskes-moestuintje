@@ -243,7 +243,12 @@ function lucht(ctx, W) {
 // Hoeveel rijen extra tuin er onder de tekening komen: het huis staat dan hoger en de tuin wordt dieper.
 // Wel altijd minstens 12 rijen lucht boven de tekening laten (op een laag scherm dus minder tuin).
 const TUIN_DIEP = 24;
-const tuinDiep = (H, onder) => Math.max(0, Math.min(TUIN_DIEP, H - onder - HOOGTE - 12));
+// Ivo: daarna toch 10% van de zichtbare schermhoogte weer omlaag (in rijen, gezet door de homepage).
+let omlaag = 0;
+export function zetOmlaag(rijen) {
+  omlaag = Math.max(0, Math.round(rijen));
+}
+const tuinDiep = (H, onder) => Math.max(0, Math.min(TUIN_DIEP - omlaag, H - onder - HOOGTE - 12));
 const luchtBoven = (H, onder) => Math.max(0, H - onder - HOOGTE - tuinDiep(H, onder));
 
 /**

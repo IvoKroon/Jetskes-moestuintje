@@ -4,7 +4,7 @@
 // De lucht ligt op een eigen laag erachter. De wolkjes daarin zijn losse plaatjes die de browser zelf
 // vloeiend laat drijven (Web Animations, op de grafische kaart), zodat ze niet per hele pixel verspringen.
 // Testen met alles erop: open de homepage met ?boerderij=alles
-import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS} from '../spel/spel-boerderij.js';
+import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, zetOmlaag } from '../spel/spel-boerderij.js';
 
 // Hoe groot een spritepixel op het scherm is: groot, zodat het huis het scherm vult; de menukaarten
 // vallen eroverheen. Het huis met dak is zo'n 66 pixels breed: dat moet altijd passen.
@@ -183,6 +183,7 @@ export function startBoerderij() {
     H = Math.ceil(Math.max(innerHeight, screen.height || 0) / S);
     const menu = document.querySelector('nav.menu');
     onder = Math.ceil((menu?.offsetHeight ?? 0) / S);
+    zetOmlaag((innerHeight * 0.1) / S); // huis 10% van het scherm lager dan helemaal omhoog
     doek.width = W;
     doek.height = H;
     doek.style.width = `${W * S}px`;
