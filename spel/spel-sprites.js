@@ -230,6 +230,19 @@ Object.assign(EIGEN, {
     '..kuuuuk..',
     '...kkkk...',
   ],
+  // Yoghurt van geitenmelk: een wit potje met een blauw bandje en een houten lepeltje erin
+  yoghurt: [
+    '......a...',
+    '.....a....',
+    '.kkkakkkk.',
+    'kwwwawwwsk',
+    'kkkkkkkkkk',
+    '.kwwwwwsk.',
+    '.kuuuuuuk.',
+    '.kuwwwwuk.',
+    '.kwwwwwsk.',
+    '..kkkkkk..',
+  ],
   // Een geheim recept: een donker kaartje met een vraagteken
   geheim: [
     '.kkkkkkkk.',
@@ -267,6 +280,12 @@ Object.assign(EIGEN, {
     '.q.',
     'qwq',
     '.q.',
+  ],
+  // Een belletje in de warme melk (voor de yoghurt)
+  bubbelMelk: [
+    '.s.',
+    'sws',
+    '.s.',
   ],
   // Een wolkje stoom boven het pannetje
   stoom: [
@@ -307,6 +326,11 @@ EIGEN.ovenAan = EIGEN.oven.map((rij, y) => (y >= 6 && y <= 9 ? rij.replace(/z/g,
   const pit = (x, y) => ((x * 5 + y * 3) % 7 === 0 ? 'q' : 'P');
   EIGEN.panAan = pan(jam, 'o', 'y');
   EIGEN.panAan2 = pan(pit, 'y', 'o');
+  // warme geitenmelk voor de yoghurt
+  const melk = (x, y) => ((x * 3 + y * 5) % 7 === 0 ? 's' : 'w');
+  const melk2 = (x, y) => ((x * 5 + y * 3) % 7 === 0 ? 's' : 'w');
+  EIGEN.panMelkAan = pan(melk, 'o', 'y');
+  EIGEN.panMelkAan2 = pan(melk2, 'y', 'o');
   EIGEN.pan = pan(leeg);
 }
 

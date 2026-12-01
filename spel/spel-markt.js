@@ -14,6 +14,8 @@ export const GEWAS_NAMEN = {
   aardbei: { naam: 'Aardbei', meer: 'aardbeien' },
   pompoen: { naam: 'Pompoen', meer: 'pompoenen' },
   appel: { naam: 'Appel', meer: 'appels' },
+  // groeit pas als je zowel kippen als geitjes hebt (zie spel/spel.js)
+  komkommer: { naam: 'Komkommer', meer: 'komkommers' },
   // alleen te plukken tijdens de vlierbes frenzy
   vlierbes: { naam: 'Vlierbes', meer: 'vlierbessen' },
 };
@@ -21,7 +23,7 @@ export const GEWAS_NAMEN = {
 // Muntjes per stuk groente of fruit
 // Graan is goedkoop: er groeit veel van. Vlierbessen pluk je met honderden tegelijk,
 // die zijn bijna niks waard: 100 vlierbessen = 1 munt.
-const GROENTE_PRIJZEN = { graan: 1, radijs: 2, wortel: 2, tomaat: 3, appel: 3, aardbei: 4, pompoen: 8, vlierbes: 0.01 };
+const GROENTE_PRIJZEN = { graan: 1, radijs: 2, wortel: 2, tomaat: 3, appel: 3, aardbei: 4, komkommer: 5, pompoen: 8, vlierbes: 0.01 };
 
 // Van je dieren: voer je kippen graan, dan leggen ze eieren; voer je geitjes appels, dan geven ze melk.
 // Eieren en melk verkoop je niet op de markt; ze zijn voor de bakkerij.
@@ -40,10 +42,13 @@ export const RECEPTEN = {
   tomatenquiche: { naam: 'Tomatenquiche', meer: 'tomatenquiches', nodig: { graan: 2, tomaat: 2, radijs: 2, ei: 1 }, prijs: 34 },
   aardbeientaart: { naam: 'Aardbeientaart', meer: 'aardbeientaarten', nodig: { graan: 2, aardbei: 3, ei: 1, geitenmelk: 1 }, prijs: 50 },
   pompoentaart: { naam: 'Pompoentaart', meer: 'pompoentaarten', nodig: { graan: 2, pompoen: 1, wortel: 2, ei: 1, geitenmelk: 1 }, prijs: 54 },
+  // Yoghurt: de geitenmelk wordt warm in het pannetje en gaat dan op stijf. Iets meer waard dan de losse melk.
+  // `kook: 'melk'` = het pannetje met witte melk in plaats van jam.
+  yoghurt: { naam: 'Yoghurt', klein: 'potje yoghurt', meer: 'potjes yoghurt', nodig: { geitenmelk: 2 }, prijs: 16, kook: 'melk' },
   // Geheim recept: pas te zien en te maken als Willem op je boerderij woont (record van 5000 punten).
-  // Er groeit geen komkommer, dus de knapperige radijs neemt zijn plek in; de yoghurt is van geitenmelk
-  // en er hoort een pitabroodje (graan) bij. Waard zoveel als de duurdere taarten.
-  tsatsiki: { naam: 'Griekse tsatsiki', klein: 'bakje Griekse tsatsiki', meer: 'bakjes Griekse tsatsiki', nodig: { graan: 2, radijs: 3, geitenmelk: 2 }, prijs: 60, geheim: 'zwartwit', maken: true },
+  // Yoghurt van de geitjes, komkommer uit de tuin (groeit met kippen én geitjes) en een pitabroodje (graan).
+  // Waard zoveel als de duurdere taarten.
+  tsatsiki: { naam: 'Griekse tsatsiki', klein: 'bakje Griekse tsatsiki', meer: 'bakjes Griekse tsatsiki', nodig: { graan: 2, komkommer: 2, yoghurt: 1 }, prijs: 60, geheim: 'zwartwit', maken: true },
   // Jam van de frenzy-vlierbessen, zonder graan. Heel weinig waard, maar net iets meer dan de losse bessen.
   // `kook` = hij kookt in een pannetje in plaats van de oven.
   vlierbesjam: { naam: 'Vlierbesjam', meer: 'potjes vlierbesjam', nodig: { vlierbes: 100 }, prijs: 3, kook: true },

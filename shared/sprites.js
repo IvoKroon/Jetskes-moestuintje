@@ -94,6 +94,19 @@ export const SPRITES = {
     '.kBoyoBBk.',
     '..kkkkkk..',
   ],
+  // Komkommer: een lange groene komkommer met lichte streepjes en een geel bloempje aan het steeltje
+  komkommer: [
+    '......y.y.',
+    '.......y..',
+    '......kGk.',
+    '.....kgGGk',
+    '....kgwgGk',
+    '...kgggGk.',
+    '..kgwgGGk.',
+    '.kgggGGk..',
+    '.kgGGGk...',
+    '..kkkk....',
+  ],
   // Graan: één tarwe-aar met zeven korrels, naar het lijn-icoon dat Ivo koos, in tarwegeel. 14x14.
   graan: [
     '......kk......',
