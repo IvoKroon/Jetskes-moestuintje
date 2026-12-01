@@ -568,6 +568,13 @@ export function tikDier(x, y, zicht = Infinity) {
   return beste;
 }
 
+/** Waar het huis begint (linkerkant van de muren; het dak steekt er 7 pixels links en rechts overheen).
+ * Hoe breder de tekening, hoe meer tuin er links van het huis komt. */
+export function huisX(W) {
+  return 12 + Math.round(Math.max(0, W - 130) * 0.3);
+}
+export const HUIS_BREED = HUIS.b;
+
 /**
  * Tekent de hele boerderij. W = breedte in pixels (minstens ~130), t = tik (telt op, ongeveer 4 per seconde),
  * b = Set met unlocks (zie bezit()). De lucht zelf tekent tekenLucht() op een laag erachter.
@@ -595,7 +602,7 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   gras(ctx, W);
 
   const extra = Math.max(0, W - 130);
-  const hx = 12 + Math.round(extra * 0.15);
+  const hx = huisX(W);
   const rechts = hx + HUIS.b + 6; // begin van het erf rechts van het huis
   hek(ctx, rechts, W);
   huis(ctx, hx, b, t);

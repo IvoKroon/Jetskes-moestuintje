@@ -4,7 +4,7 @@ import { lees } from '../shared/opslag.js';
 import { haalTop, vulLijst, vulLeeg } from '../shared/highscore.js';
 import { startWillem } from './willem.js';
 import { startDexter } from './dexter.js';
-import { startBoerderij } from './boerderij.js';
+import { startBoerderij, naarHuis, opzijGeveegd } from './boerderij.js';
 import { aantalUnlocks, totaalUnlocks } from '../spel/spel-boerderij.js';
 import { heeftBakkerij, munten, BAKKERIJ_PRIJS } from '../spel/spel-markt.js';
 import { plaatjeUrl } from '../spel/spel-sprites.js';
@@ -113,8 +113,8 @@ function kijkNaarBoerderij(aan) {
   if (aan) menuScroll = scrollY;
   document.body.classList.toggle('kijk-boerderij', aan);
   if (!aan) {
-    // Weer helemaal naar links (met het huis), zoals de boerderij achter het menu staat.
-    document.querySelector('.boerderij-veld')?.scrollTo(0, 0);
+    // Weer terug naar het huis, zoals de boerderij achter het menu staat.
+    naarHuis();
     scrollTo(0, menuScroll);
   }
   (aan ? terugKnop : document.querySelector('.bekijk-knop'))?.focus({ preventScroll: true });
@@ -139,7 +139,7 @@ const veld = document.querySelector('.boerderij-veld');
 veegPijl.addEventListener('click', () => veld?.scrollBy({ left: innerWidth * 0.6, behavior: 'smooth' }));
 veld?.addEventListener(
   'scroll',
-  () => document.body.classList.toggle('boerderij-gescrold', veld.scrollLeft > 8),
+  () => document.body.classList.toggle('boerderij-gescrold', opzijGeveegd()),
   { passive: true },
 );
 // Terug met de terugknop (pagina uit het geheugen van de browser): opnieuw tekenen,
