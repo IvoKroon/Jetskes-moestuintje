@@ -45,7 +45,8 @@ export const RECEPTEN = {
   // en er hoort een pitabroodje (graan) bij. Waard zoveel als de duurdere taarten.
   tsatsiki: { naam: 'Griekse tsatsiki', klein: 'bakje Griekse tsatsiki', meer: 'bakjes Griekse tsatsiki', nodig: { graan: 2, radijs: 3, geitenmelk: 2 }, prijs: 60, geheim: 'zwartwit', maken: true },
   // Jam van de frenzy-vlierbessen, zonder graan. Heel weinig waard, maar net iets meer dan de losse bessen.
-  vlierbesjam: { naam: 'Vlierbesjam', meer: 'potjes vlierbesjam', nodig: { vlierbes: 100 }, prijs: 3 },
+  // `kook` = hij kookt in een pannetje in plaats van de oven.
+  vlierbesjam: { naam: 'Vlierbesjam', meer: 'potjes vlierbesjam', nodig: { vlierbes: 100 }, prijs: 3, kook: true },
 };
 
 export const PRIJZEN = {
