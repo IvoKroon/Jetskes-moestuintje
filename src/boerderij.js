@@ -115,6 +115,26 @@ function zetLucht(W, H, S, onder) {
   luchtLaag.replaceChildren(...lagen);
 }
 
+// Achtergrond van het veld zelf: een smal reepje lucht met gras eronder, herhaald naar links en rechts.
+// Veeg je voorbij het einde (de telefoon veert dan even door), dan loopt de wereld gewoon door.
+const REEP = 16;
+function zetRand(H, S, onder) {
+  const reep = document.createElement('canvas');
+  reep.width = REEP;
+  reep.height = H;
+  const c = reep.getContext('2d');
+  tekenLucht(c, REEP, H, onder);
+  // Het gras van de linkerrand van het doek: van onderen omhoog tot waar het doorzichtig wordt.
+  const kolom = doek.getContext('2d').getImageData(0, 0, 1, H).data;
+  let boven = H;
+  while (boven > 0 && kolom[(boven - 1) * 4 + 3] > 0) boven--;
+  if (boven < H) c.drawImage(doek, 0, boven, REEP, H - boven, 0, boven, REEP, H - boven);
+  veld.style.backgroundImage = `url(${reep.toDataURL()})`;
+  veld.style.backgroundSize = `${REEP * S}px ${H * S}px`;
+  veld.style.backgroundPosition = 'left bottom';
+  veld.style.backgroundRepeat = 'repeat-x';
+}
+
 /** Zet de boerderij achter de pagina (of tekent hem opnieuw, bijv. na terugkomen van de markt). */
 export function startBoerderij() {
   clearInterval(klok);
@@ -168,6 +188,7 @@ export function startBoerderij() {
     document.body.classList.toggle('boerderij-breed', breed);
     zetLucht(W, H, S, onder);
     tekenBoerderij(ctx, W, t, b, H, onder);
+    zetRand(H, S, onder);
   };
   maat();
   // Na een tik: meteen tekenen, en zolang er een kip vliegt of de haan kraait zo'n 25 keer per seconde.

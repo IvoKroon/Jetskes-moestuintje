@@ -115,13 +115,13 @@ p { margin: 0 0 12px; }
 /* Homepage */
 .home-kop { text-align: center; margin: 8px 0 20px; }
 /* De boerderij als vaste achtergrond achter de homepage (src/boerderij.js) */
-.boerderij-veld { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
+.boerderij-veld { position: fixed; inset: 0; z-index: -1; overflow: hidden; image-rendering: pixelated; }
 .boerderij-binnen { position: absolute; left: 0; bottom: 0; }
 .boerderij-doek { position: absolute; left: 0; bottom: 0; display: block; }
 body:has(.boerderij-doek) { background: #7cc6f5; }
 .boerderij-lucht { position: absolute; left: 0; bottom: 0; overflow: hidden; pointer-events: none; }
 /* Bekijk je boerderij: op een smal scherm (telefoon) kan ze opzij vegen naar de kippen en de haan */
-body.kijk-boerderij .boerderij-veld { z-index: 1; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+body.kijk-boerderij .boerderij-veld { z-index: 1; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: none; scrollbar-width: none; }
 body.kijk-boerderij .boerderij-veld::-webkit-scrollbar { display: none; }
 body.kijk-boerderij .boerderij-ballon { z-index: 2; }
 .boerderij-lucht > canvas { position: absolute; left: 0; top: 0; display: block; }
