@@ -14,7 +14,7 @@ const el = (tag, klasse, tekst) => {
   return e;
 };
 const img = (src, klasse = 'sprite') => Object.assign(document.createElement('img'), { src, className: klasse, alt: '' });
-const meervoud = (g, n) => (n === 1 ? NAMEN[g].naam.toLowerCase() : NAMEN[g].meer);
+const meervoud = (g, n) => (n === 1 ? NAMEN[g].klein ?? NAMEN[g].naam.toLowerCase() : NAMEN[g].meer);
 
 // Kort muntjesgeluid plus een tekstje dat even boven de beurs verschijnt
 function plop(tekst) {
