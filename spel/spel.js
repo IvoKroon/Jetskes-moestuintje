@@ -64,6 +64,10 @@ const LEVEL_DUUR = 45; // seconden per level
 const COMBO_TIJD = 1.2;
 const MAX_COMBO = 5; // x1, x1.5 ... x3
 const MAX_HARTJES = 5;
+const START_HARTJES = 3; // de haan op de boerderij geeft er eentje bij
+// Om de haan te testen zonder hem te kopen: spel/?haan=1
+const TEST_HAAN = new URLSearchParams(location.search).get('haan') === '1';
+const beginHartjes = () => START_HARTJES + (heeft('haan') || TEST_HAAN ? 1 : 0);
 const HARTJE_PER = 1500; // extra hartje per zoveel punten
 
 // Vlierbes frenzy: na een minuut spelen, en daarna om de paar minuten opnieuw.
@@ -178,7 +182,8 @@ function nieuwSpel() {
     deeltjes: [],
     zwevers: [],
     score: 0,
-    hartjes: 5,
+    hartjes: beginHartjes(),
+    beginHartjes: beginHartjes(), // zoveel hartjesplekjes staan er minstens
     volgendHartje: HARTJE_PER,
     level: 1,
     tijd: 0,
@@ -1263,7 +1268,7 @@ function toonStand() {
   scoreEl.textContent = S.score;
   levelEl.textContent = `Level ${S.level}`;
   hartjesEl.replaceChildren();
-  for (let i = 0; i < Math.max(3, S.hartjes); i++) {
+  for (let i = 0; i < Math.max(S.beginHartjes, S.hartjes); i++) {
     const img = document.createElement('img');
     img.src = hartUrl;
     img.className = `sprite${i < S.hartjes ? '' : ' leeg'}`;
