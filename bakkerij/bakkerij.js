@@ -27,6 +27,7 @@ const hoeveel = (n, ding) => {
 };
 // afgerond, want 100 vlierbessen van 0.01 is in JavaScript niet altijd precies 1
 const losWaard = (recept) => Math.round(Object.entries(RECEPTEN[recept].nodig).reduce((s, [g, n]) => s + n * losseWaarde(g), 0) * 10) / 10;
+const VIJF = 5;
 const aantalTeBakken = (recept, v) => Math.min(...Object.entries(RECEPTEN[recept].nodig).map(([g, n]) => Math.floor((v[g] ?? 0) / n)));
 
 function tekenDicht() {
@@ -158,13 +159,24 @@ function tekenRecept(recept, v) {
     if (dieren.length) status.textContent += ` Koop eerst ${dieren.join(' en ')} op de markt.`;
   }
 
+  const wat = r.klein ?? r.naam.toLowerCase();
   const knop = el('button', `knop breed${kan ? ' groen' : ''}`);
-  knop.append(kan ? (r.maken ? 'Maak!' : 'Bak!') : 'Nog niet genoeg');
+  knop.append(kan ? 'Maak' : 'Nog niet genoeg');
   knop.disabled = !kan;
-  knop.setAttribute('aria-label', kan ? `${r.maken ? 'Maak' : 'Bak'} een ${r.klein ?? r.naam.toLowerCase()}` : `${r.naam}: ${status.textContent}`);
+  knop.setAttribute('aria-label', kan ? `Maak een ${wat}` : `${r.naam}: ${status.textContent}`);
   knop.addEventListener('click', () => bakMet(recept));
 
-  li.append(kop, nodig, status, knop);
+  // Genoeg voor 5? Dan komt er een knop bij om er in één keer 5 te maken.
+  if (kan && aantalTeBakken(recept, v) >= VIJF) {
+    const knoppen = el('div', 'maak-knoppen');
+    const vijf = el('button', 'knop breed groen vijf', `Maak ${VIJF} keer`);
+    vijf.setAttribute('aria-label', `Maak ${hoeveel(VIJF, recept)} in één keer`);
+    vijf.addEventListener('click', () => bakMet(recept, VIJF));
+    knoppen.append(knop, vijf);
+    li.append(kop, nodig, status, knoppen);
+  } else {
+    li.append(kop, nodig, status, knop);
+  }
   return li;
 }
 
@@ -206,19 +218,24 @@ let bezig = false;
 let huidig = null;
 let terugFocus = null;
 
-async function bakMet(recept) {
+async function bakMet(recept, aantal = 1) {
   if (bezig) return;
-  if (!bak(recept)) return teken();
+  if (!bak(recept, aantal)) return teken();
   bezig = true;
   huidig = recept;
   const r = RECEPTEN[recept];
+  const veel = aantal > 1;
   geluid.wakker();
 
   terugFocus = document.activeElement;
   const scherm = $('bakken');
   scherm.hidden = false;
   document.body.classList.add('vast');
-  $('bakTitel').textContent = `${r.naam} ${r.maken ? 'maken' : 'bakken'}`;
+  $('bakTitel').textContent = veel ? `${hoeveel(aantal, recept)} ${r.maken ? 'maken' : 'bakken'}` : `${r.naam} ${r.maken ? 'maken' : 'bakken'}`;
+  $('bakKeer').hidden = !veel;
+  $('bakKeer').textContent = `${aantal}x`;
+  $('bakKader').classList.toggle('veel', veel);
+  $('bakStapel').replaceChildren();
   $('bakTekst').textContent = 'Erin met de oogst...';
   $('bakKnoppen').hidden = true;
   $('bakTaart').hidden = true;
@@ -238,35 +255,65 @@ async function bakMet(recept) {
     // hooguit 8 per soort de oven in, anders duurt 100 vlierbessen veel te lang
     for (let k = 0; k < Math.min(n, 8); k++, i++) {
       const v = img(g, 'vlieger');
-      v.style.setProperty('--i', i);
+      // bij 5 keer vliegt alles er dubbel zo hard in, met een x5 erbij
+      if (veel) v.classList.add('snel');
+      v.style.setProperty('--i', veel ? i / 2 : i);
       v.style.setProperty('--x', `${(i % 2 ? 1 : -1) * (30 + (i % 3) * 18)}px`);
       vliegers.append(v);
-      setTimeout(() => geluid.tik(), rustig ? 0 : 120 + i * 160);
+      setTimeout(() => geluid.tik(), rustig ? 0 : 120 + i * (veel ? 80 : 160));
     }
   }
-  await wacht(260 + i * 160);
+  await wacht(260 + i * (veel ? 80 : 160));
 
   // Oven aan: gloeien en het balkje vult
   $('bakOven').src = plaatjeUrl('ovenAan');
   $('bakOven').classList.add('gloei');
   $('bakTekst').textContent = r.maken ? 'Even goed roeren...' : 'In de oven...';
   void balk.offsetWidth;
-  balk.style.transition = `width ${rustig ? 150 : 1400}ms steps(10)`;
-  balk.style.width = '100%';
-  await wacht(1450);
+  if (veel) {
+    // het balkje vult in 5 stapjes, en bij elk stapje telt de teller op
+    for (let k = 1; k <= aantal; k++) {
+      balk.style.transition = `width ${rustig ? 30 : 380}ms steps(3)`;
+      balk.style.width = `${(k / aantal) * 100}%`;
+      $('bakTekst').textContent = `${r.maken ? 'Roeren' : 'In de oven'}... ${k} van de ${aantal}`;
+      $('bakKeer').textContent = `${k}x`;
+      $('bakKeer').classList.remove('tel');
+      void $('bakKeer').offsetWidth;
+      $('bakKeer').classList.add('tel');
+      geluid.tik();
+      await wacht(400);
+    }
+  } else {
+    balk.style.transition = `width ${rustig ? 150 : 1400}ms steps(10)`;
+    balk.style.width = '100%';
+    await wacht(1450);
+  }
 
   // Ping! De taart komt eruit
   $('bakOven').src = plaatjeUrl('oven');
   $('bakOven').classList.remove('gloei');
   vliegers.replaceChildren();
-  $('bakTaart').hidden = false;
-  for (let g = 0; g < 6; g++) {
+  if (veel) {
+    // een hele rij taarten springt er een voor een uit
+    for (let k = 0; k < aantal; k++) {
+      const t = img(recept, 'stapel-taart');
+      t.style.setProperty('--k', k);
+      t.style.setProperty('--plek', k - (aantal - 1) / 2);
+      $('bakStapel').append(t);
+      setTimeout(() => geluid.tik(), rustig ? 0 : k * 120);
+    }
+  } else {
+    $('bakTaart').hidden = false;
+  }
+  for (let g = 0; g < (veel ? 12 : 6); g++) {
     const s = img(g % 2 ? 'glinster' : 'glinsterKlein', 'glinster');
-    s.style.setProperty('--hoek', `${g * 60}deg`);
+    s.style.setProperty('--hoek', `${g * (veel ? 30 : 60)}deg`);
     $('glinsters').append(s);
   }
   geluid.level();
-  $('bakTekst').textContent = `${r.naam} is klaar! Op de markt krijg je er ${r.prijs} munten voor.`;
+  $('bakTekst').textContent = veel
+    ? `${hoeveel(aantal, recept)[0].toUpperCase()}${hoeveel(aantal, recept).slice(1)} zijn klaar! Op de markt krijg je er samen ${aantal * r.prijs} munten voor.`
+    : `${r.naam} is klaar! Op de markt krijg je er ${r.prijs} munten voor.`;
   teken();
   toonKnoppen();
   bezig = false;
@@ -277,7 +324,10 @@ function toonKnoppen() {
   const nog = $('nogEen');
   const kan = kanBakken(huidig, v);
   nog.hidden = !kan;
-  nog.textContent = kan ? `Nog een ${RECEPTEN[huidig].klein ?? RECEPTEN[huidig].naam.toLowerCase()}` : '';
+  nog.textContent = kan ? `Maak nog een ${RECEPTEN[huidig].klein ?? RECEPTEN[huidig].naam.toLowerCase()}` : '';
+  const vijf = $('nogVijf');
+  vijf.hidden = !kan || aantalTeBakken(huidig, v) < VIJF;
+  vijf.textContent = `Maak nog ${VIJF} keer`;
   $('bakKnoppen').hidden = false;
   (kan ? nog : $('klaar')).focus();
 }
@@ -290,6 +340,7 @@ function sluitOven() {
 }
 
 $('nogEen').addEventListener('click', () => bakMet(huidig));
+$('nogVijf').addEventListener('click', () => bakMet(huidig, VIJF));
 $('klaar').addEventListener('click', sluitOven);
 $('bakken').addEventListener('click', (e) => { if (e.target === $('bakken')) sluitOven(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('bakken').hidden) sluitOven(); });

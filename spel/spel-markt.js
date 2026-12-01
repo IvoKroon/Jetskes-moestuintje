@@ -156,14 +156,17 @@ export function kanBakken(recept, v = voorraad()) {
   return Object.entries(RECEPTEN[recept].nodig).every(([g, n]) => (v[g] ?? 0) >= n);
 }
 
-export function bak(recept) {
+/** Bakt `aantal` keer hetzelfde recept, alleen als er genoeg voor allemaal is. */
+export function bak(recept, aantal = 1) {
   const v = voorraad();
   if (!heeftBakkerij() || !kanBakken(recept, v)) return false;
-  for (const [g, n] of Object.entries(RECEPTEN[recept].nodig)) {
-    v[g] -= n;
+  const nodig = Object.entries(RECEPTEN[recept].nodig);
+  if (nodig.some(([g, n]) => (v[g] ?? 0) < n * aantal)) return false;
+  for (const [g, n] of nodig) {
+    v[g] -= n * aantal;
     if (!v[g]) delete v[g];
   }
-  v[recept] = (v[recept] ?? 0) + 1;
+  v[recept] = (v[recept] ?? 0) + aantal;
   bewaar('spel.voorraad', v);
   return true;
 }
