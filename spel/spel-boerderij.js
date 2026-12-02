@@ -342,12 +342,13 @@ function lamp(ctx, x, y) {
   rect(ctx, 'w', x, y + 3, 1, 1);
 }
 
-function keuken(ctx, x, y, w, h, t) {
+// Woont Willem in de keuken, dan hangt er geen lampje boven zijn mandje: zijn aureooltje geeft licht genoeg.
+function keuken(ctx, x, y, w, h, t, willem = false) {
   rect(ctx, 'w', x, y, w, h);
   // tegeltjes
   for (let ty = y + 5; ty < y + h - 6; ty += 3)
     for (let tx = x + ((ty / 3) % 2 ? 0 : 1); tx < x + w; tx += 3) rect(ctx, '#d6eef7', tx, ty, 2, 2);
-  lamp(ctx, x + w - 12, y);
+  if (!willem) lamp(ctx, x + w - 12, y);
   // aanrecht met oven
   const ov = plaatje(t % 2 ? 'ovenAan' : 'oven');
   ctx.drawImage(ov, x + 2, y + h - 12, 12, 12);
@@ -480,7 +481,7 @@ function huis(ctx, hx, b, t) {
   if (b.has('badkamer')) badkamer(ctx, kx, my, kw, mb - my, t);
   else kaleKamer(ctx, kx, my, kw, mb - my);
   const [by, bb] = HUIS.beneden;
-  if (b.has('keuken')) keuken(ctx, kx, by, kw, bb - by, t);
+  if (b.has('keuken')) keuken(ctx, kx, by, kw, bb - by, t, b.has('willem'));
   else kaleKamer(ctx, kx, by, kw, bb - by);
 
   // ladder door het huis
@@ -499,6 +500,88 @@ function huis(ctx, hx, b, t) {
     rect(ctx, 'c', sx + 1, by + 3, 7, 7);
     ctx.drawImage(plaatje('brood'), sx + 1, by + 3, 7, 7);
   }
+}
+
+// Willem ligt lekker opgerold in een mandje tussen het aanrecht en de ladder, met zzz'jes boven zijn kop of een droom over aaien.
+function willemInHuis(ctx, hx, t) {
+  const vloer = HUIS.beneden[1];
+  const x = hx + 31;
+  // achterkant van het mandje met een rood kussentje, zodat de witte kat afsteekt tegen de tegels
+  rect(ctx, 'b', x, vloer - 6, 12, 4);
+  rect(ctx, 'B', x, vloer - 6, 12, 1);
+  rect(ctx, 'r', x + 1, vloer - 3, 10, 1);
+  // de kat, met een wiebelend staartje
+  teken(ctx, katPlaatje('zwartwit', t % 6 < 3 ? 'slaap1' : 'slaap2'), x, vloer - 12);
+  // voorkant van het mandje (gevlochten)
+  rect(ctx, 'B', x - 1, vloer - 2, 14, 2);
+  for (let i = x; i < x + 12; i += 2) rect(ctx, 'b', i, vloer - 2, 1, 1);
+  // af en toe droomt hij dat hij geaaid wordt; de rest van de tijd zweven er z'jes omhoog
+  if (t % 40 >= 24) droomWolkje(ctx, hx, t);
+  else if (t % 8 < 6) {
+    const f = t % 8 % 3;
+    const zx = x + 3 - f;
+    const zy = vloer - 13 - f;
+    rect(ctx, 'n', zx, zy, 4, 1);
+    rect(ctx, 'n', zx + 2, zy + 1, 1, 1);
+    rect(ctx, 'n', zx + 1, zy + 2, 1, 1);
+    rect(ctx, 'n', zx, zy + 3, 4, 1);
+  }
+}
+
+// Droomwolkje in de lucht boven het dak, met belletjes vanaf Willems kop:
+// een hand aait over zijn kopje en er stijgen hartjes op.
+const DROOM_KOP = [
+  'z.......z',
+  'zz.....zz',
+  'zzzzzzzzz',
+  'zwwzzzwwz',
+  'zzzzwzzzz',
+  'zzzwpwzzz',
+  '.zzwwwzz.',
+];
+// arm met mouwtje van links, duim omhoog, vingertjes over zijn kop
+const DROOM_HAND = ['.....11....', '333.1111...', '33311111111', '33311111112', '....2.2.2.2'];
+const DROOM_HART = ['11.11', '11111', '.111.', '..1..'];
+const DROOM_KLEUR = { z: 'z', w: 'w', p: 'p', 1: '#f2c39b', 2: '#d99a6c', 3: 'u', r: 'r' };
+
+function pixels(ctx, vorm, x, y, kleur) {
+  vorm.forEach((rij, dy) =>
+    [...rij].forEach((c, dx) => c !== '.' && rect(ctx, kleur ?? DROOM_KLEUR[c], x + dx, y + dy, 1, 1)),
+  );
+}
+
+function belletje(ctx, x, y, n) {
+  rect(ctx, 'k', x, y, n + 2, n + 2);
+  rect(ctx, 'w', x + 1, y + 1, n, n);
+}
+
+function droomWolkje(ctx, hx, t) {
+  // belletjes van zijn kop langs de buitenkant van het huis omhoog naar het wolkje
+  belletje(ctx, hx + 44, 58, 1);
+  belletje(ctx, hx + 53, 46, 1);
+  belletje(ctx, hx + 52, 28, 2);
+  belletje(ctx, hx + 48, 11, 3);
+  // het wolkje: wit met een donker randje en ronde hoeken
+  const bx = hx + 30;
+  const by = -10;
+  const bw = 23;
+  const bh = 17;
+  rect(ctx, 'k', bx + 2, by, bw - 4, bh);
+  rect(ctx, 'k', bx, by + 2, bw, bh - 4);
+  rect(ctx, 'k', bx + 1, by + 1, bw - 2, bh - 2);
+  rect(ctx, 'w', bx + 2, by + 1, bw - 4, bh - 2);
+  rect(ctx, 'w', bx + 1, by + 2, bw - 2, bh - 4);
+  // Willems kopje onderin, met het aureooltje
+  const kx = bx + 4;
+  const ky = by + bh - 9;
+  pixels(ctx, DROOM_KOP, kx, ky);
+  // de hand aait heen en weer over zijn kop
+  const stap = [0, 1, 2, 1][t % 4];
+  pixels(ctx, DROOM_HAND, kx - 3 + stap, ky - 4);
+  // hartjes die rechts omhoog zweven
+  const h1 = t % 4;
+  pixels(ctx, DROOM_HART, bx + 16, by + 9 - h1, 'r');
+  if (t % 2) pixels(ctx, DROOM_HART, bx + 15, by + 3, 'p');
 }
 
 function hek(ctx, x0, x1) {
@@ -680,12 +763,10 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
     }
   }
 
-  // Dexter zit naast het pad, Willem (met halo) op de nok van het dak
+  // Dexter zit naast het pad, Willem (met halo) ligt binnen te chillen in zijn mandje in de keuken
   if (b.has('dexter')) {
     const houding = t % 20 < 10 ? 'zit' : t % 2 ? 'graaf1' : 'graaf2';
     teken(ctx, katPlaatje('cyperse', houding), hx + 32, GRAS_Y + 8);
   }
-  if (b.has('willem')) {
-    teken(ctx, katPlaatje('zwartwit', 'zit'), hx + HUIS.b / 2 - 6, HUIS.zolder[0] - 17);
-  }
+  if (b.has('willem')) willemInHuis(ctx, hx, t);
 }
