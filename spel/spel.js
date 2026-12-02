@@ -14,6 +14,7 @@ import { maakBadkamer, werkBadkamerBij, tekenBadkamer } from './spel-badkamer.js
 import { maakKip, werkKipBij, tekenKip } from './spel-kip.js';
 import { heeft } from './spel-boerderij.js';
 import { vierUnlocks, TEST_UNLOCK } from './spel-unlock.js';
+import { niveau, eigenUpgrades, upgradeSprite, UPGRADES, COMPOST_GROEI, COMPOST_RIJP, VERSCHRIKKER } from './spel-upgrades.js';
 import { haalTop, stuurScore, vulLijst, vulLeeg, laatsteNaam, bewaarNaam } from '../shared/highscore.js';
 
 // ---------- Instellingen ----------
@@ -233,18 +234,22 @@ function nieuwSpel() {
     muisUitgelegd: false,
     dexter: null, // Dexter in de tuin, als hij een muis komt vangen (spel-muis.js)
     badkamer: maakBadkamer(heeft('badkamer')), // het gietertje uit de badkamer (spel-badkamer.js)
+    // gereedschap van de markt, één keer per potje gelezen (spel-upgrades.js)
+    upgrades: { gieter: niveau('gieter'), compost: niveau('compost'), vogelverschrikker: niveau('vogelverschrikker') },
     kip: maakKip(heeft('kippen')), // een kip die af en toe een beestje oppikt (spel-kip.js)
   };
 }
 
 const moeilijk = () => {
   const l = S.level - 1;
+  const u = S.upgrades;
   return {
     // level 1 is extra rustig: alles groeit langzamer en blijft langer rijp
-    // en daarna wordt het per level maar een klein beetje moeilijker
-    groei: Math.max(0.6, 1.5 - 0.08 * l),
-    rijp: Math.max(0.6, 1.7 - 0.1 * l),
-    beestjeTussen: Math.max(1.3, 6 - 0.7 * l),
+    // en daarna wordt het per level maar een klein beetje moeilijker.
+    // Compost en de vogelverschrikker van de markt maken het weer wat makkelijker (spel-upgrades.js).
+    groei: Math.max(0.6, 1.5 - 0.08 * l) * COMPOST_GROEI[u.compost],
+    rijp: Math.max(0.6, 1.7 - 0.1 * l) * COMPOST_RIJP[u.compost],
+    beestjeTussen: Math.max(1.3, 6 - 0.7 * l) * VERSCHRIKKER[u.vogelverschrikker],
     maxBeestjes: Math.min(2 + Math.floor(l / 2), 6),
     snel: 1.1 + 0.06 * l,
     eet: Math.max(0.5, 0.85 - 0.05 * l),
@@ -305,6 +310,31 @@ function geefWater(v) {
   geluid.water(keer);
   trilling(10);
   punt(punten);
+}
+
+// De grote gieter van de markt: geef je een plantje water, dan krijgen dorstige buurtjes het ook.
+// Niveau 1: één buurplantje (dat het langst dorst heeft), 2: alle buren links/rechts/boven/onder, 3: ook schuin.
+// Alleen plantjes die echt dorst hebben, dus nooit te veel water. Punten zoals gewoon water geven, zonder combo.
+function gieterBuren(v) {
+  const n = S.upgrades.gieter;
+  if (!n) return;
+  const kol = v.i % KOLOMMEN, rij = Math.floor(v.i / KOLOMMEN);
+  const buren = S.vakken
+    .filter((b) => {
+      const dk = Math.abs((b.i % KOLOMMEN) - kol), dr = Math.abs(Math.floor(b.i / KOLOMMEN) - rij);
+      const naast = dk + dr === 1 || (n >= 3 && dk === 1 && dr === 1);
+      return naast && b.fase === 'groeit' && b.dorstig;
+    })
+    .sort((a, b) => b.dorstT - a.dorstT);
+  for (const b of n === 1 ? buren.slice(0, 1) : buren) {
+    const snel = b.dorstT < SNEL_WATER;
+    if (!snel) b.perfect = false;
+    const punten = snel ? 5 : 2;
+    Object.assign(b, { dorstig: false, dorstT: 0, laatsteWater: S.tijd });
+    stof(b.x + 8, b.y + 2, KLEUR.u, 6);
+    zweef(`+${punten}`, b.x + 8, b.y + 2, snel ? KLEUR.l : KLEUR.w, 0.1);
+    punt(punten);
+  }
 }
 
 // Het gietertje uit de badkamer geeft water: het plantje is gered, maar punten en combo zijn voor de speler.
@@ -741,7 +771,10 @@ function tik(x, y) {
 
   const v = S.vakken.find((v) => x >= v.x - 1 && x < v.x + VAK + 1 && y >= v.y - 1 && y < v.y + VAK + 1);
   if (!v) return;
-  if (v.fase === 'groeit' && v.dorstig) geefWater(v);
+  if (v.fase === 'groeit' && v.dorstig) {
+    geefWater(v);
+    gieterBuren(v);
+  }
   else if (v.fase === 'rijp') oogst(v);
   else if (v.fase === 'rot') {
     stof(v.x + 8, v.y + 9, KLEUR.x, 6);
@@ -1165,6 +1198,7 @@ function tekenKat() {
     if (p.t < 2) kctx.fillRect(p.x, SCHUTTING_Y, 1, lengte);
     else if (p.t < 4) kctx.fillRect(p.x, SCHUTTING_Y + 2, 1, KAT_H - SCHUTTING_Y - 2);
   }
+  tekenVogelverschrikker();
   tekenVogels(kctx, S.lucht, KLEUR); // achter de kat langs
   const kat = S.kat;
   if (kat) {
@@ -1198,6 +1232,17 @@ function tekenKat() {
       }
     }
   }
+}
+
+// De vogelverschrikker van de markt staat links voor de schutting (rechts staat het weer), met zijn voet op de onderrand.
+// Per niveau ziet hij er anders uit (spel-sprites.js). Bij storm waait hij een beetje heen en weer.
+const VERSCHRIKKER_UPGRADE = UPGRADES.find((u) => u.id === 'vogelverschrikker');
+function tekenVogelverschrikker() {
+  const n = S.upgrades.vogelverschrikker;
+  if (!n) return;
+  const p = plaatje(upgradeSprite(VERSCHRIKKER_UPGRADE, n));
+  const wiebel = S.weer.nu === 'storm' && Math.floor(S.tijd * 3) % 2 ? 1 : 0;
+  kctx.drawImage(p, 3 + wiebel, KAT_H - p.height);
 }
 
 kattenpad.addEventListener('pointerdown', (e) => {
@@ -1533,6 +1578,21 @@ document.addEventListener('visibilitychange', () => document.hidden && pauzeer()
 
 // Uitleg op het startscherm met de echte plaatjes
 for (const img of document.querySelectorAll('img[data-sprite]')) img.src = plaatjeUrl(img.dataset.sprite);
+
+const naamLijst = (n) => (n.length > 1 ? `${n.slice(0, -1).join(', ')} en ${n.at(-1)}` : n[0]);
+
+// Op het startscherm: het gereedschap van de markt dat meehelpt (spel-upgrades.js)
+function toonGereedschap() {
+  const li = $('gereedschap');
+  const eigen = eigenUpgrades();
+  li.hidden = !eigen.length;
+  li.replaceChildren(
+    ...eigen.map((u) => Object.assign(document.createElement('img'), { src: plaatjeUrl(upgradeSprite(u)), className: 'sprite', alt: '' })),
+    Object.assign(document.createElement('span'), { textContent: `${naamLijst(eigen.map((u) => u.naam.toLowerCase())).replace(/^./, (c) => c.toUpperCase())} ${eigen.length > 1 ? 'helpen' : 'helpt'} je mee` }),
+  );
+}
+toonGereedschap();
+window.addEventListener('pageshow', toonGereedschap);
 
 zetGeluidKnop();
 nieuwSpel();

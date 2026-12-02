@@ -37,6 +37,13 @@ Opslag: `jetske.spel.boerderij` (gekochte dieren en kamers), de keuken gebruikt 
 
 Testen zonder te spelen: `/?boerderij=alles`, of een lijstje zoals `/?boerderij=kippen,keuken,dexter`.
 
+## Gereedschap op de markt
+
+Op de markt koop je blijvende upgrades voor het spel, elk met 3 niveaus (`spel/spel-upgrades.js`, prijzen en effecten bovenin):
+grote gieter (water gaat ook naar dorstige buurplantjes), compost (sneller groeien, langer rijp) en een vogelverschrikker (minder luizen en slakken).
+Opslag: `jetske.spel.upgrades`. Testen: `spel/?upgrades=3` (alles op niveau 3, niks bewaard) of `spel/?upgrades=gieter:2,compost:1`;
+munten om te kopen: `markt/?munten=1000` (zet je munten op 1000).
+
 ## Online zetten
 
 De site staat op Vercel. Vercel herkent Vite: build-commando `npm run build`, output-map `dist`.

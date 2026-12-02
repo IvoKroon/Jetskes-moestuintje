@@ -3,6 +3,8 @@
 import { voorraad, munten, verkoop, heeftBakkerij, record, PRIJZEN, RECEPTEN, GEWAS_NAMEN, opbrengstVan, prijsTekst } from '../spel/spel-markt.js';
 import { UNLOCKS, heeft, kanKopen, koop, puntenTekort, unlockIcoon, aantalUnlocks, totaalUnlocks } from '../spel/spel-boerderij.js';
 import { plaatjeUrl } from '../spel/spel-sprites.js';
+import { UPGRADES, MAX_NIVEAU, niveau, volgendePrijs, kanKopen as kanUpgraden, koopUpgrade, upgradeSprite } from '../spel/spel-upgrades.js';
+import { bewaar } from '../shared/opslag.js';
 import { geluid } from '../spel/spel-geluid.js';
 
 const NAMEN = { ...GEWAS_NAMEN, ...RECEPTEN };
@@ -99,6 +101,45 @@ function toonBoerderij() {
   }
 }
 
+// Gereedschap: blijvende upgrades voor het spel, elk met 3 niveaus (spel/spel-upgrades.js).
+function toonGereedschap() {
+  const lijst = $('gereedschapLijst');
+  lijst.replaceChildren();
+  for (const u of UPGRADES) {
+    const n = niveau(u.id);
+    const klaar = n >= MAX_NIVEAU;
+    const li = el('li', n ? 'van-jou' : '');
+    const wie = el('div', 'wie');
+    const naam = el('strong', '', u.naam);
+    const sterren = el('span', 'niveau');
+    sterren.setAttribute('aria-label', `niveau ${n} van ${MAX_NIVEAU}`);
+    for (let i = 0; i < MAX_NIVEAU; i++) sterren.append(el('i', i < n ? 'aan' : ''));
+    // Wat het volgende niveau doet (of het laatste, als hij klaar is)
+    const uitleg = klaar ? `${u.niveaus[n - 1]} Helemaal klaar!` : n ? `Niveau ${n + 1}: ${u.niveaus[n]}` : u.niveaus[0];
+    wie.append(naam, sterren, el('small', '', uitleg));
+    li.append(img(plaatjeUrl(upgradeSprite(u, n)), `sprite icoon${n ? '' : ' op-slot'}`), wie);
+    if (klaar) {
+      li.append(el('span', 'punten', 'Klaar!'));
+    } else {
+      const prijs = volgendePrijs(u.id);
+      const kan = kanUpgraden(u.id);
+      const knop = el('button', `knop klein${kan ? ' groen' : ''}`);
+      knop.append(img(plaatjeUrl('muntje')), `${prijs}`);
+      knop.disabled = !kan;
+      knop.setAttribute('aria-label', `${n ? 'Maak' : 'Koop'} ${u.naam} ${n ? `niveau ${n + 1}` : ''} voor ${prijs} munten`);
+      knop.addEventListener('click', () => {
+        if (!koopUpgrade(u.id)) return;
+        geluid.wakker();
+        geluid.level();
+        plop(`-${prijs}`);
+        toonAlles();
+      });
+      li.append(knop);
+    }
+    lijst.append(li);
+  }
+}
+
 // Is de keuken er, dan staat hier een knop naar de bakkerij.
 function toonBakkerij() {
   const plek = $('bakkerijPlek');
@@ -115,6 +156,7 @@ function toonAlles() {
   toonBakkerij();
   toonKraam();
   toonBoerderij();
+  toonGereedschap();
 }
 
 $('allesKnop').addEventListener('click', () => {
@@ -141,6 +183,10 @@ function tekenLuifel() {
   ctx.fillStyle = '#2b1d14';
   ctx.fillRect(0, 0, w, 1);
 }
+
+// Testen zonder te spelen: markt/?munten=1000 zet je munten op 1000.
+const testMunten = Number(new URLSearchParams(location.search).get('munten'));
+if (testMunten >= 0 && new URLSearchParams(location.search).has('munten')) bewaar('spel.munten', Math.floor(testMunten));
 
 // Komt ze terug van het spel (of een ander tabblad), dan meteen de nieuwe oogst laten zien
 window.addEventListener('pageshow', toonAlles);
