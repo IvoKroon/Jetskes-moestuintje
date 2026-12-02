@@ -18,7 +18,7 @@ function toon(freq, duur, { type = 'square', vol = 0.05, naar = null, wacht = 0 
   osc.stop(t + duur + 0.02);
 }
 
-const reeks = (noten, stap, opties) => noten.forEach((f, i) => toon(f, stap * 1.2, { ...opties, wacht: i * stap }));
+const reeks = (noten, stap, opties = {}) => noten.forEach((f, i) => toon(f, stap * 1.2, { ...opties, wacht: (opties.wacht ?? 0) + i * stap }));
 
 export const geluid = {
   uit: lees('spel.geluidUit', false) === true,
@@ -71,6 +71,16 @@ export const geluid = {
   donder: () => {
     toon(1200, 0.08, { type: 'square', naar: 200, vol: 0.05 });
     toon(90, 0.7, { type: 'sawtooth', naar: 30, vol: 0.1, wacht: 0.04 });
+  },
+  // reuzengewas: een 'bloop' omhoog als 4 plantjes samensmelten, en een fanfare als je hem oogst
+  smelt: () => {
+    toon(180, 0.3, { type: 'triangle', naar: 720, vol: 0.08 });
+    reeks([523, 784], 0.12, { type: 'triangle', vol: 0.05, wacht: 0.3 });
+  },
+  reus: () => {
+    reeks([523, 659, 784, 1047, 1319, 1568], 0.055, { vol: 0.05 });
+    toon(131, 0.4, { type: 'triangle', vol: 0.1 });
+    for (const f of [1047, 1319, 1568]) toon(f, 0.45, { type: 'triangle', vol: 0.04, wacht: 0.36 }); // slotakkoord
   },
   einde: () => reeks([392, 330, 262, 196], 0.18, { type: 'triangle', vol: 0.1 }),
 };

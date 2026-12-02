@@ -45,6 +45,24 @@ const GEWASSEN = {
 if (new URLSearchParams(location.search).get('komkommer') === '1') Object.assign(GEWASSEN.komkommer, { vanaf: 0, dieren: [], kans: 8 });
 const magGroeien = (g) => (g.dieren ?? []).every((d) => heeft(d));
 
+// Reuzengewas: staan er 4 rijpe plantjes van hetzelfde gewas in een vierkantje van 2x2 (een van de 4 hoeken
+// van de tuin), dan smelten ze samen tot één reuzengewas. Eén tik oogst hem, voor veel meer punten dan 4 losse.
+// Laat je hem rotten, dan ben je maar één hartje kwijt.
+// Om te testen: spel/?reus=1 zaait alleen graan, in alle vakjes tegelijk en zonder dorst; spel/?reus=pompoen (of een ander gewas) doet dat met dat gewas.
+const REUS = {
+  punten: 10, // keer de punten van één plantje (4 losse zijn er 4)
+  perfect: 1.5, // alle 4 steeds snel water gehad
+  vers: 1.5, // binnen zoveel...
+  versTijd: 1.5, // ...seconden na het samensmelten geoogst
+  rijp: 2, // blijft zoveel keer langer rijp dan een gewoon plantje
+  smelt: 0.8, // zo lang duurt het samensmelten (seconden); dan kun je hem nog niet oogsten
+  buurKans: 0.25, // kans dat een nieuw zaadje hetzelfde wordt als een buurvakje, zodat een reus vaker lukt
+};
+const TEST_REUS = (() => {
+  const w = new URLSearchParams(location.search).get('reus');
+  return w === '1' ? 'graan' : GEWASSEN[w] ? w : null;
+})();
+
 const BEESTJES = {
   luis: { snelheid: 9, leven: 1, eetTijd: 3.5, punten: 5, straal: 6 },
   slak: { snelheid: 3.5, leven: 2, eetTijd: 4.5, punten: 10, straal: 6 },
@@ -178,7 +196,7 @@ function nieuwSpel() {
       groei: 0,
       rijp: 0,
       wiebel: 0,
-      wacht: volgorde.indexOf(i) * START_TUSSEN - zaaiPauze(1) + 0.5, // extra wachttijd voor het eerste zaadje
+      wacht: (TEST_REUS ? 0 : volgorde.indexOf(i) * START_TUSSEN) - zaaiPauze(1) + 0.5, // extra wachttijd voor het eerste zaadje
       dorsten: [], // op welke momenten van de groei hij dorst krijgt (0..1)
       perfect: true, // steeds snel water gehad
       dorstig: false,
@@ -226,6 +244,9 @@ function nieuwSpel() {
     muisUitgelegd: false,
     dexter: null, // Dexter in de tuin, als hij een muis komt vangen (spel-muis.js)
     badkamer: maakBadkamer(heeft('badkamer')), // het gietertje uit de badkamer (spel-badkamer.js)
+    reuzen: [], // reuzengewassen die nu in de tuin staan
+    reuzenGeoogst: 0,
+    reusUitgelegd: false,
   };
 }
 
@@ -253,14 +274,16 @@ function zaai(v) {
   const m = moeilijk();
   const lijst = [];
   for (const naam of S.open) for (let i = 0; i < GEWASSEN[naam].kans; i++) lijst.push(naam);
-  const naam = kies(lijst);
+  // soms hetzelfde als een buurvakje, zodat er af en toe een reuzengewas kan groeien
+  const buren = buurVakken(v).filter((b) => heeftGewas(b) && S.open.has(b.gewas));
+  const naam = TEST_REUS ?? (buren.length && Math.random() < REUS.buurKans ? kies(buren).gewas : kies(lijst));
   const g = GEWASSEN[naam];
   const groei = g.groei * m.groei * rnd(0.85, 1.15);
   // elk plantje heeft al vroeg dorst en daarna nog eens; trage gewassen en hogere levels vaker
   let keren = g.groei > 5.5 ? DORST_KEREN_TRAAG : DORST_KEREN;
   if (S.level >= 3 && Math.random() < 0.5) keren++;
   const eerste = rnd(...EERSTE_DORST);
-  const dorsten = Array.from({ length: keren }, (_, k) => eerste + (k * (0.85 - eerste)) / (keren - 1) + (k ? rnd(-0.05, 0.05) : 0));
+  const dorsten = TEST_REUS ? [] : Array.from({ length: keren }, (_, k) => eerste + (k * (0.85 - eerste)) / (keren - 1) + (k ? rnd(-0.05, 0.05) : 0));
   Object.assign(v, { fase: 'groeit', gewas: naam, t: 0, groei, rijp: g.rijp * m.rijp, dorsten, perfect: true, dorstig: false, dorstT: 0, verwelkt: null, teVeel: 0, laatsteWater: -9 });
   stof(v.x + 8, v.y + 12, KLEUR.b, 3);
   geluid.zaai();
@@ -577,6 +600,122 @@ function werkBeestjesBij(dt) {
   }
 }
 
+// ---------- Reuzengewassen ----------
+
+const kolom = (v) => v.i % KOLOMMEN;
+const rij = (v) => Math.floor(v.i / KOLOMMEN);
+const buurVakken = (v) => S.vakken.filter((b) => Math.abs(kolom(b) - kolom(v)) + Math.abs(rij(b) - rij(v)) === 1);
+
+// alle vierkantjes van 2x2 vakjes in de tuin (bij 3x3 zijn dat de 4 hoeken)
+const BLOKKEN = [];
+for (let r = 0; r < RIJEN - 1; r++) {
+  for (let k = 0; k < KOLOMMEN - 1; k++) {
+    const i = r * KOLOMMEN + k;
+    BLOKKEN.push([i, i + 1, i + KOLOMMEN, i + KOLOMMEN + 1]);
+  }
+}
+const REUS_MAAT = 2 * VAK + TUSSEN; // 34: het grote stuk grond onder een reus
+
+/** Kijkt of er 4 rijpe plantjes van hetzelfde gewas in een vierkantje staan, en laat ze dan samensmelten. */
+function zoekReuzen() {
+  for (const blok of BLOKKEN) {
+    const vakken = blok.map((i) => S.vakken[i]);
+    const gewas = vakken[0].gewas;
+    if (vakken.every((v) => v.fase === 'rijp' && v.gewas === gewas)) maakReus(vakken);
+  }
+}
+
+function maakReus(vakken) {
+  const g = GEWASSEN[vakken[0].gewas];
+  const reus = {
+    gewas: vakken[0].gewas,
+    vakken,
+    x: vakken[0].x,
+    y: vakken[0].y,
+    fase: 'smelt', // smelt | rijp | rot
+    t: 0,
+    rijp: g.rijp * moeilijk().rijp * REUS.rijp,
+    perfect: vakken.every((v) => v.perfect),
+    // waar de 4 kleine plantjes stonden, voor het samensmelten
+    van: vakken.map((v) => ({ x: v.x, y: v.y })),
+  };
+  for (const v of vakken) Object.assign(v, { fase: 'reus', reus, t: 0, dorstig: false });
+  S.reuzen.push(reus);
+  // beestjes die op een van de 4 af kwamen schrikken zich rot en rennen weg
+  for (const b of S.beestjes) {
+    if ((b.fase === 'loop' || b.fase === 'eet') && vakken.some((v) => v.i === b.doel)) vlucht(b);
+  }
+  // en de bliksem slaat niet in op een reus
+  if (S.weer.bliksem && vakken.some((v) => v.i === S.weer.bliksem.vak)) S.weer.bliksem = null;
+  geluid.smelt();
+  trilling(30);
+  if (!S.reusUitgelegd) melding('Reuzengewas! Tik hem voor heel veel punten', reus.gewas);
+  else melding(`Reuzen${g.naam.toLowerCase()}!`, reus.gewas);
+  S.reusUitgelegd = true;
+}
+
+const reusMidden = (reus) => ({ x: reus.x + REUS_MAAT / 2, y: reus.y + REUS_MAAT / 2 });
+
+function werkReuzenBij(dt) {
+  for (const reus of S.reuzen) {
+    reus.t += dt;
+    if (reus.fase === 'smelt' && reus.t >= REUS.smelt) {
+      Object.assign(reus, { fase: 'rijp', t: 0 });
+      const { x, y } = reusMidden(reus);
+      stof(x, y, KLEUR.w, 10, true);
+      stof(x, y + 4, GEWASSEN[reus.gewas].kleur, 10, true);
+      S.schud = 0.15;
+    } else if (reus.fase === 'rijp') {
+      if (S.weer.nu === 'storm') reus.t += dt * (1 / WEER.stormRijp - 1);
+      if (reus.t >= reus.rijp) {
+        // te laat: de reus rot, maar dat kost maar één hartje
+        Object.assign(reus, { fase: 'rot', t: 0 });
+        const { x } = reusMidden(reus);
+        zweef('-', x, reus.y + 6, KLEUR.r);
+        verliesHartje();
+        if (toestand !== 'spelen') return;
+      }
+    } else if (reus.fase === 'rot' && reus.t >= 3) ruimReusOp(reus);
+  }
+  S.reuzen = S.reuzen.filter((r) => !r.weg);
+}
+
+/** De reus is weg: de 4 vakjes worden weer leeg, en raken niet allemaal tegelijk weer bezaaid. */
+function ruimReusOp(reus) {
+  reus.weg = true;
+  for (const v of reus.vakken) Object.assign(v, { fase: 'leeg', gewas: null, reus: null, t: 0, wacht: TEST_REUS ? 0 : rnd(0, 1.5) });
+}
+
+/** Een tik (of de gym-klap) op een reus: oogsten als hij rijp is, opruimen als hij rot is. */
+function tikReus(reus) {
+  if (reus.weg) return;
+  const { x, y } = reusMidden(reus);
+  if (reus.fase === 'rot') {
+    stof(x, y + 6, KLEUR.x, 12);
+    geluid.opruimen();
+    ruimReusOp(reus);
+    return;
+  }
+  if (reus.fase !== 'rijp') return; // hij is nog aan het samensmelten
+  const g = GEWASSEN[reus.gewas];
+  const vers = reus.t < REUS.versTijd;
+  const punten = Math.round(g.punten * REUS.punten * (reus.perfect ? REUS.perfect : 1) * (vers ? REUS.vers : 1));
+  S.geoogst[reus.gewas] = (S.geoogst[reus.gewas] ?? 0) + 4;
+  S.reuzenGeoogst++;
+  S.laatsteReus = reus.gewas;
+  bewaarOogst(reus.gewas, 4); // voor de markt: net zoveel als 4 losse
+  zweef(`+${punten}`, x, reus.y + 4, KLEUR.y);
+  if (reus.perfect || vers) zweef('WOW', x, reus.y + 12, KLEUR.w, 0.15);
+  stof(x, y, g.kleur, 24, true);
+  stof(x, y - 4, KLEUR.y, 14, true);
+  stof(x, y + 4, KLEUR.w, 8, true);
+  S.schud = 0.25;
+  geluid.reus();
+  trilling(60);
+  ruimReusOp(reus);
+  punt(punten);
+}
+
 // ---------- Effecten ----------
 
 function stof(x, y, kleur, aantal, omhoog = false) {
@@ -659,6 +798,9 @@ function werkBij(dt) {
     else if (v.fase === 'opgegeten' && v.t >= 1.2) Object.assign(v, { fase: 'leeg', t: 0 });
   }
 
+  zoekReuzen();
+  werkReuzenBij(dt);
+  if (toestand !== 'spelen') return;
   werkBeestjesBij(dt);
   if (toestand !== 'spelen') return;
   werkMuizenBij(dt);
@@ -706,7 +848,8 @@ function tik(x, y) {
 
   const v = S.vakken.find((v) => x >= v.x - 1 && x < v.x + VAK + 1 && y >= v.y - 1 && y < v.y + VAK + 1);
   if (!v) return;
-  if (v.fase === 'groeit' && v.dorstig) geefWater(v);
+  if (v.fase === 'reus') tikReus(v.reus);
+  else if (v.fase === 'groeit' && v.dorstig) geefWater(v);
   else if (v.fase === 'rijp') oogst(v);
   else if (v.fase === 'rot') {
     stof(v.x + 8, v.y + 9, KLEUR.x, 6);
@@ -725,7 +868,9 @@ function teken() {
   ctx.drawImage(gras, 0, 0);
   const knipper = Math.floor(S.tijd * 6) % 2 === 0;
 
+  ctx.imageSmoothingEnabled = false; // de reus wordt vergroot: scherpe pixels
   for (const v of S.vakken) {
+    if (v.fase === 'reus') continue; // die tekent tekenReus hieronder
     ctx.drawImage(grond, v.x, v.y);
     if (v.fase === 'opgegeten' || v.fase === 'rot') {
       ctx.fillStyle = KLEUR.B;
@@ -769,6 +914,8 @@ function teken() {
     }
   }
 
+  for (const reus of S.reuzen) tekenReus(reus, knipper);
+
   if (!S.frenzy) tekenMol(ctx, S.mol);
 
   for (const b of S.beestjes) {
@@ -803,6 +950,79 @@ function teken() {
   for (const z of S.zwevers) {
     if (z.t < 0) continue;
     tekenTekst(ctx, z.tekst, z.x, z.y - z.t * 10, z.kleur);
+  }
+}
+
+const reusGrond = maakGrond(REUS_MAAT);
+
+/** Hoe groot de reus getekend wordt: zo groot als past op het stuk grond, in hele pixels (graan is groter dan de rest). */
+const reusSchaal = (img) => Math.floor((REUS_MAAT - 4) / Math.max(img.width, img.height));
+
+function tekenReus(reus, knipper) {
+  const img = plaatje(reus.gewas);
+  const s = reusSchaal(img);
+  const midden = reus.x + REUS_MAAT / 2;
+  const onder = reus.y + REUS_MAAT - 3; // waar de reus op de grond staat
+  if (reus.fase === 'smelt') {
+    const p = reus.t / REUS.smelt;
+    if (p < 0.55) {
+      // de 4 plantjes huppen naar het midden en worden kleiner
+      const q = p / 0.55;
+      for (const van of reus.van) ctx.drawImage(grond, van.x, van.y);
+      const maat = Math.max(4, Math.round(img.width * (1 - q * 0.4)));
+      for (const van of reus.van) {
+        const x = van.x + VAK / 2 + (midden - van.x - VAK / 2) * q * q;
+        const y = van.y + 8 + (reus.y + REUS_MAAT / 2 - van.y - 8) * q * q - Math.round(Math.sin(q * Math.PI * 3) * 2);
+        ctx.drawImage(img, Math.round(x - maat / 2), Math.round(y - maat / 2), maat, maat);
+      }
+      return;
+    }
+    // poef! en daar is hij, eerst iets te groot en dan precies goed
+    const q = (p - 0.55) / 0.45;
+    ctx.drawImage(reusGrond, reus.x, reus.y);
+    const groei = q < 0.6 ? (q / 0.6) * 1.2 : 1.2 - ((q - 0.6) / 0.4) * 0.2;
+    const b = Math.max(1, Math.round(img.width * s * groei));
+    const h = Math.max(1, Math.round(img.height * s * groei));
+    ctx.drawImage(img, Math.round(midden - b / 2), Math.round(onder - h), b, h);
+    if (q < 0.35) {
+      // witte flits
+      ctx.globalAlpha = 1 - q / 0.35;
+      ctx.fillStyle = KLEUR.w;
+      ctx.fillRect(reus.x, reus.y, REUS_MAAT, REUS_MAAT);
+      ctx.globalAlpha = 1;
+    }
+    return;
+  }
+  ctx.drawImage(reusGrond, reus.x, reus.y);
+  const b = img.width * s;
+  const h = img.height * s;
+  if (reus.fase === 'rot') {
+    ctx.drawImage(plaatje(reus.gewas, { rot: true }), Math.round(midden - b / 2), onder - h + 1, b, h);
+    // vliegjes
+    ctx.fillStyle = KLEUR.k;
+    for (let n = 0; n < 3; n++) {
+      const a = S.tijd * (6 + n) + n * 2.1;
+      ctx.fillRect(Math.round(midden + Math.cos(a) * (8 + n * 3)), Math.round(reus.y + 8 + Math.sin(a * 1.3) * 3), 1, 1);
+    }
+    return;
+  }
+  // rijp: hij wiebelt rustig mee met de wind en glinstert
+  const over = 1 - reus.t / reus.rijp;
+  const zwaai = Math.round(Math.sin(S.tijd * 3) * (0.6 + windKracht(S.weer)));
+  const hup = Math.sin(S.tijd * 5) > 0.3 ? -1 : 0;
+  ctx.drawImage(img, Math.round(midden - b / 2) + zwaai, onder - h + hup, b, h);
+  const glinster = plaatje(knipper ? 'glinster' : 'glinsterKlein');
+  const fase = Math.floor(S.tijd * 3) % 4;
+  const hoeken = [[reus.x + 1, reus.y + 1], [reus.x + REUS_MAAT - 6, reus.y + 3], [reus.x + REUS_MAAT - 5, reus.y + 16], [reus.x + 2, reus.y + 14]];
+  ctx.drawImage(glinster, ...hoeken[fase]);
+  if (reus.perfect || reus.t < REUS.versTijd) ctx.drawImage(glinster, ...hoeken[(fase + 2) % 4]);
+  const kleur = over > 0.6 ? KLEUR.g : over > 0.3 ? KLEUR.y : KLEUR.r;
+  if (over > 0.3 || knipper) {
+    const breed = REUS_MAAT - 8;
+    ctx.fillStyle = KLEUR.k;
+    ctx.fillRect(reus.x + 3, reus.y + REUS_MAAT - 3, breed + 2, 2);
+    ctx.fillStyle = kleur;
+    ctx.fillRect(reus.x + 4, reus.y + REUS_MAAT - 3, Math.max(1, Math.round(breed * over)), 1);
   }
 }
 
@@ -1222,7 +1442,8 @@ function werkGym(dt) {
     for (const v of S.vakken) {
       if (k.geraakt.has(v) || !raakt(v.x + VAK / 2, v.y + VAK / 2)) continue;
       k.geraakt.add(v);
-      if (v.fase === 'groeit' && v.dorstig) geefWater(v);
+      if (v.fase === 'reus') tikReus(v.reus);
+      else if (v.fase === 'groeit' && v.dorstig) geefWater(v);
       else if (v.fase === 'rijp') oogst(v);
       else if (v.fase === 'rot') {
         stof(v.x + 8, v.y + 9, KLEUR.x, 6);
@@ -1352,6 +1573,15 @@ function eindeSpel() {
     li.append(img, `${aantal} ${aantal === 1 ? namen.naam.toLowerCase() : namen.meer}`);
     oogst.append(li);
   }
+  if (S.reuzenGeoogst) {
+    const li = document.createElement('li');
+    const img = document.createElement('img');
+    img.src = plaatjeUrl(S.laatsteReus);
+    img.className = 'sprite';
+    img.alt = '';
+    li.append(img, `${S.reuzenGeoogst} ${S.reuzenGeoogst === 1 ? 'reuzengewas' : 'reuzengewassen'}`);
+    oogst.append(li);
+  }
   if (S.weggejaagd) {
     const li = document.createElement('li');
     const img = document.createElement('img');
@@ -1388,8 +1618,8 @@ function toonTop(top, plek = null) {
 }
 
 function toonOnline() {
-  // speeltijd inclusief de frenzy's; een testpotje (?frenzy=1, ?weer=... of ?gym=1) gaat niet naar de online top 10
-  teVersturen = S.score > 0 && !TEST_FRENZY && !TEST_WEER && !TEST_GYM ? { score: S.score, tijd: S.tijd + S.frenzyTijd } : null;
+  // speeltijd inclusief de frenzy's; een testpotje (?frenzy=1, ?weer=..., ?gym=1 of ?reus=...) gaat niet naar de online top 10
+  teVersturen = S.score > 0 && !TEST_FRENZY && !TEST_WEER && !TEST_GYM && !TEST_REUS ? { score: S.score, tijd: S.tijd + S.frenzyTijd } : null;
   naamForm.hidden = !teVersturen;
   naamForm.querySelector('.naam-rij').hidden = false;
   naamVeld.disabled = naamKnop.disabled = false;
