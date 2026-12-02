@@ -886,10 +886,22 @@ function stopFrenzy() {
   const n = S.frenzy.geplukt;
   S.frenzy = null;
   S.volgendeFrenzy = S.tijd + FRENZY_ELKE;
+  herstartPlantKlokjes();
   document.body.classList.remove('frenzy', 'frenzy-groeit');
   frenzyBalk.hidden = true;
   melding(n ? `${n} vlierbessen geplukt! Verder met de tuin` : 'De vlierbessen zijn weg. Verder met de tuin', 'vlierbes');
   geluid.level();
+}
+
+// Na de frenzy moet je even weer kijken hoe je tuin erbij staat. Daarom beginnen de klokjes opnieuw:
+//   groeit met dorst: hij heeft nog steeds dorst, maar je hebt weer de hele tijd om water te geven.
+//   rijp:             je hebt weer de hele tijd om te oogsten voordat hij rot.
+// Groeien en dorst krijgen gaan gewoon verder waar ze waren.
+function herstartPlantKlokjes() {
+  for (const v of S.vakken) {
+    if (v.fase === 'groeit' && v.dorstig) v.dorstT = 0;
+    else if (v.fase === 'rijp') v.t = 0;
+  }
 }
 
 /** Plukt alle rijpe trosjes rond (x, y): 1 punt per besje, en alles gaat in je voorraad. */
