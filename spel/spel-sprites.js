@@ -601,6 +601,27 @@ const KAT_VORM = {
     '.kW.kW..WMWk',
     '.kk.kk...kWk',
   ],
+  // opgerold in zijn mandje aan het slapen, oogjes dicht; de staart wiebelt
+  slaap1: [
+    '............',
+    '............',
+    '.........k.k',
+    '........kHHk',
+    '..kkkkkkHkHk',
+    '.kAZZZZAHMMN',
+    'kAAZZAAAWMWk',
+    'kAAAAAAAWWWk',
+  ],
+  slaap2: [
+    '............',
+    '............',
+    '.........k.k',
+    '........kHHk',
+    'Z.kkkkkkHkHk',
+    'ZkAZZZZAHMMN',
+    'kAAZZAAAWMWk',
+    'kAAAAAAAWWWk',
+  ],
 };
 
 // zwart-wit: witte vacht met zwarte vlekken, zwart masker met witte snuit;
@@ -627,8 +648,8 @@ export function katPlaatje(soort, houding) {
     const ctx = c.getContext('2d');
     ctx.drawImage(lijf, 0, 2);
     if (soort === 'zwartwit') {
-      // de halo volgt de kop: bij graven zit die twee rijen lager
-      const y = houding.startsWith('graaf') ? 2 : 0;
+      // de halo volgt de kop: bij graven zit die twee rijen lager, bij slapen ook
+      const y = houding.startsWith('graaf') ? 2 : houding.startsWith('slaap') ? 2 : 0;
       ctx.fillStyle = KLEUR.y;
       HALO.forEach((rij, dy) => [...rij].forEach((t, dx) => t === 'y' && ctx.fillRect(7 + dx, y + dy, 1, 1)));
     }
