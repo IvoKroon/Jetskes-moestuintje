@@ -36,8 +36,14 @@ const GEWASSEN = {
   tomaat: { naam: 'Tomaat', meer: 'tomaten', groei: 6, rijp: 4, punten: 35, vanaf: 250, kans: 2, kleur: KLEUR.r },
   appel: { naam: 'Appel', meer: 'appels', groei: 5, rijp: 3.4, punten: 40, vanaf: 400, kans: 2, kleur: KLEUR.r },
   aardbei: { naam: 'Aardbei', meer: 'aardbeien', groei: 5, rijp: 2.6, punten: 45, vanaf: 600, kans: 2, kleur: KLEUR.r },
+  // Komkommer: alleen als je zowel kippen als geitjes op je boerderij hebt, en dan vanaf 800 punten in een potje.
+  // `dieren` = die moeten er allemaal zijn. Testen: spel/?komkommer=1 (meteen vanaf het begin, ook zonder dieren, en extra vaak).
+  komkommer: { naam: 'Komkommer', meer: 'komkommers', groei: 5.5, rijp: 3, punten: 55, vanaf: 800, kans: 2, kleur: KLEUR.g, dieren: ['kippen', 'geitjes'] },
   pompoen: { naam: 'Pompoen', meer: 'pompoenen', groei: 9, rijp: 5, punten: 90, vanaf: 1200, kans: 1, kleur: KLEUR.o },
 };
+
+if (new URLSearchParams(location.search).get('komkommer') === '1') Object.assign(GEWASSEN.komkommer, { vanaf: 0, dieren: [], kans: 8 });
+const magGroeien = (g) => (g.dieren ?? []).every((d) => heeft(d));
 
 const BEESTJES = {
   luis: { snelheid: 9, leven: 1, eetTijd: 3.5, punten: 5, straal: 6 },
@@ -200,7 +206,7 @@ function nieuwSpel() {
     katStof: [],
     schat: null,
     plasje: null,
-    open: new Set(Object.keys(GEWASSEN).filter((g) => GEWASSEN[g].vanaf === 0)),
+    open: new Set(Object.keys(GEWASSEN).filter((g) => GEWASSEN[g].vanaf === 0 && magGroeien(GEWASSEN[g]))),
     geoogst: {},
     weggejaagd: 0,
     gym: heeftGym() ? { klok: GYM.elke, klap: null } : null, // de gym-knop (spel-gym.js), alleen als je de gym hebt
@@ -342,7 +348,7 @@ function punt(n) {
     }
   }
   for (const [naam, g] of Object.entries(GEWASSEN)) {
-    if (!S.open.has(naam) && S.score >= g.vanaf) {
+    if (!S.open.has(naam) && S.score >= g.vanaf && magGroeien(g)) {
       S.open.add(naam);
       melding(`Nieuw zaadje: ${g.naam}!`, naam);
     }

@@ -28,7 +28,7 @@ const hoeveel = (n, ding) => {
 // afgerond, want 100 vlierbessen van 0.01 is in JavaScript niet altijd precies 1
 const losWaard = (recept) => Math.round(Object.entries(RECEPTEN[recept].nodig).reduce((s, [g, n]) => s + n * losseWaarde(g), 0) * 10) / 10;
 const VIJF = 5;
-const werkwoord = (r) => (r.maken ? 'maken' : r.kook ? 'koken' : 'bakken');
+const werkwoord = (r) => (r.maken || r.kook === 'melk' ? 'maken' : r.kook ? 'koken' : 'bakken');
 const aantalTeBakken = (recept, v) => Math.min(...Object.entries(RECEPTEN[recept].nodig).map(([g, n]) => Math.floor((v[g] ?? 0) / n)));
 
 function tekenDicht() {
@@ -158,6 +158,10 @@ function tekenRecept(recept, v) {
     // eieren of melk missen en het dier is er nog niet: zeg waar je ze vandaan haalt
     const dieren = [...new Set(Object.keys(r.nodig).filter((g) => RUILEN[g] && (v[g] ?? 0) < r.nodig[g] && !heeftDier(RUILEN[g].dier)).map((g) => RUILEN[g].dierNaam))];
     if (dieren.length) status.textContent += ` Koop eerst ${dieren.join(' en ')} op de markt.`;
+    // komkommers groeien pas in je tuin als je kippen én geitjes hebt
+    else if ((v.komkommer ?? 0) < (r.nodig.komkommer ?? 0) && !(heeftDier('kippen') && heeftDier('geitjes'))) {
+      status.textContent += ' Komkommers groeien pas in je tuin als je kippen én geitjes hebt.';
+    }
   }
 
   const wat = r.klein ?? r.naam.toLowerCase();
@@ -241,7 +245,7 @@ async function bakMet(recept, aantal = 1) {
   $('bakKnoppen').hidden = true;
   $('bakTaart').hidden = true;
   $('bakTaart').src = plaatjeUrl(recept);
-  // Jam kookt in een pannetje op het fornuis, de rest gaat de oven in
+  // Jam en yoghurt gaan in een pannetje op het fornuis, de rest gaat de oven in
   const pan = !!r.kook;
   const uit = pan ? 'pan' : 'oven';
   $('bakOven').src = plaatjeUrl(uit);
@@ -275,13 +279,14 @@ async function bakMet(recept, aantal = 1) {
   let stop = () => {};
   if (pan) {
     vliegers.replaceChildren();
-    stop = kook(veel);
+    stop = kook(veel, r.kook === 'melk');
   } else {
     $('bakOven').src = plaatjeUrl('ovenAan');
     $('bakOven').classList.add('gloei');
   }
-  const bezigTekst = r.maken ? 'Roeren' : pan ? 'Pruttelen' : 'In de oven';
-  $('bakTekst').textContent = r.maken ? 'Even goed roeren...' : pan ? 'De jam pruttelt in het pannetje...' : 'In de oven...';
+  const melk = r.kook === 'melk';
+  const bezigTekst = r.maken ? 'Roeren' : melk ? 'Opwarmen' : pan ? 'Pruttelen' : 'In de oven';
+  $('bakTekst').textContent = r.maken ? 'Even goed roeren...' : melk ? 'De geitenmelk wordt warm en gaat op stijf...' : pan ? 'De jam pruttelt in het pannetje...' : 'In de oven...';
   void balk.offsetWidth;
   if (veel) {
     // het balkje vult in 5 stapjes, en bij elk stapje telt de teller op
@@ -334,13 +339,13 @@ async function bakMet(recept, aantal = 1) {
 }
 
 /**
- * Het pannetje kookt: de vlammetjes flakkeren, er borrelen belletjes op in de jam
+ * Het pannetje kookt: de vlammetjes flakkeren, er borrelen belletjes op in de jam (of de melk)
  * en er stijgen wolkjes stoom op. Geeft een functie terug die het vuur weer uitzet.
  */
-function kook(veel) {
+function kook(veel, melk = false) {
   const pot = $('bakOven');
   const plek = $('pruttel');
-  const plaatjes = [plaatjeUrl('panAan'), plaatjeUrl('panAan2')];
+  const plaatjes = melk ? [plaatjeUrl('panMelkAan'), plaatjeUrl('panMelkAan2')] : [plaatjeUrl('panAan'), plaatjeUrl('panAan2')];
   let stand = 0;
   pot.src = plaatjes[0];
   pot.classList.add('kookt');
@@ -349,7 +354,7 @@ function kook(veel) {
     // belletjes op het jamoppervlak, steeds op een andere plek
     const bellen = veel ? 9 : 6;
     for (let b = 0; b < bellen; b++) {
-      const bel = img('bubbel', 'bel');
+      const bel = img(melk ? 'bubbelMelk' : 'bubbel', 'bel');
       bel.style.setProperty('--x', `${((b * 37) % 100) - 50}px`);
       bel.style.setProperty('--y', `${(b % 2) * 10}px`);
       bel.style.setProperty('--d', `${b * (veel ? 90 : 140)}ms`);
