@@ -1382,7 +1382,7 @@ function toonVolgendeUnlock() {
   if (!volgende) return;
   const doel = KAT_PUNTEN[volgende];
   const nog = Math.max(1, doel - S.score);
-  $('volgendeTekst').textContent = `Nog ${nog.toLocaleString('nl-NL')} punten tot ${KATTEN[volgende].naam}!`;
+  $('volgendeTekst').textContent = `Nog ${nog.toLocaleString('nl-NL')} punten tot je ${KATTEN[volgende].naam} unlocked!`;
   $('volgendeBalk').style.width = `${Math.min(100, (S.score / doel) * 100)}%`;
 }
 
