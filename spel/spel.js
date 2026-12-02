@@ -11,6 +11,7 @@ import { maakLucht, werkVogelsBij, tekenVogels } from './spel-vogel.js';
 import { maakMol, werkMolBij, tekenMol, tikMol } from './spel-mol.js';
 import { tekenMuis, maakDexter, werkDexterBij, tekenDexter } from './spel-muis.js';
 import { maakBadkamer, werkBadkamerBij, tekenBadkamer } from './spel-badkamer.js';
+import { maakKip, werkKipBij, tekenKip } from './spel-kip.js';
 import { heeft } from './spel-boerderij.js';
 import { vierUnlocks, TEST_UNLOCK } from './spel-unlock.js';
 import { haalTop, stuurScore, vulLijst, vulLeeg, laatsteNaam, bewaarNaam } from '../shared/highscore.js';
@@ -232,6 +233,7 @@ function nieuwSpel() {
     muisUitgelegd: false,
     dexter: null, // Dexter in de tuin, als hij een muis komt vangen (spel-muis.js)
     badkamer: maakBadkamer(heeft('badkamer')), // het gietertje uit de badkamer (spel-badkamer.js)
+    kip: maakKip(heeft('kippen')), // een kip die af en toe een beestje oppikt (spel-kip.js)
   };
 }
 
@@ -313,6 +315,17 @@ function badkamerWater(v) {
   geluid.water(1);
   if (!S.badkamer.uitgelegd) melding('De badkamer helpt je af en toe met water geven!', 'druppel');
   S.badkamer.uitgelegd = true;
+}
+
+// Een kip pikt een beestje op: een klein bonusje, minder dan zelf wegjagen van een slak.
+const KIP_PUNTEN = 5;
+function kipPikt(b) {
+  S.weggejaagd++;
+  zweef(`+${KIP_PUNTEN}`, b.x, b.y - 8, KLEUR.y);
+  geluid.tok();
+  punt(KIP_PUNTEN);
+  if (!S.kip.uitgelegd) melding('Je kippen pikken af en toe een beestje op!');
+  S.kip.uitgelegd = true;
 }
 
 // Water geven terwijl het plantje geen dorst heeft = te veel water.
@@ -684,6 +697,8 @@ function werkBij(dt) {
   werkMuizenBij(dt);
   const geholpen = werkBadkamerBij(S.badkamer, dt, S.vakken, regent());
   if (geholpen) badkamerWater(geholpen);
+  const gepikt = werkKipBij(S.kip, dt, S.beestjes, W, H);
+  if (gepikt) kipPikt(gepikt);
   werkEffectenBij(dt);
 }
 
@@ -809,6 +824,7 @@ function teken() {
     if (b.fase === 'vlucht' && b.soort !== 'lieveheersbeestje') tekenTekst(ctx, '!', b.x, b.y - 12, KLEUR.y);
   }
 
+  if (!S.frenzy) tekenKip(ctx, S.kip);
   if (S.dexter && !S.frenzy) tekenDexter(ctx, S.dexter);
   if (!S.frenzy) tekenBadkamer(ctx, S.badkamer);
 
