@@ -580,6 +580,17 @@ const KAT_VORM = {
     '.kAAAAAAAWk.',
     'kWk.....kW..',
   ],
+  // zit tevreden te spinnen na een aai: oogjes dicht
+  spin: [
+    '.........k.k',
+    '........kHHk',
+    'Z.kkkkkkHkHk',
+    'ZkAZZZZZHMMN',
+    'ZkDAZZDAWMWk',
+    '.kAAAAAAWWk.',
+    '.kW......kW.',
+    '.kk......kk.',
+  ],
   // kop omlaag, voorpootjes graven
   graaf1: [
     'Z...........',
@@ -600,6 +611,27 @@ const KAT_VORM = {
     '.kAAAAAAHMMN',
     '.kW.kW..WMWk',
     '.kk.kk...kWk',
+  ],
+  // opgerold in zijn mandje aan het slapen, oogjes dicht; de staart wiebelt
+  slaap1: [
+    '............',
+    '............',
+    '.........k.k',
+    '........kHHk',
+    '..kkkkkkHkHk',
+    '.kAZZZZAHMMN',
+    'kAAZZAAAWMWk',
+    'kAAAAAAAWWWk',
+  ],
+  slaap2: [
+    '............',
+    '............',
+    '.........k.k',
+    '........kHHk',
+    'Z.kkkkkkHkHk',
+    'ZkAZZZZAHMMN',
+    'kAAZZAAAWMWk',
+    'kAAAAAAAWWWk',
   ],
 };
 
@@ -627,8 +659,8 @@ export function katPlaatje(soort, houding) {
     const ctx = c.getContext('2d');
     ctx.drawImage(lijf, 0, 2);
     if (soort === 'zwartwit') {
-      // de halo volgt de kop: bij graven zit die twee rijen lager
-      const y = houding.startsWith('graaf') ? 2 : 0;
+      // de halo volgt de kop: bij graven zit die twee rijen lager, bij slapen ook
+      const y = houding.startsWith('graaf') ? 2 : houding.startsWith('slaap') ? 2 : 0;
       ctx.fillStyle = KLEUR.y;
       HALO.forEach((rij, dy) => [...rij].forEach((t, dx) => t === 'y' && ctx.fillRect(7 + dx, y + dy, 1, 1)));
     }
