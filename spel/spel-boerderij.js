@@ -502,7 +502,7 @@ function huis(ctx, hx, b, t) {
   }
 }
 
-// Willem ligt lekker opgerold in een mandje tussen het aanrecht en de ladder, met zzz'jes boven zijn kop.
+// Willem ligt lekker opgerold in een mandje tussen het aanrecht en de ladder, met zzz'jes boven zijn kop of een droom over aaien.
 function willemInHuis(ctx, hx, t) {
   const vloer = HUIS.beneden[1];
   const x = hx + 31;
@@ -515,16 +515,42 @@ function willemInHuis(ctx, hx, t) {
   // voorkant van het mandje (gevlochten)
   rect(ctx, 'B', x - 1, vloer - 2, 14, 2);
   for (let i = x; i < x + 12; i += 2) rect(ctx, 'b', i, vloer - 2, 1, 1);
-  // een z'je dat vanaf zijn kop schuin omhoog zweeft, dan nog een, en dan even niks
-  const fase = t % 8;
-  if (fase < 6) {
-    const f = fase % 3;
+  // af en toe droomt hij dat hij geaaid wordt; de rest van de tijd zweven er z'jes omhoog
+  if (t % 40 >= 24) droomWolkje(ctx, x - 1, vloer - 15, t);
+  else if (t % 8 < 6) {
+    const f = t % 8 % 3;
     const zx = x + 3 - f;
     const zy = vloer - 13 - f;
     rect(ctx, 'n', zx, zy, 4, 1);
     rect(ctx, 'n', zx + 2, zy + 1, 1, 1);
     rect(ctx, 'n', zx + 1, zy + 2, 1, 1);
     rect(ctx, 'n', zx, zy + 3, 4, 1);
+  }
+}
+
+// Droomwolkje (9x7) boven Willem: een hand die over zijn kopje aait, met een hartje erbij.
+function droomWolkje(ctx, bx, by, t) {
+  rect(ctx, 'k', bx + 1, by, 7, 1);
+  rect(ctx, 'k', bx + 1, by + 6, 7, 1);
+  rect(ctx, 'k', bx, by + 1, 1, 5);
+  rect(ctx, 'k', bx + 8, by + 1, 1, 5);
+  rect(ctx, 'w', bx + 1, by + 1, 7, 5);
+  rect(ctx, 'k', bx + 9, by + 5, 1, 1); // belletje naar zijn kop
+  // kopje met oortjes en een wit snuitje
+  const c = bx + 2;
+  rect(ctx, 'z', c, by + 3, 1, 1);
+  rect(ctx, 'z', c + 3, by + 3, 1, 1);
+  rect(ctx, 'z', c, by + 4, 4, 2);
+  rect(ctx, 'p', c + 3, by + 5, 1, 1); // neusje
+  // de hand aait heen en weer over zijn kop
+  const hx = bx + 1 + (t % 4 < 2 ? 0 : 2);
+  rect(ctx, '#f2c39b', hx, by + 1, 4, 2);
+  rect(ctx, '#d99a6c', hx, by + 2, 4, 1); // vingertjes
+  // hartje dat zachtjes knippert
+  if (t % 4 !== 3) {
+    rect(ctx, 'r', bx + 5, by + 3, 1, 1);
+    rect(ctx, 'r', bx + 7, by + 3, 1, 1);
+    rect(ctx, 'r', bx + 6, by + 4, 1, 1);
   }
 }
 
