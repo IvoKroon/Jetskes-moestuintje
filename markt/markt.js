@@ -180,7 +180,8 @@ function toonGereedschap() {
         },
       });
     }
-    lijst.append(rij({ klasse: n ? 'van-jou' : '', foto, naam: u.naam, bij: sterren, uitleg, rechts }));
+    const klasse = [n ? 'van-jou' : '', !klaar && kanUpgraden(u.id) ? 'kan' : ''].join(' ');
+    lijst.append(rij({ klasse, foto, naam: u.naam, bij: sterren, uitleg, rechts }));
   }
 }
 
@@ -195,12 +196,34 @@ function toonBakkerij() {
   plek.append(a);
 }
 
+// Snelknoppen bovenin: groen stipje als je daar nu iets kunt doen.
+function toonSnel() {
+  const v = voorraad();
+  const zet = (naar, aan) => document.querySelector(`.snel a[data-naar="${naar}"]`).classList.toggle('stip', aan);
+  zet('kraamKader', Object.keys(PRIJZEN).some((g) => NAMEN[g] && opbrengstVan(g, v[g] ?? 0) > 0));
+  zet('boerderij', UNLOCKS.some((u) => kanKopen(u.id)));
+  zet('gereedschap', UPGRADES.some((u) => kanUpgraden(u.id)));
+}
+
+// Welk stuk is nu in beeld? Die knop wordt geel.
+function kleurSnel() {
+  const grens = document.querySelector('.markt-balk').getBoundingClientRect().bottom + 24;
+  const knoppen = [...document.querySelectorAll('.snel a')];
+  let actief = knoppen[0];
+  for (const a of knoppen) if ($(a.dataset.naar).getBoundingClientRect().top <= grens) actief = a;
+  // helemaal onderaan: het laatste stuk
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) actief = knoppen.at(-1);
+  for (const a of knoppen) a.classList.toggle('actief', a === actief);
+}
+
 function toonAlles() {
   toonBeurs();
   toonBakkerij();
   toonKraam();
   toonBoerderij();
   toonGereedschap();
+  toonSnel();
+  kleurSnel();
 }
 
 $('allesKnop').addEventListener('click', () => {
@@ -237,5 +260,7 @@ window.addEventListener('pageshow', toonAlles);
 window.addEventListener('storage', toonAlles);
 
 for (const i of document.querySelectorAll('img[data-sprite]')) i.src = plaatjeUrl(i.dataset.sprite);
+$('snelBoerderij').src = unlockIcoon('kippen').toDataURL();
+addEventListener('scroll', kleurSnel, { passive: true });
 tekenLuifel();
 toonAlles();
