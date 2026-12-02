@@ -18,19 +18,23 @@ const PALET = {
   a: '#d19a4a', // donker goud (graan)
   O: '#b84a12', // donkeroranje
   h: '#f5c542', // tarwegeel (schaduwkant van het graan)
+  m: '#d9417f', // radijsroze
+  M: '#8f2457', // donker radijsroze
+  e: '#b8e05a', // appelgroen
 };
 
 export const SPRITES = {
+  // tomaat: rood en breed, met ribbels en een groot groen stervormig kroontje
   tomaat: [
-    '....GG....',
-    '...GgGG...',
-    '..kkGGkk..',
-    '.krrrrrrk.',
-    'krrwrrrrrk',
+    '....G.....',
+    '.gGgGGgGg.',
+    '..GkGGkG..',
+    '.krGrrGrk.',
     'krwrrrrrrk',
-    'krrrrrrrRk',
-    'krrrrrrRRk',
-    '.kRrrrRRk.',
+    'krwrrRrrrk',
+    'krrrrRrrRk',
+    'krrrrRrRRk',
+    '.kRrrRRRk.',
     '..kkkkkk..',
   ],
   wortel: [
@@ -45,29 +49,30 @@ export const SPRITES = {
     '....kok...',
     '.....k....',
   ],
+  // radijs: roze-paars met een wit puntje en hoog loof
   radijs: [
-    '...g..g...',
-    '..gGggGg..',
-    '...gGGg...',
-    '..kkrrkk..',
-    '.krrrrrrk.',
-    '.krwrrrrk.',
-    '.krrrrrRk.',
-    '..kRrrRk..',
-    '...kkkk...',
-    '....kw....',
+    '.g.gG.Gg.g',
+    '..gGg.gG..',
+    '...gGgG...',
+    '....GG....',
+    '..kmmmmk..',
+    '.kmpmmmMk.',
+    '.kmmmmmMk.',
+    '..kwwwsk..',
+    '...kwsk...',
+    '....kk....',
   ],
-  // appel: rood met een steeltje en een blaadje (anders dan de tomaat met zijn groene kroontje)
+  // appel: groen met een rode blos, een steeltje en een blaadje, zodat hij niet op de tomaat lijkt
   appel: [
-    '.....B....',
-    '....bBgg..',
-    '..kkkbGgk.',
-    '.krrrkrrrk',
-    'krwrrrrrrk',
-    'krwrrrrrRk',
-    'krrrrrrrRk',
-    'krrrrrrRRk',
-    '.kRrrrRRk.',
+    '....B..gg.',
+    '....BbgGg.',
+    '.kkkbkkGk.',
+    'keeeekeegk',
+    'keweeeeeek',
+    'keweeeerrk',
+    'keeeeeerRk',
+    'kgeeeerrRk',
+    '.kgeerrRk.',
     '..kkk.kk..',
   ],
   aardbei: [

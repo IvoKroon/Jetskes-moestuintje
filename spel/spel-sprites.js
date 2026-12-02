@@ -33,13 +33,16 @@ export const KLEUR = {
   P: '#5e2f80', // vlierbes
   q: '#b787dc', // lichtpaars glimmertje
   n: '#5a6988', // stormwolk
+  m: '#d9417f', // radijsroze
+  M: '#8f2457', // donker radijsroze
+  e: '#b8e05a', // appelgroen
 };
 
 // Hoe een rijpe groente verkleurt als hij rot.
 // Hoe een plantje kleurt na te veel water: bruin blad.
 const BRUIN = { g: 'a', G: 'X', y: 'a' };
 
-const ROT = { r: 'x', R: 'X', o: 'x', O: 'X', y: 'X', a: 'x', h: 'x', g: 'v', G: 'V', w: 's', p: 'x' };
+const ROT = { r: 'x', R: 'X', o: 'x', O: 'X', y: 'X', a: 'x', h: 'x', g: 'v', G: 'V', w: 's', p: 'x', m: 'x', M: 'X', e: 'v' };
 
 const EIGEN = {
   jong: [
