@@ -13,7 +13,7 @@ import { tekenMuis, maakDexter, werkDexterBij, tekenDexter } from './spel-muis.j
 import { maakBadkamer, werkBadkamerBij, tekenBadkamer } from './spel-badkamer.js';
 import { heeft } from './spel-boerderij.js';
 import { vierUnlocks, TEST_UNLOCK } from './spel-unlock.js';
-import { niveau, eigenUpgrades, COMPOST_GROEI, COMPOST_RIJP, VERSCHRIKKER } from './spel-upgrades.js';
+import { niveau, eigenUpgrades, upgradeSprite, UPGRADES, COMPOST_GROEI, COMPOST_RIJP, VERSCHRIKKER } from './spel-upgrades.js';
 import { haalTop, stuurScore, vulLijst, vulLeeg, laatsteNaam, bewaarNaam } from '../shared/highscore.js';
 
 // ---------- Instellingen ----------
@@ -1150,6 +1150,7 @@ function tekenKat() {
     if (p.t < 2) kctx.fillRect(p.x, SCHUTTING_Y, 1, lengte);
     else if (p.t < 4) kctx.fillRect(p.x, SCHUTTING_Y + 2, 1, KAT_H - SCHUTTING_Y - 2);
   }
+  tekenVogelverschrikker();
   tekenVogels(kctx, S.lucht, KLEUR); // achter de kat langs
   const kat = S.kat;
   if (kat) {
@@ -1183,6 +1184,17 @@ function tekenKat() {
       }
     }
   }
+}
+
+// De vogelverschrikker van de markt staat links voor de schutting (rechts staat het weer), met zijn voet op de onderrand.
+// Per niveau ziet hij er anders uit (spel-sprites.js). Bij storm waait hij een beetje heen en weer.
+const VERSCHRIKKER_UPGRADE = UPGRADES.find((u) => u.id === 'vogelverschrikker');
+function tekenVogelverschrikker() {
+  const n = S.upgrades.vogelverschrikker;
+  if (!n) return;
+  const p = plaatje(upgradeSprite(VERSCHRIKKER_UPGRADE, n));
+  const wiebel = S.weer.nu === 'storm' && Math.floor(S.tijd * 3) % 2 ? 1 : 0;
+  kctx.drawImage(p, 3 + wiebel, KAT_H - p.height);
 }
 
 kattenpad.addEventListener('pointerdown', (e) => {
@@ -1503,7 +1515,7 @@ function toonGereedschap() {
   const eigen = eigenUpgrades();
   li.hidden = !eigen.length;
   li.replaceChildren(
-    ...eigen.map((u) => Object.assign(document.createElement('img'), { src: plaatjeUrl(u.sprite), className: 'sprite', alt: '' })),
+    ...eigen.map((u) => Object.assign(document.createElement('img'), { src: plaatjeUrl(upgradeSprite(u)), className: 'sprite', alt: '' })),
     Object.assign(document.createElement('span'), { textContent: `${naamLijst(eigen.map((u) => u.naam.toLowerCase())).replace(/^./, (c) => c.toUpperCase())} ${eigen.length > 1 ? 'helpen' : 'helpt'} je mee` }),
   );
 }

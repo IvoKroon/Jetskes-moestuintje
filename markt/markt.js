@@ -3,7 +3,7 @@
 import { voorraad, munten, verkoop, heeftBakkerij, record, PRIJZEN, RECEPTEN, GEWAS_NAMEN, opbrengstVan, prijsTekst } from '../spel/spel-markt.js';
 import { UNLOCKS, heeft, kanKopen, koop, puntenTekort, unlockIcoon, aantalUnlocks, totaalUnlocks } from '../spel/spel-boerderij.js';
 import { plaatjeUrl } from '../spel/spel-sprites.js';
-import { UPGRADES, MAX_NIVEAU, niveau, volgendePrijs, kanKopen as kanUpgraden, koopUpgrade } from '../spel/spel-upgrades.js';
+import { UPGRADES, MAX_NIVEAU, niveau, volgendePrijs, kanKopen as kanUpgraden, koopUpgrade, upgradeSprite } from '../spel/spel-upgrades.js';
 import { bewaar } from '../shared/opslag.js';
 import { geluid } from '../spel/spel-geluid.js';
 
@@ -117,7 +117,7 @@ function toonGereedschap() {
     // Wat het volgende niveau doet (of het laatste, als hij klaar is)
     const uitleg = klaar ? `${u.niveaus[n - 1]} Helemaal klaar!` : n ? `Niveau ${n + 1}: ${u.niveaus[n]}` : u.niveaus[0];
     wie.append(naam, sterren, el('small', '', uitleg));
-    li.append(img(plaatjeUrl(u.sprite), `sprite icoon${n ? '' : ' op-slot'}`), wie);
+    li.append(img(plaatjeUrl(upgradeSprite(u, n)), `sprite icoon${n ? '' : ' op-slot'}`), wie);
     if (klaar) {
       li.append(el('span', 'punten', 'Klaar!'));
     } else {

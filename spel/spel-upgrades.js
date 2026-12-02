@@ -41,11 +41,13 @@ export const UPGRADES = [
     id: 'vogelverschrikker',
     naam: 'Vogelverschrikker',
     sprite: 'vogelverschrikker',
+    // hij staat bij de schutting in je tuin en ziet er per niveau anders uit
+    sprites: ['vogelverschrikker', 'vogelverschrikker2', 'vogelverschrikker3'],
     prijzen: [80, 180, 350],
     niveaus: [
-      'Er komen minder luizen en slakken.',
-      'Er komen nog minder luizen en slakken.',
-      'Er komen veel minder luizen en slakken.',
+      'Staat bij je schutting: er komen minder luizen en slakken.',
+      'Krijgt een grote hoed: nog minder luizen en slakken.',
+      'Met een kraai op zijn arm: veel minder luizen en slakken.',
     ],
   },
 ];
@@ -93,6 +95,9 @@ export function koopUpgrade(id) {
   bewaar('spel.upgrades', { ...gekocht(), [id]: niveau(id) + 1 });
   return true;
 }
+
+/** Het plaatje van een upgrade zoals hij er op dit niveau uitziet (niet gekocht = niveau 1). */
+export const upgradeSprite = (u, n = niveau(u.id)) => u.sprites?.[Math.max(1, n) - 1] ?? u.sprite;
 
 /** De upgrades die je al hebt, voor het startscherm van het spel. */
 export const eigenUpgrades = () => UPGRADES.filter((u) => niveau(u.id) > 0);
