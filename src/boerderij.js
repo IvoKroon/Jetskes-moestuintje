@@ -4,7 +4,8 @@
 // De lucht ligt op een eigen laag erachter. De wolkjes daarin zijn losse plaatjes die de browser zelf
 // vloeiend laat drijven (Web Animations, op de grafische kaart), zodat ze niet per hele pixel verspringen.
 // Testen met alles erop: open de homepage met ?boerderij=alles
-import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, zetOmlaag } from '../spel/spel-boerderij.js';
+import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, SPIN_MS, zetOmlaag } from '../spel/spel-boerderij.js';
+import { lees } from '../shared/opslag.js';
 
 // Hoe groot een spritepixel op het scherm is: groot, zodat het huis het scherm vult; de menukaarten
 // vallen eroverheen. Het huis met dak is zo'n 66 pixels breed: dat moet altijd passen.
@@ -40,7 +41,7 @@ let tekenNu = null; // tekent het doek meteen opnieuw (gezet door startBoerderij
 let ballon = null;
 let ballonKlok = null;
 
-// Tikken op de dieren: een kip fladdert een stukje opzij, de haan kraait. Alleen als de tik niet op een
+// Tikken op de dieren: een kip fladdert een stukje opzij, de haan kraait, een kat spint. Alleen als de tik niet op een
 // menukaart, knop of link valt: die blijven gewoon werken.
 const NIET_OP = 'a, button, input, select, textarea, label, nav, .kader, .kijk-terug, .dexter-bezoek';
 // Met pointer-events, want iOS stuurt geen click voor een tik op een gewone achtergrond.
@@ -60,24 +61,40 @@ function opTik(e) {
   const d = tikDier((e.clientX - r.left) / S, (e.clientY - r.top) / S, zicht);
   if (!d) return;
   tekenNu();
-  if (d.soort === 'haan') kraai(r.left + (d.x + d.b / 2) * S, r.top + d.y * S);
+  const bx = r.left + (d.x + d.b / 2) * S;
+  if (d.soort === 'haan') zeg('Kukeleku!', bx, r.top + d.y * S, HAAN_KRAAI_MS);
+  if (d.soort === 'kat') {
+    // hoog genoeg dat de hartjes eronder te zien zijn
+    zeg('Prrr...', bx, r.top + (d.y - 14) * S, SPIN_MS);
+    spinTrilling();
+  }
 }
 
-// Tekstballonnetje boven de haan.
-function kraai(x, y) {
+// Op een telefoon die het kan (Android) voel je hem zachtjes spinnen; niet als het geluid in het spel uit staat.
+function spinTrilling() {
+  if (lees('spel.geluidUit', false) === true) return;
+  try {
+    navigator.vibrate?.([12, 60, 12, 60, 12, 60, 12]);
+  } catch {
+    // geen trilling, ook goed
+  }
+}
+
+// Tekstballonnetje boven een dier (de haan of een kat).
+function zeg(tekst, x, y, ms) {
   if (!ballon) {
     ballon = document.createElement('div');
     ballon.className = 'boerderij-ballon';
     ballon.setAttribute('aria-hidden', 'true');
-    ballon.textContent = 'Kukeleku!';
     document.body.append(ballon);
   }
+  ballon.textContent = tekst;
   ballon.hidden = false;
   const half = ballon.offsetWidth / 2 + 8; // niet buiten beeld, ook niet als de haan aan de rand staat
   ballon.style.left = `${Math.max(half, Math.min(innerWidth - half, x))}px`;
   ballon.style.top = `${y}px`;
   clearTimeout(ballonKlok);
-  ballonKlok = setTimeout(() => { ballon.hidden = true; }, HAAN_KRAAI_MS);
+  ballonKlok = setTimeout(() => { ballon.hidden = true; }, ms);
 }
 
 // Achterste laag: de lucht (een stil doek) met daarin de drijvende wolkjes.
@@ -209,6 +226,7 @@ export function startBoerderij() {
       // geen beweging: alleen de eindstand laten zien
       setTimeout(tekenNu, 700);
       setTimeout(() => tekenBoerderij(ctx, W, t, b, H, onder), HAAN_KRAAI_MS + 50);
+      setTimeout(() => tekenBoerderij(ctx, W, t, b, H, onder), SPIN_MS + 50);
       return;
     }
     if (snel) return;

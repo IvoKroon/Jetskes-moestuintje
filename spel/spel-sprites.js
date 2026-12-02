@@ -580,6 +580,17 @@ const KAT_VORM = {
     '.kAAAAAAAWk.',
     'kWk.....kW..',
   ],
+  // zit tevreden te spinnen na een aai: oogjes dicht
+  spin: [
+    '.........k.k',
+    '........kHHk',
+    'Z.kkkkkkHkHk',
+    'ZkAZZZZZHMMN',
+    'ZkDAZZDAWMWk',
+    '.kAAAAAAWWk.',
+    '.kW......kW.',
+    '.kk......kk.',
+  ],
   // kop omlaag, voorpootjes graven
   graaf1: [
     'Z...........',

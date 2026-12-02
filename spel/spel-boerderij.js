@@ -503,7 +503,7 @@ function huis(ctx, hx, b, t) {
 }
 
 // Willem ligt lekker opgerold in een mandje tussen het aanrecht en de ladder, met zzz'jes boven zijn kop of een droom over aaien.
-function willemInHuis(ctx, hx, t) {
+function willemInHuis(ctx, hx, t, nu = performance.now()) {
   const vloer = HUIS.beneden[1];
   const x = hx + 31;
   // achterkant van het mandje met een rood kussentje, zodat de witte kat afsteekt tegen de tegels
@@ -511,10 +511,16 @@ function willemInHuis(ctx, hx, t) {
   rect(ctx, 'B', x, vloer - 6, 12, 1);
   rect(ctx, 'r', x + 1, vloer - 3, 10, 1);
   // de kat, met een wiebelend staartje
-  teken(ctx, katPlaatje('zwartwit', t % 6 < 3 ? 'slaap1' : 'slaap2'), x, vloer - 12);
+  // (na een aai spint hij: hij trilt een beetje en er zweven hartjes op in plaats van z'jes)
+  const spinnen = spint('willem', nu);
+  teken(ctx, katPlaatje('zwartwit', t % 6 < 3 ? 'slaap1' : 'slaap2'), x + (spinnen ? tril(nu) : 0), vloer - 12);
   // voorkant van het mandje (gevlochten)
   rect(ctx, 'B', x - 1, vloer - 2, 14, 2);
   for (let i = x; i < x + 12; i += 2) rect(ctx, 'b', i, vloer - 2, 1, 1);
+  if (spinnen) {
+    hartjes(ctx, x + 6, vloer - 8, nu - spintVan.willem);
+    return;
+  }
   // af en toe droomt hij dat hij geaaid wordt; de rest van de tijd zweven er z'jes omhoog
   if (t % 40 >= 24) droomWolkje(ctx, hx, t);
   else if (t % 8 < 6) {
@@ -623,13 +629,18 @@ const VLUCHT_MS = 650;
 export const HAAN_KRAAI_MS = 1600;
 const kipStaat = [0, 1, 2].map(() => ({ x: 0, vlucht: null })); // x = hoeveel ze opzij gevlogen is
 let haanKraaitTot = 0;
+// Een kat die geaaid wordt gaat even spinnen: oogjes dicht, trillen en hartjes.
+export const SPIN_MS = 2400;
+const spintVan = { dexter: 0, willem: 0 };
+const spint = (kat, nu = performance.now()) => nu - spintVan[kat] < SPIN_MS;
 
-/** Of er nu een kip vliegt of de haan kraait: dan moet het doek vaker opnieuw getekend worden. */
-export const dierBeweegt = () => kipStaat.some((k) => k.vlucht) || performance.now() < haanKraaitTot;
+/** Of er nu een kip vliegt, de haan kraait of een kat spint: dan moet het doek vaker opnieuw getekend worden. */
+export const dierBeweegt = () =>
+  kipStaat.some((k) => k.vlucht) || performance.now() < haanKraaitTot || spint('dexter') || spint('willem');
 
 /**
  * Tik op (x, y) in doekpixels. Raakt hij een kip, dan fladdert die 9-15 pixels naar links of rechts
- * (binnen het erf en het zichtbare stuk, zicht = breedte in beeld); de haan gaat kraaien.
+ * (binnen het erf en het zichtbare stuk, zicht = breedte in beeld); de haan gaat kraaien, een kat spinnen.
  * Geeft het geraakte dier terug ({ soort, x, y, b, h }) of null.
  */
 export function tikDier(x, y, zicht = Infinity) {
@@ -644,6 +655,10 @@ export function tikDier(x, y, zicht = Infinity) {
   if (!beste) return null;
   if (beste.soort === 'haan') {
     haanKraaitTot = performance.now() + HAAN_KRAAI_MS;
+    return beste;
+  }
+  if (beste.soort === 'kat') {
+    spintVan[beste.kat] = performance.now();
     return beste;
   }
   const k = kipStaat[beste.i];
@@ -764,9 +779,36 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   }
 
   // Dexter zit naast het pad, Willem (met halo) ligt binnen te chillen in zijn mandje in de keuken
+  // Na een tik spinnen ze even (zie tikDier).
   if (b.has('dexter')) {
-    const houding = t % 20 < 10 ? 'zit' : t % 2 ? 'graaf1' : 'graaf2';
-    teken(ctx, katPlaatje('cyperse', houding), hx + 32, GRAS_Y + 8);
+    const x = hx + 32;
+    const y = GRAS_Y + 8;
+    if (spint('dexter', nu)) {
+      teken(ctx, katPlaatje('cyperse', 'spin'), x + tril(nu), y);
+      hartjes(ctx, x + 8, y + 2, nu - spintVan.dexter);
+    } else {
+      const houding = t % 20 < 10 ? 'zit' : t % 2 ? 'graaf1' : 'graaf2';
+      teken(ctx, katPlaatje('cyperse', houding), x, y);
+    }
+    dieren.push({ soort: 'kat', kat: 'dexter', x, y: y + 2 + dyTek, b: 12, h: 8 });
   }
-  if (b.has('willem')) willemInHuis(ctx, hx, t);
+  if (b.has('willem')) {
+    willemInHuis(ctx, hx, t, nu);
+    dieren.push({ soort: 'kat', kat: 'willem', x: hx + 30, y: HUIS.beneden[1] - 10 + dyTek, b: 14, h: 10 });
+  }
+}
+
+// Een spinnende kat trilt een heel klein beetje heen en weer.
+const tril = (nu) => (Math.floor(nu / 70) % 2 ? 1 : 0);
+
+// Kleine roze hartjes die van de kop omhoog zweven terwijl hij spint (ms = hoe lang hij al spint).
+const HARTJE = ['.p.p.', 'ppppp', '.ppp.', '..p..'];
+function hartjes(ctx, x, y, ms) {
+  for (let i = 0; i < 3; i++) {
+    const p = (ms - i * 450) / 1400; // elk hartje 1,4 s onderweg, om de 0,45 s een nieuwe
+    if (p < 0 || p > 1) continue;
+    const hx = Math.round(x + (i % 2 ? 3 : -1) + Math.sin(p * 6 + i) * 1.5);
+    const hy = Math.round(y - 4 - p * 12);
+    HARTJE.forEach((rij, dy) => [...rij].forEach((c, dx) => c === 'p' && rect(ctx, i === 1 ? 'r' : 'p', hx + dx, hy + dy, 1, 1)));
+  }
 }
