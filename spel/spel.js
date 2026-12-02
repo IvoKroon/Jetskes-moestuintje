@@ -3,7 +3,7 @@ import { lees, bewaar } from '../shared/opslag.js';
 import { plaatje, plaatjeUrl, katPlaatje, maakGrond, maakGras, tekenTekst, KLEUR } from './spel-sprites.js';
 import { geluid } from './spel-geluid.js';
 import { GYM, TEST_GYM, heeftGym, maakKlap, werkKlapBij, tekenKlap, vulKnop, toonKnop } from './spel-gym.js';
-import { bewaarOogst, eigenKatten, KATTEN, GEWAS_NAMEN } from './spel-markt.js';
+import { bewaarOogst, eigenKatten, KATTEN, KAT_PUNTEN, GEWAS_NAMEN } from './spel-markt.js';
 import { FRENZY, maakFrenzy, werkFrenzyBij, tekenFrenzy, pluk, plukOver } from './spel-frenzy.js';
 import { maakAchtergrond } from './spel-achtergrond.js';
 import { WEER_SOORTEN, maakWeer, wisselWeer, werkWeerBij, slaInBij, windKracht, tekenWeerVeld, tekenLucht } from './spel-weer.js';
@@ -1393,6 +1393,7 @@ function eindeSpel() {
     const namen = nieuweKatten.map((k) => KATTEN[k].naam).join(' en ');
     $('eindTekst').textContent += ` ${namen} ${nieuweKatten.length > 1 ? 'komen' : 'komt'} op je boerderij wonen!`;
   }
+  toonVolgendeUnlock();
   const oogst = $('eindOogst');
   oogst.replaceChildren();
   const lijst = Object.entries(S.geoogst).sort((a, b) => b[1] - a[1]);
@@ -1421,6 +1422,22 @@ function eindeSpel() {
   setTimeout(() => toestand === 'einde' && toon('einde'), 700);
   // de feestmelding komt net na het eindscherm, eroverheen
   if (nieuweKatten.length) setTimeout(() => toestand === 'einde' && vierUnlocks(nieuweKatten), 1000);
+}
+
+// Onder 'Nog een keer': hoeveel punten ze in één potje nog tekortkwam voor de volgende kat.
+// Verdwijnt als Dexter en Willem allebei al op de boerderij wonen.
+function toonVolgendeUnlock() {
+  const vak = $('volgendeUnlock');
+  const eigen = eigenKatten();
+  const volgende = Object.keys(KAT_PUNTEN)
+    .filter((k) => !eigen.includes(k))
+    .sort((a, b) => KAT_PUNTEN[a] - KAT_PUNTEN[b])[0];
+  vak.hidden = !volgende;
+  if (!volgende) return;
+  const doel = KAT_PUNTEN[volgende];
+  const nog = Math.max(1, doel - S.score);
+  $('volgendeTekst').textContent = `Nog ${nog.toLocaleString('nl-NL')} punten tot je ${KATTEN[volgende].naam} unlocked!`;
+  $('volgendeBalk').style.width = `${Math.min(100, (S.score / doel) * 100)}%`;
 }
 
 // ---------- Online highscore ----------
