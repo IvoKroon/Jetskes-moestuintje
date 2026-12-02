@@ -17,7 +17,8 @@ body.doorlopend .scherm { box-shadow: 0 0 0 100vmax rgb(43 29 20 / 0.45); }
 
 #spel {
   position: fixed;
-  inset: 0 0 calc(var(--menu-hoogte) + env(safe-area-inset-bottom));
+  /* het menu zweeft los linksonder en is weg tijdens het spelen, dus de tuin mag tot onderin */
+  inset: 0 0 env(safe-area-inset-bottom);
   display: flex;
   flex-direction: column;
   max-width: 560px;
@@ -26,7 +27,6 @@ body.doorlopend .scherm { box-shadow: 0 0 0 100vmax rgb(43 29 20 / 0.45); }
 }
 /* Tijdens het spelen geen menu, zodat het veld groter is en je niet per ongeluk wegtikt */
 body.speelt .menu { display: none; }
-body.speelt #spel { bottom: env(safe-area-inset-bottom); }
 
 .balk {
   display: flex;
