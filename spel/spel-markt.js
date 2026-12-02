@@ -46,9 +46,9 @@ export const RECEPTEN = {
   // `kook: 'melk'` = het pannetje met witte melk in plaats van jam.
   yoghurt: { naam: 'Yoghurt', klein: 'potje yoghurt', meer: 'potjes yoghurt', nodig: { geitenmelk: 2 }, prijs: 16, kook: 'melk' },
   // Geheim recept: pas te zien en te maken als Willem op je boerderij woont (record van 5000 punten).
-  // Yoghurt van de geitjes, komkommer uit de tuin (groeit met kippen én geitjes) en een pitabroodje (graan).
+  // Yoghurt van de geitjes en komkommer uit de tuin (groeit met kippen én geitjes), zonder graan.
   // Waard zoveel als de duurdere taarten.
-  tsatsiki: { naam: 'Griekse tsatsiki', klein: 'bakje Griekse tsatsiki', meer: 'bakjes Griekse tsatsiki', nodig: { graan: 2, komkommer: 2, yoghurt: 1 }, prijs: 60, geheim: 'zwartwit', maken: true },
+  tsatsiki: { naam: 'Griekse tsatsiki', klein: 'bakje Griekse tsatsiki', meer: 'bakjes Griekse tsatsiki', nodig: { komkommer: 2, yoghurt: 1 }, prijs: 60, geheim: 'zwartwit', maken: true },
   // Jam van de frenzy-vlierbessen, zonder graan. Heel weinig waard, maar net iets meer dan de losse bessen.
   // `kook` = hij kookt in een pannetje in plaats van de oven.
   vlierbesjam: { naam: 'Vlierbesjam', meer: 'potjes vlierbesjam', nodig: { vlierbes: 100 }, prijs: 3, kook: true },
