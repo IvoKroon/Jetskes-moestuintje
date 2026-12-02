@@ -362,7 +362,23 @@ function verliesHartje() {
   geluid.au();
   trilling(80);
   toonStand();
-  if (S.hartjes <= 0) eindeSpel();
+  if (S.hartjes <= 0) return eindeSpel();
+  adempauze();
+}
+
+// Na een verloren hartje krijg je even lucht: elk dorstig plantje krijgt water (geen punten, maar ook
+// geen straf) en de klokjes beginnen opnieuw, zodat je niet meteen nog een hartje kwijtraakt.
+//   groeit:  krijgt water als hij dorst had, en de dorstklok staat weer op nul.
+//   rijp:    de rijpklok begint opnieuw, dus je hebt weer de hele tijd om te oogsten.
+// Groeiende plantjes groeien gewoon door (anders zou je groei kwijtraken).
+function adempauze() {
+  for (const v of S.vakken) {
+    if (v.fase === 'groeit') {
+      // laatsteWater = nu: een snelle tik er vlak na telt dan niet als te veel water
+      if (v.dorstig) stof(v.x + 8, v.y + 4, KLEUR.u, 5);
+      Object.assign(v, { dorstig: false, dorstT: 0, laatsteWater: S.tijd });
+    } else if (v.fase === 'rijp') v.t = 0;
+  }
 }
 
 // ---------- Beestjes ----------
