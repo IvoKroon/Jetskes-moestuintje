@@ -21,31 +21,42 @@
       <header class="markt-kop">
         <canvas id="luifel" class="sprite" aria-hidden="true"></canvas>
         <h1>Markt</h1>
-        <p class="beurs" id="beurs" role="status"></p>
       </header>
+      <!-- Blijft bovenin staan tijdens scrollen: je munten en knoppen om snel naar een stuk te springen -->
+      <div class="markt-balk">
+        <p class="beurs" id="beurs" role="status"></p>
+        <nav class="snel" id="snel" aria-label="Spring naar">
+          <a href="#kraamKader" data-naar="kraamKader"><img class="sprite" data-sprite="tomaat" alt="" />Kraam</a>
+          <a href="#boerderij" data-naar="boerderij"><img class="sprite" id="snelBoerderij" alt="" />Boerderij</a>
+          <a href="#gereedschap" data-naar="gereedschap"><img class="sprite" data-sprite="gieterGroot" alt="" />Gereedschap</a>
+        </nav>
+      </div>
 
-      <section class="kader">
+      <section class="kader" id="kraamKader">
         <h2>Jouw kraam</h2>
-        <ul id="kraam" class="kraam"></ul>
-        <button id="allesKnop" class="knop groen breed" hidden>Verkoop alles</button>
+        <ul id="kraam" class="lijst kraam"></ul>
+        <button id="allesKnop" class="knop groen breed" hidden></button>
       </section>
 
+      <div id="bakkerijPlek" class="markt-links"></div>
+
       <section class="kader" id="boerderij">
-        <h2>Je boerderij</h2>
-        <p class="klein-tekst"><span id="boerderijTeller"></span>. Alles wat je koopt zie je op de boerderij op de homepage. De katten wonen ook in je moestuin.</p>
-        <ul id="boerderijLijst" class="katten"></ul>
+        <h2>Je boerderij <span class="teller" id="boerderijTeller"></span></h2>
+        <p class="klein-tekst">Alles wat je koopt zie je op de boerderij op de homepage.</p>
+        <h3 class="tussenkop" id="koopKop">Te koop</h3>
+        <ul id="boerderijLijst" class="lijst"></ul>
+        <h3 class="tussenkop" id="kattenKop">Katten</h3>
+        <p class="klein-tekst" id="kattenUitleg">Die koop je niet: ze komen bij een hoog record. Ze wonen ook in je moestuin.</p>
+        <ul id="kattenLijst" class="lijst"></ul>
+        <h3 class="tussenkop" id="bezitKop">Al van jou</h3>
+        <ul id="bezitLijst" class="bezit"></ul>
       </section>
 
       <section class="kader" id="gereedschap">
         <h2>Gereedschap</h2>
         <p class="klein-tekst">Maakt Tuinieren een beetje makkelijker. Elk ding kun je 3 keer beter maken.</p>
-        <ul id="gereedschapLijst" class="katten gereedschap"></ul>
+        <ul id="gereedschapLijst" class="lijst"></ul>
       </section>
-
-      <nav class="markt-links">
-        <div id="bakkerijPlek"></div>
-        <a class="knop breed" href="../">Terug naar huis</a>
-      </nav>
     </div>
 
     <nav class="menu" aria-label="Menu" data-actief="markt" data-root="../"></nav>
