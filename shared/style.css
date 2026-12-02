@@ -112,6 +112,18 @@ p { margin: 0 0 12px; }
 }
 .menu-thuis:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--inkt); }
 
+/* "Terug" linksboven op de markt en in de bakkerij (shared/terug.js) */
+.terug-knop {
+  position: absolute;
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 36px; padding: 0 10px;
+  font-family: var(--font); font-size: 9px; line-height: 1;
+  color: var(--inkt); text-decoration: none; white-space: nowrap;
+  background: var(--papier); border: 3px solid var(--inkt); box-shadow: 3px 3px 0 var(--inkt);
+  touch-action: manipulation;
+}
+.terug-knop:active { transform: translate(3px, 3px); box-shadow: none; }
+
 /* Het hoofdscherm heeft geen menu (daar staan de kaarten al), dus ook geen ruimte ervoor */
 body:not(:has(nav.menu)) { --menu-hoogte: 0px; }
 

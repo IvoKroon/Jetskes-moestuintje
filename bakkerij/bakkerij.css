@@ -15,7 +15,8 @@ h2 { font-size: 12px; margin-bottom: 10px; }
 .knop:disabled:active { transform: none; box-shadow: var(--schaduw); }
 
 /* Kop met munten */
-.kop { text-align: center; }
+.kop { text-align: center; position: relative; padding-top: 52px; }
+.kop .terug-knop { left: 10px; top: 10px; }
 .kop h1 { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--gras-donker); margin-bottom: 8px; }
 .oven-kop { width: 48px; height: 45px; }
 .beurs { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; margin: 0; }
