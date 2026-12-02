@@ -516,7 +516,7 @@ function willemInHuis(ctx, hx, t) {
   rect(ctx, 'B', x - 1, vloer - 2, 14, 2);
   for (let i = x; i < x + 12; i += 2) rect(ctx, 'b', i, vloer - 2, 1, 1);
   // af en toe droomt hij dat hij geaaid wordt; de rest van de tijd zweven er z'jes omhoog
-  if (t % 40 >= 24) droomWolkje(ctx, x - 1, vloer - 15, t);
+  if (t % 40 >= 24) droomWolkje(ctx, hx, t);
   else if (t % 8 < 6) {
     const f = t % 8 % 3;
     const zx = x + 3 - f;
@@ -528,30 +528,60 @@ function willemInHuis(ctx, hx, t) {
   }
 }
 
-// Droomwolkje (9x7) boven Willem: een hand die over zijn kopje aait, met een hartje erbij.
-function droomWolkje(ctx, bx, by, t) {
-  rect(ctx, 'k', bx + 1, by, 7, 1);
-  rect(ctx, 'k', bx + 1, by + 6, 7, 1);
-  rect(ctx, 'k', bx, by + 1, 1, 5);
-  rect(ctx, 'k', bx + 8, by + 1, 1, 5);
-  rect(ctx, 'w', bx + 1, by + 1, 7, 5);
-  rect(ctx, 'k', bx + 9, by + 5, 1, 1); // belletje naar zijn kop
-  // kopje met oortjes en een wit snuitje
-  const c = bx + 2;
-  rect(ctx, 'z', c, by + 3, 1, 1);
-  rect(ctx, 'z', c + 3, by + 3, 1, 1);
-  rect(ctx, 'z', c, by + 4, 4, 2);
-  rect(ctx, 'p', c + 3, by + 5, 1, 1); // neusje
+// Droomwolkje in de lucht boven het dak, met belletjes vanaf Willems kop:
+// een hand aait over zijn kopje en er stijgen hartjes op.
+const DROOM_KOP = [
+  'z.......z',
+  'zz.....zz',
+  'zzzzzzzzz',
+  'zwwzzzwwz',
+  'zzzzwzzzz',
+  'zzzwpwzzz',
+  '.zzwwwzz.',
+];
+// arm met mouwtje van links, duim omhoog, vingertjes over zijn kop
+const DROOM_HAND = ['.....11....', '333.1111...', '33311111111', '33311111112', '....2.2.2.2'];
+const DROOM_HART = ['11.11', '11111', '.111.', '..1..'];
+const DROOM_KLEUR = { z: 'z', w: 'w', p: 'p', 1: '#f2c39b', 2: '#d99a6c', 3: 'u', r: 'r' };
+
+function pixels(ctx, vorm, x, y, kleur) {
+  vorm.forEach((rij, dy) =>
+    [...rij].forEach((c, dx) => c !== '.' && rect(ctx, kleur ?? DROOM_KLEUR[c], x + dx, y + dy, 1, 1)),
+  );
+}
+
+function belletje(ctx, x, y, n) {
+  rect(ctx, 'k', x, y, n + 2, n + 2);
+  rect(ctx, 'w', x + 1, y + 1, n, n);
+}
+
+function droomWolkje(ctx, hx, t) {
+  // belletjes van zijn kop langs de buitenkant van het huis omhoog naar het wolkje
+  belletje(ctx, hx + 44, 58, 1);
+  belletje(ctx, hx + 53, 46, 1);
+  belletje(ctx, hx + 52, 28, 2);
+  belletje(ctx, hx + 48, 11, 3);
+  // het wolkje: wit met een donker randje en ronde hoeken
+  const bx = hx + 30;
+  const by = -10;
+  const bw = 23;
+  const bh = 17;
+  rect(ctx, 'k', bx + 2, by, bw - 4, bh);
+  rect(ctx, 'k', bx, by + 2, bw, bh - 4);
+  rect(ctx, 'k', bx + 1, by + 1, bw - 2, bh - 2);
+  rect(ctx, 'w', bx + 2, by + 1, bw - 4, bh - 2);
+  rect(ctx, 'w', bx + 1, by + 2, bw - 2, bh - 4);
+  // Willems kopje onderin, met het aureooltje
+  const kx = bx + 4;
+  const ky = by + bh - 9;
+  pixels(ctx, DROOM_KOP, kx, ky);
   // de hand aait heen en weer over zijn kop
-  const hx = bx + 1 + (t % 4 < 2 ? 0 : 2);
-  rect(ctx, '#f2c39b', hx, by + 1, 4, 2);
-  rect(ctx, '#d99a6c', hx, by + 2, 4, 1); // vingertjes
-  // hartje dat zachtjes knippert
-  if (t % 4 !== 3) {
-    rect(ctx, 'r', bx + 5, by + 3, 1, 1);
-    rect(ctx, 'r', bx + 7, by + 3, 1, 1);
-    rect(ctx, 'r', bx + 6, by + 4, 1, 1);
-  }
+  const stap = [0, 1, 2, 1][t % 4];
+  pixels(ctx, DROOM_HAND, kx - 3 + stap, ky - 4);
+  // hartjes die rechts omhoog zweven
+  const h1 = t % 4;
+  pixels(ctx, DROOM_HART, bx + 16, by + 9 - h1, 'r');
+  if (t % 2) pixels(ctx, DROOM_HART, bx + 15, by + 3, 'p');
 }
 
 function hek(ctx, x0, x1) {
