@@ -75,6 +75,8 @@ const EIGEN = {
   druppel: ['..k..', '.kuk.', 'kuulk', 'kuuuk', '.kkk.'],
   glinster: ['..y..', '.yyy.', 'yywyy', '.yyy.', '..y..'],
   glinsterKlein: ['.....', '..y..', '.ywy.', '..y..', '.....'],
+  // Willems aureooltje, boven je laatste hartje als hij je redt
+  halo: ['.yywyy.', 'y.....y', '.yyyyy.'],
   // het weer, voor het icoontje bovenin en de meldingen
   weerZon: ['....y....', '.y.....y.', '...ooo...', '..oyyyo..', 'yyoywyoyy', '..oyyyo..', '...ooo...', '.y.....y.', '....y....'],
   weerRegen: ['...kkk...', '..kwwsk..', '.kkwsssk.', 'kwwsssssk', 'ksssssssk', '.kkkkkkk.', '..u..u..u', '.u..u..u.', 'u..u..u..'],

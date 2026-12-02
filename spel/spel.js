@@ -75,6 +75,10 @@ const START_HARTJES = 3; // de haan op de boerderij geeft er eentje bij
 // Om de haan te testen zonder hem te kopen: spel/?haan=1
 const TEST_HAAN = new URLSearchParams(location.search).get('haan') === '1';
 const beginHartjes = () => START_HARTJES + (heeft('haan') || TEST_HAAN ? 1 : 0);
+// Willem (vrijgespeeld bij 5000 punten) redt één keer per potje je laatste hartje.
+// Om te testen: spel/?willem=1 doet alsof je Willem al hebt.
+const TEST_WILLEM = new URLSearchParams(location.search).get('willem') === '1';
+const HALO_GLANS = 2.5; // zo lang (seconden) zweeft de halo boven het geredde hartje
 const HARTJE_PER = 1500; // extra hartje per zoveel punten
 
 // Vlierbes frenzy: na een minuut spelen, en daarna om de paar minuten opnieuw.
@@ -202,6 +206,8 @@ function nieuwSpel() {
     teVeelUitgelegd: false,
     katKlok: 5,
     katten: eigenKatten(), // alleen gekochte of vrijgespeelde katten lopen langs
+    halo: eigenKatten().includes('zwartwit') || TEST_WILLEM, // Willems redding is nog niet gebruikt
+    haloTot: -1, // tot deze speeltijd (S.tijd) zweeft de halo boven je laatste hartje
     volgendeKat: 0,
     katStof: [],
     schat: null,
@@ -356,7 +362,21 @@ function punt(n) {
   toonStand();
 }
 
+// Willem redt je: je houdt je laatste hartje, maar dat kan maar één keer per potje.
+function haloRedtJe() {
+  S.halo = false;
+  S.haloTot = S.tijd + HALO_GLANS;
+  geluid.hartje();
+  trilling(40);
+  melding('Willem redt je laatste hartje!', 'hartje');
+  for (const v of S.vakken) if (heeftGewas(v)) stof(v.x + 8, v.y + 4, KLEUR.y, 3, true);
+  toonStand();
+  const dit = S;
+  setTimeout(() => S === dit && toonStand(), HALO_GLANS * 1000 + 100); // halo weer weg
+}
+
 function verliesHartje() {
+  if (S.hartjes <= 1 && S.halo) return haloRedtJe();
   S.hartjes--;
   S.schud = 0.35;
   geluid.au();
@@ -1275,12 +1295,18 @@ function toonStand() {
   scoreEl.textContent = S.score;
   levelEl.textContent = `Level ${S.level}`;
   hartjesEl.replaceChildren();
+  const halo = S.tijd < S.haloTot; // Willem heeft net je laatste hartje gered
   for (let i = 0; i < Math.max(S.beginHartjes, S.hartjes); i++) {
     const img = document.createElement('img');
     img.src = hartUrl;
     img.className = `sprite${i < S.hartjes ? '' : ' leeg'}`;
     img.alt = '';
-    hartjesEl.append(img);
+    if (halo && i === S.hartjes - 1) {
+      const plekje = Object.assign(document.createElement('span'), { className: 'halo-hart' });
+      const ring = Object.assign(document.createElement('img'), { src: haloUrl, className: 'sprite halo', alt: '' });
+      plekje.append(ring, img);
+      hartjesEl.append(plekje);
+    } else hartjesEl.append(img);
   }
   hartjesEl.setAttribute('aria-label', `${S.hartjes} hartjes`);
 }
@@ -1438,6 +1464,7 @@ function toonRecords() {
 }
 
 const hartUrl = plaatjeUrl('hartje');
+const haloUrl = plaatjeUrl('halo');
 
 $('startKnop').addEventListener('click', start);
 

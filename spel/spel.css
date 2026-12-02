@@ -53,6 +53,15 @@ body.speelt #spel { bottom: env(safe-area-inset-bottom); }
   .weer.nieuw { animation: weer-wip 0.25s steps(2) 3; }
 }
 @keyframes weer-wip { 50% { transform: translateY(-4px) scale(1.15); } }
+/* Willem heeft je laatste hartje gered: een halo erboven en een gouden gloed */
+.halo-hart { position: relative; display: flex; }
+.hartjes .halo-hart img:not(.halo) { filter: drop-shadow(0 0 4px var(--geel, #fee761)); }
+.hartjes img.halo { position: absolute; left: 50%; top: -9px; width: 21px; height: 9px; transform: translateX(-50%); }
+@media (max-width: 360px) { .hartjes img.halo { width: 14px; height: 6px; top: -6px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .hartjes img.halo { animation: halo-zweef 0.6s steps(2) infinite alternate; }
+}
+@keyframes halo-zweef { to { transform: translateX(-50%) translateY(-2px); } }
 .hartjes img.leeg { filter: grayscale(1) brightness(0.6); opacity: 0.5; }
 .knop.klein { min-height: 40px; min-width: 44px; padding: 8px 10px; font-size: 12px; }
 
