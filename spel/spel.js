@@ -3,7 +3,7 @@ import { lees, bewaar } from '../shared/opslag.js';
 import { plaatje, plaatjeUrl, katPlaatje, maakGrond, maakGras, tekenTekst, KLEUR } from './spel-sprites.js';
 import { geluid } from './spel-geluid.js';
 import { GYM, TEST_GYM, heeftGym, maakKlap, werkKlapBij, tekenKlap, vulKnop, toonKnop } from './spel-gym.js';
-import { bewaarOogst, eigenKatten, KATTEN, GEWAS_NAMEN } from './spel-markt.js';
+import { bewaarOogst, eigenKatten, KATTEN, KAT_PUNTEN, GEWAS_NAMEN } from './spel-markt.js';
 import { FRENZY, maakFrenzy, werkFrenzyBij, tekenFrenzy, pluk, plukOver } from './spel-frenzy.js';
 import { maakAchtergrond } from './spel-achtergrond.js';
 import { WEER_SOORTEN, maakWeer, wisselWeer, werkWeerBij, slaInBij, windKracht, tekenWeerVeld, tekenLucht } from './spel-weer.js';
@@ -11,6 +11,7 @@ import { maakLucht, werkVogelsBij, tekenVogels } from './spel-vogel.js';
 import { maakMol, werkMolBij, tekenMol, tikMol } from './spel-mol.js';
 import { tekenMuis, maakDexter, werkDexterBij, tekenDexter } from './spel-muis.js';
 import { maakBadkamer, werkBadkamerBij, tekenBadkamer } from './spel-badkamer.js';
+import { maakKip, werkKipBij, tekenKip } from './spel-kip.js';
 import { heeft } from './spel-boerderij.js';
 import { vierUnlocks, TEST_UNLOCK } from './spel-unlock.js';
 import { niveau, eigenUpgrades, upgradeSprite, UPGRADES, COMPOST_GROEI, COMPOST_RIJP, VERSCHRIKKER } from './spel-upgrades.js';
@@ -76,6 +77,10 @@ const START_HARTJES = 3; // de haan op de boerderij geeft er eentje bij
 // Om de haan te testen zonder hem te kopen: spel/?haan=1
 const TEST_HAAN = new URLSearchParams(location.search).get('haan') === '1';
 const beginHartjes = () => START_HARTJES + (heeft('haan') || TEST_HAAN ? 1 : 0);
+// Willem (vrijgespeeld bij 5000 punten) redt één keer per potje je laatste hartje.
+// Om te testen: spel/?willem=1 doet alsof je Willem al hebt.
+const TEST_WILLEM = new URLSearchParams(location.search).get('willem') === '1';
+const HALO_GLANS = 2.5; // zo lang (seconden) zweeft de halo boven het geredde hartje
 const HARTJE_PER = 1500; // extra hartje per zoveel punten
 
 // Vlierbes frenzy: na een minuut spelen, en daarna om de paar minuten opnieuw.
@@ -203,6 +208,8 @@ function nieuwSpel() {
     teVeelUitgelegd: false,
     katKlok: 5,
     katten: eigenKatten(), // alleen gekochte of vrijgespeelde katten lopen langs
+    halo: eigenKatten().includes('zwartwit') || TEST_WILLEM, // Willems redding is nog niet gebruikt
+    haloTot: -1, // tot deze speeltijd (S.tijd) zweeft de halo boven je laatste hartje
     volgendeKat: 0,
     katStof: [],
     schat: null,
@@ -229,6 +236,7 @@ function nieuwSpel() {
     badkamer: maakBadkamer(heeft('badkamer')), // het gietertje uit de badkamer (spel-badkamer.js)
     // gereedschap van de markt, één keer per potje gelezen (spel-upgrades.js)
     upgrades: { gieter: niveau('gieter'), compost: niveau('compost'), vogelverschrikker: niveau('vogelverschrikker') },
+    kip: maakKip(heeft('kippen')), // een kip die af en toe een beestje oppikt (spel-kip.js)
   };
 }
 
@@ -339,6 +347,17 @@ function badkamerWater(v) {
   S.badkamer.uitgelegd = true;
 }
 
+// Een kip pikt een beestje op: een klein bonusje, minder dan zelf wegjagen van een slak.
+const KIP_PUNTEN = 5;
+function kipPikt(b) {
+  S.weggejaagd++;
+  zweef(`+${KIP_PUNTEN}`, b.x, b.y - 8, KLEUR.y);
+  geluid.tok();
+  punt(KIP_PUNTEN);
+  if (!S.kip.uitgelegd) melding('Je kippen pikken af en toe een beestje op!');
+  S.kip.uitgelegd = true;
+}
+
 // Water geven terwijl het plantje geen dorst heeft = te veel water.
 // De eerste keer wordt het bruin (met uitleg), de tweede keer gaat het dood.
 function teVeelWater(v) {
@@ -386,7 +405,21 @@ function punt(n) {
   toonStand();
 }
 
+// Willem redt je: je houdt je laatste hartje, maar dat kan maar één keer per potje.
+function haloRedtJe() {
+  S.halo = false;
+  S.haloTot = S.tijd + HALO_GLANS;
+  geluid.hartje();
+  trilling(40);
+  melding('Willem redt je laatste hartje!', 'hartje');
+  for (const v of S.vakken) if (heeftGewas(v)) stof(v.x + 8, v.y + 4, KLEUR.y, 3, true);
+  toonStand();
+  const dit = S;
+  setTimeout(() => S === dit && toonStand(), HALO_GLANS * 1000 + 100); // halo weer weg
+}
+
 function verliesHartje() {
+  if (S.hartjes <= 1 && S.halo) return haloRedtJe();
   S.hartjes--;
   S.schud = 0.35;
   geluid.au();
@@ -694,6 +727,8 @@ function werkBij(dt) {
   werkMuizenBij(dt);
   const geholpen = werkBadkamerBij(S.badkamer, dt, S.vakken, regent());
   if (geholpen) badkamerWater(geholpen);
+  const gepikt = werkKipBij(S.kip, dt, S.beestjes, W, H);
+  if (gepikt) kipPikt(gepikt);
   werkEffectenBij(dt);
 }
 
@@ -822,6 +857,7 @@ function teken() {
     if (b.fase === 'vlucht' && b.soort !== 'lieveheersbeestje') tekenTekst(ctx, '!', b.x, b.y - 12, KLEUR.y);
   }
 
+  if (!S.frenzy) tekenKip(ctx, S.kip);
   if (S.dexter && !S.frenzy) tekenDexter(ctx, S.dexter);
   if (!S.frenzy) tekenBadkamer(ctx, S.badkamer);
 
@@ -919,10 +955,22 @@ function stopFrenzy() {
   const n = S.frenzy.geplukt;
   S.frenzy = null;
   S.volgendeFrenzy = S.tijd + FRENZY_ELKE;
+  herstartPlantKlokjes();
   document.body.classList.remove('frenzy', 'frenzy-groeit');
   frenzyBalk.hidden = true;
   melding(n ? `${n} vlierbessen geplukt! Verder met de tuin` : 'De vlierbessen zijn weg. Verder met de tuin', 'vlierbes');
   geluid.level();
+}
+
+// Na de frenzy moet je even weer kijken hoe je tuin erbij staat. Daarom beginnen de klokjes opnieuw:
+//   groeit met dorst: hij heeft nog steeds dorst, maar je hebt weer de hele tijd om water te geven.
+//   rijp:             je hebt weer de hele tijd om te oogsten voordat hij rot.
+// Groeien en dorst krijgen gaan gewoon verder waar ze waren.
+function herstartPlantKlokjes() {
+  for (const v of S.vakken) {
+    if (v.fase === 'groeit' && v.dorstig) v.dorstT = 0;
+    else if (v.fase === 'rijp') v.t = 0;
+  }
 }
 
 /** Plukt alle rijpe trosjes rond (x, y): 1 punt per besje, en alles gaat in je voorraad. */
@@ -1320,12 +1368,18 @@ function toonStand() {
   scoreEl.textContent = S.score;
   levelEl.textContent = `Level ${S.level}`;
   hartjesEl.replaceChildren();
+  const halo = S.tijd < S.haloTot; // Willem heeft net je laatste hartje gered
   for (let i = 0; i < Math.max(S.beginHartjes, S.hartjes); i++) {
     const img = document.createElement('img');
     img.src = hartUrl;
     img.className = `sprite${i < S.hartjes ? '' : ' leeg'}`;
     img.alt = '';
-    hartjesEl.append(img);
+    if (halo && i === S.hartjes - 1) {
+      const plekje = Object.assign(document.createElement('span'), { className: 'halo-hart' });
+      const ring = Object.assign(document.createElement('img'), { src: haloUrl, className: 'sprite halo', alt: '' });
+      plekje.append(ring, img);
+      hartjesEl.append(plekje);
+    } else hartjesEl.append(img);
   }
   hartjesEl.setAttribute('aria-label', `${S.hartjes} hartjes`);
 }
@@ -1384,6 +1438,7 @@ function eindeSpel() {
     const namen = nieuweKatten.map((k) => KATTEN[k].naam).join(' en ');
     $('eindTekst').textContent += ` ${namen} ${nieuweKatten.length > 1 ? 'komen' : 'komt'} op je boerderij wonen!`;
   }
+  toonVolgendeUnlock();
   const oogst = $('eindOogst');
   oogst.replaceChildren();
   const lijst = Object.entries(S.geoogst).sort((a, b) => b[1] - a[1]);
@@ -1412,6 +1467,22 @@ function eindeSpel() {
   setTimeout(() => toestand === 'einde' && toon('einde'), 700);
   // de feestmelding komt net na het eindscherm, eroverheen
   if (nieuweKatten.length) setTimeout(() => toestand === 'einde' && vierUnlocks(nieuweKatten), 1000);
+}
+
+// Onder 'Nog een keer': hoeveel punten ze in één potje nog tekortkwam voor de volgende kat.
+// Verdwijnt als Dexter en Willem allebei al op de boerderij wonen.
+function toonVolgendeUnlock() {
+  const vak = $('volgendeUnlock');
+  const eigen = eigenKatten();
+  const volgende = Object.keys(KAT_PUNTEN)
+    .filter((k) => !eigen.includes(k))
+    .sort((a, b) => KAT_PUNTEN[a] - KAT_PUNTEN[b])[0];
+  vak.hidden = !volgende;
+  if (!volgende) return;
+  const doel = KAT_PUNTEN[volgende];
+  const nog = Math.max(1, doel - S.score);
+  $('volgendeTekst').textContent = `Nog ${nog.toLocaleString('nl-NL')} punten tot je ${KATTEN[volgende].naam} unlocked!`;
+  $('volgendeBalk').style.width = `${Math.min(100, (S.score / doel) * 100)}%`;
 }
 
 // ---------- Online highscore ----------
@@ -1483,6 +1554,7 @@ function toonRecords() {
 }
 
 const hartUrl = plaatjeUrl('hartje');
+const haloUrl = plaatjeUrl('halo');
 
 $('startKnop').addEventListener('click', start);
 

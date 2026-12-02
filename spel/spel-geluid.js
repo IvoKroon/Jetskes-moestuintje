@@ -50,6 +50,8 @@ export const geluid = {
   },
   // een geschrokken muis: twee hoge piepjes
   piep: () => reeks([1760, 2093], 0.05, { type: 'triangle', vol: 0.05 }),
+  // een kip die een beestje oppikt: twee korte 'tok'jes
+  tok: () => reeks([520, 440], 0.06, { type: 'square', vol: 0.03 }),
   miauw: () => toon(700, 0.35, { type: 'triangle', naar: 450, vol: 0.05 }),
   opruimen: () => toon(140, 0.08, { type: 'triangle', naar: 90, vol: 0.08 }),
   nee: () => toon(110, 0.05, { type: 'triangle', vol: 0.06 }),

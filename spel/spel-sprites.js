@@ -33,13 +33,16 @@ export const KLEUR = {
   P: '#5e2f80', // vlierbes
   q: '#b787dc', // lichtpaars glimmertje
   n: '#5a6988', // stormwolk
+  m: '#d9417f', // radijsroze
+  M: '#8f2457', // donker radijsroze
+  e: '#b8e05a', // appelgroen
 };
 
 // Hoe een rijpe groente verkleurt als hij rot.
 // Hoe een plantje kleurt na te veel water: bruin blad.
 const BRUIN = { g: 'a', G: 'X', y: 'a' };
 
-const ROT = { r: 'x', R: 'X', o: 'x', O: 'X', y: 'X', a: 'x', h: 'x', g: 'v', G: 'V', w: 's', p: 'x' };
+const ROT = { r: 'x', R: 'X', o: 'x', O: 'X', y: 'X', a: 'x', h: 'x', g: 'v', G: 'V', w: 's', p: 'x', m: 'x', M: 'X', e: 'v' };
 
 const EIGEN = {
   jong: [
@@ -149,6 +152,8 @@ const EIGEN = {
   druppel: ['..k..', '.kuk.', 'kuulk', 'kuuuk', '.kkk.'],
   glinster: ['..y..', '.yyy.', 'yywyy', '.yyy.', '..y..'],
   glinsterKlein: ['.....', '..y..', '.ywy.', '..y..', '.....'],
+  // Willems aureooltje, boven je laatste hartje als hij je redt
+  halo: ['.yywyy.', 'y.....y', '.yyyyy.'],
   // het weer, voor het icoontje bovenin en de meldingen
   weerZon: ['....y....', '.y.....y.', '...ooo...', '..oyyyo..', 'yyoywyoyy', '..oyyyo..', '...ooo...', '.y.....y.', '....y....'],
   weerRegen: ['...kkk...', '..kwwsk..', '.kkwsssk.', 'kwwsssssk', 'ksssssssk', '.kkkkkkk.', '..u..u..u', '.u..u..u.', 'u..u..u..'],
