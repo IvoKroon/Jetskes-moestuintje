@@ -7,6 +7,7 @@ import {
 } from '../spel/spel-markt.js';
 import { plaatjeUrl } from '../spel/spel-sprites.js';
 import { geluid } from '../spel/spel-geluid.js';
+import { boerderijPlaatje } from '../spel/spel-boerderij.js';
 
 const $ = (id) => document.getElementById(id);
 const rustig = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -58,16 +59,43 @@ function tekenOogst(v) {
   $('geenOogst').hidden = iets;
 }
 
-// Van je dieren: voer de kippen graan, dan leggen ze eieren; voer de geitjes appels, dan geven ze melk.
+// Dieren voeren: geef de kippen graan, dan leggen ze eieren; geef de geitjes appels, dan geven ze melk.
+// Elk dier staat er groot bij, de knop zegt wat je geeft ("Geef 2 graan"), en na het voeren
+// zie je het graan bij de kip vallen, pikt ze het op en rolt er een ei uit.
+const DIER = {
+  kippen: { titel: 'Je kippen', plaatje: 'kip', bezig: 'kipPik', geluid: 'Tok tok!', eet: 'aten', geeft: 'legden' },
+  geitjes: { titel: 'Je geitjes', plaatje: 'geit', bezig: 'geitSpring', geluid: 'Mèèh!', eet: 'aten', geeft: 'gaven' },
+};
+const dierUrl = (naam) => boerderijPlaatje(naam).toDataURL();
+const lijstje = (delen) => (delen.length > 1 ? `${delen.slice(0, -1).join(', ')} en ${delen.at(-1)}` : delen[0]);
+/** Wat je net gevoerd hebt, per ruil; blijft staan tot je weggaat. */
+const gevoerd = {};
+
 function tekenRuilen(v) {
   const lijst = $('ruilen');
   lijst.replaceChildren();
   for (const [wat, r] of Object.entries(RUILEN)) {
     const heb = v[wat] ?? 0;
     const dier = heeftDier(r.dier);
+    const d = DIER[r.dier];
     const x = kanRuilen(wat, v);
-    const li = el('li', dier ? '' : 'op-slot');
+    const li = el('li', dier ? (x ? 'kan' : '') : 'op-slot');
+    const voer = Object.keys(r.voor);
+    const voerNamen = lijstje(voer.map((g) => GEWAS_NAMEN[g].meer));
 
+    // Kop: het dier groot, met wat het lust
+    const kop = el('div', 'dier-kop');
+    const plek = el('div', 'dier-plek');
+    const beest = Object.assign(document.createElement('img'), { src: dierUrl(d.plaatje), className: 'sprite dier', alt: '' });
+    plek.append(beest);
+    if (!dier) plek.append(el('span', 'slotje', '🔒'));
+    const naam = el('div', 'dier-naam');
+    naam.append(el('strong', '', dier ? d.titel : r.dierNaam[0].toUpperCase() + r.dierNaam.slice(1)));
+    naam.append(el('small', '', dier ? `Lusten ${voerNamen}. Dan ${r.doen} ${r.meer}.` : `Koop ${r.dierNaam} op de markt. Voer ze ${voerNamen}, dan ${r.doen} ${r.meer}.`));
+    kop.append(plek, naam);
+    li.append(kop);
+
+    // De som: 2 graan -> 1 ei, met hoeveel je er al hebt
     const som = el('div', 'som');
     for (const [g, n] of Object.entries(r.voor)) som.append(el('span', '', `${n}`), img(g));
     som.append(el('span', 'pijl', '→'), el('span', '', '1'), img(wat));
@@ -76,31 +104,78 @@ function tekenRuilen(v) {
     som.append(stapel);
     li.append(som);
 
-    if (!dier) {
-      li.append(el('p', 'klein', `Koop ${r.dierNaam} op de markt. Voer ze ${Object.keys(r.voor).map((g) => GEWAS_NAMEN[g].meer).join(' en ')}, dan ${r.doen} ${r.meer}.`));
-    } else {
-      const uitleg = Object.entries(r.voor).map(([g, n]) => hoeveel(n, g)).join(' en ');
-      li.append(el('p', 'klein', `Voer je ${r.dierNaam} ${uitleg}, dan ${r.doen} 1 ${r.naam.toLowerCase()}.`));
+    if (dier) {
+      const uitleg = lijstje(Object.entries(r.voor).map(([g, n]) => hoeveel(n, g)));
       const knoppen = el('div', 'ruil-knoppen');
-      const een = el('button', `knop klein${x ? ' groen' : ''}`, 'Voer 1x');
+      const een = el('button', `knop klein${x ? ' groen' : ''}`);
+      een.append(img(voer[0]), `Geef ${uitleg}`);
       een.disabled = !x;
-      een.setAttribute('aria-label', `Voer je ${r.dierNaam} ${uitleg} voor 1 ${r.naam.toLowerCase()}`);
-      een.addEventListener('click', () => ruilMet(wat, 1));
-      const alles = el('button', `knop klein${x > 1 ? ' groen' : ''}`, x > 1 ? `Alles (${x}x)` : 'Alles');
+      een.setAttribute('aria-label', `Geef je ${r.dierNaam} ${uitleg}, dan ${r.doen} 1 ${r.naam.toLowerCase()}`);
+      een.addEventListener('click', () => voerDier(wat, 1, li));
+      const alles = el('button', `knop klein${x > 1 ? ' groen' : ''}`, x > 1 ? `Geef alles (${x}x)` : 'Geef alles');
       alles.disabled = x < 2;
-      alles.setAttribute('aria-label', `Voer je ${r.dierNaam} voor ${hoeveel(x, wat)}`);
-      alles.addEventListener('click', () => ruilMet(wat, x));
+      alles.setAttribute('aria-label', `Geef je ${r.dierNaam} alles, dan ${r.doen} ${hoeveel(x, wat)}`);
+      alles.addEventListener('click', () => voerDier(wat, x, li));
       knoppen.append(een, alles);
       li.append(knoppen);
+      if (!x && !gevoerd[wat]) li.append(el('p', 'klein voer-tip', `Nog geen ${voerNamen} genoeg. Oogst ${voerNamen} in Tuinieren!`));
+      if (gevoerd[wat]) li.append(el('p', 'klein gevoerd', gevoerd[wat]));
     }
     lijst.append(li);
   }
 }
 
-function ruilMet(wat, aantal) {
-  if (!ruil(wat, aantal)) return;
+let voeren = false;
+
+/** Voert het dier: voer valt naar beneden, het dier eet, er komt een ei of fles melk uit. */
+async function voerDier(wat, aantal, li) {
+  if (voeren) return;
+  const r = RUILEN[wat];
+  const d = DIER[r.dier];
+  const voer = Object.entries(r.voor);
+  const x = ruil(wat, aantal);
+  if (!x) return teken();
+  voeren = true;
   geluid.wakker();
   geluid.tik();
+  li.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+  li.classList.add('aan-het-eten');
+
+  const plek = li.querySelector('.dier-plek');
+  const beest = plek.querySelector('.dier');
+  // het voer valt in een paar korrels/appeltjes naar het dier toe
+  const vallers = el('div', 'vallers');
+  vallers.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 4; i++) {
+    const korrel = img(voer[i % voer.length][0], 'valler');
+    korrel.style.setProperty('--i', i);
+    korrel.style.setProperty('--x', `${(i % 2 ? 1 : -1) * (6 + i * 4)}px`);
+    vallers.append(korrel);
+  }
+  plek.append(vallers);
+  await wacht(450);
+
+  // het dier eet: wisselt een paar keer tussen staan en pikken/springen
+  geluid.tok();
+  const ballon = el('span', 'ballon', d.geluid);
+  ballon.setAttribute('aria-hidden', 'true');
+  plek.append(ballon);
+  for (let i = 0; i < 4; i++) {
+    beest.src = dierUrl(i % 2 ? d.plaatje : d.bezig);
+    await wacht(130);
+  }
+  beest.src = dierUrl(d.plaatje);
+
+  // en daar is het ei (of de melk)
+  const uit = el('span', 'uit');
+  uit.append(img(wat), el('span', '', `+${x}`));
+  uit.setAttribute('aria-hidden', 'true');
+  plek.append(uit);
+  geluid.level?.();
+  const gegeten = lijstje(voer.map(([g, n]) => hoeveel(n * x, g)));
+  gevoerd[wat] = `${d.geluid} Je ${r.dierNaam} ${d.eet} ${gegeten} en ${d.geeft} ${hoeveel(x, wat)}.`;
+  await wacht(800);
+  voeren = false;
   teken();
 }
 
