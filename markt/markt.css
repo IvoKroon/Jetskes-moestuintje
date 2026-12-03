@@ -34,6 +34,8 @@ body { background: var(--gras-donker); }
   background: var(--gras-donker); border-bottom: var(--rand) solid var(--inkt);
   display: grid; gap: 10px; justify-items: center;
 }
+.balk-rij { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+.markt-balk .terug-knop { position: static; }
 .markt-balk .beurs { font-size: 12px; padding: 4px 12px; }
 .markt-balk .beurs img { width: 22px; height: 22px; }
 .snel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
@@ -115,9 +117,6 @@ body { background: var(--gras-donker); }
 }
 .bezit img { width: 44px; height: 36px; object-fit: contain; }
 
-.markt-links { display: grid; gap: 12px; }
-.markt-links:empty { display: none; }
-.markt-links img { width: 28px; height: 28px; }
 
 /* Gereedschap: niveau als drie blokjes onder de naam */
 .niveau { display: flex; gap: 4px; margin: 4px 0 0; }
