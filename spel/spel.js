@@ -73,7 +73,6 @@ const VERS_TIJD = 1; // binnen zoveel seconden na rijp oogsten = vers, extra pun
 const LEVEL_DUUR = 45; // seconden per level
 const COMBO_TIJD = 1.2;
 const MAX_COMBO = 5; // x1, x1.5 ... x3
-const MAX_HARTJES = 5;
 const START_HARTJES = 3; // de haan op de boerderij geeft er eentje bij
 // Om de haan te testen zonder hem te kopen: spel/?haan=1
 const TEST_HAAN = new URLSearchParams(location.search).get('haan') === '1';
@@ -82,7 +81,6 @@ const beginHartjes = () => START_HARTJES + (heeft('haan') || TEST_HAAN ? 1 : 0);
 // Om te testen: spel/?willem=1 doet alsof je Willem al hebt.
 const TEST_WILLEM = new URLSearchParams(location.search).get('willem') === '1';
 const HALO_GLANS = 2.5; // zo lang (seconden) zweeft de halo boven het geredde hartje
-const HARTJE_PER = 1500; // extra hartje per zoveel punten
 
 // Vlierbes frenzy: na een minuut spelen, en daarna om de paar minuten opnieuw.
 // Om alleen de frenzy te testen: spel/?frenzy=1 start hem 2 seconden na Start, en daarna elke 20 seconden.
@@ -198,7 +196,6 @@ function nieuwSpel() {
     score: 0,
     hartjes: beginHartjes(),
     beginHartjes: beginHartjes(), // zoveel hartjesplekjes staan er minstens
-    volgendHartje: HARTJE_PER,
     level: 1,
     tijd: 0,
     combo: 0,
@@ -394,14 +391,6 @@ const stadium = (v) => {
 
 function punt(n) {
   S.score = Math.max(0, S.score + n);
-  while (S.score >= S.volgendHartje) {
-    S.volgendHartje += HARTJE_PER;
-    if (S.hartjes < MAX_HARTJES) {
-      S.hartjes++;
-      melding('Extra hartje!');
-      geluid.hartje();
-    }
-  }
   for (const [naam, g] of Object.entries(GEWASSEN)) {
     if (!S.open.has(naam) && S.score >= g.vanaf && magGroeien(g)) {
       S.open.add(naam);
