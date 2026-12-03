@@ -116,6 +116,7 @@ body.kijk-boerderij .boerderij-ballon { z-index: 2; }
 .boerderij-ballon[hidden] { display: none; }
 .home-kop h1 { text-shadow: 2px 2px 0 var(--wit); }
 .bekijk-knop { background: var(--papier); text-align: left; }
+.keuzes .achievements-kaart { background: var(--lucht); }
 .bekijk-knop .sprite { flex: none; }
 /* Bakkerij op slot: grijs met een slotje over het brood */
 .keuzes .knop.op-slot { background: #c9bfae; border-style: dashed; }
@@ -218,3 +219,70 @@ body.boerderij-gescrold .veeg-pijl, body.boerderij-gescrold .veeg-pijl svg { opa
 @media (prefers-reduced-motion: reduce) {
   .dexter-bezoek { transition: none; }
 }
+
+/* Feestelijke melding (spel/spel-unlock.js): Dexter of Willem vrijgespeeld, of een achievement gehaald. Op elke pagina. */
+.unlock {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(43 29 20 / 0.6);
+}
+.unlock-confetti {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+.unlock-kader {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  text-align: center;
+  background: var(--geel);
+}
+.unlock-hoera { margin: 0 0 4px; font-size: 12px; color: var(--rood); }
+.unlock-kat {
+  display: block;
+  width: 144px;
+  height: 120px;
+  margin: 0 auto 12px;
+  padding: 8px 12px 4px;
+  box-sizing: content-box;
+  background: var(--lucht);
+  border: var(--rand) solid var(--inkt);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.unlock-kader h2 { font-size: 15px; color: var(--inkt); }
+.unlock-tekst { font-size: 10px; }
+.unlock-icoon {
+  display: block;
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  margin: 0 auto 12px;
+  padding: 12px;
+  box-sizing: content-box;
+  background: var(--lucht);
+  border: var(--rand) solid var(--inkt);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.unlock-munten {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 13px; color: var(--gras-donker);
+}
+.unlock-munten img { width: 24px; height: 24px; image-rendering: pixelated; }
+@media (prefers-reduced-motion: no-preference) {
+  .unlock-kader { animation: unlock-wip 0.4s steps(4) both; }
+  .unlock-kat, .unlock-icoon { animation: unlock-huppel 0.8s steps(2) infinite; }
+}
+@keyframes unlock-wip { from { transform: scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes unlock-huppel { 50% { transform: translateY(-8px); } }

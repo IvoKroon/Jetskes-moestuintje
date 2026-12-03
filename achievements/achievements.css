@@ -1,0 +1,37 @@
+/* De achievementspagina. Kleuren, kaders en knoppen komen uit shared/style.css. */
+
+body { background: var(--gras-donker); }
+[hidden] { display: none !important; }
+
+.kop { text-align: center; position: relative; padding-top: 52px; }
+.kop .terug-knop { left: 10px; top: 10px; }
+.kop h1 { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--gras-donker); margin-bottom: 8px; font-size: 18px; }
+.beker { width: 39px; height: 39px; }
+.samen { font-size: 10px; margin: 0 0 10px; }
+
+.balk { height: 14px; border: 3px solid var(--inkt); background: var(--wit); }
+.balk > div { height: 100%; width: 0; background: var(--geel); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.15); }
+
+.tussenkop { font-size: 12px; color: var(--papier); text-shadow: 2px 2px 0 var(--inkt); margin: 24px 0 10px; }
+.lijst { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+
+.kaartje {
+  display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; align-items: start;
+  padding: 12px; background: #e9e0c9; border: var(--rand) solid var(--inkt); box-shadow: var(--schaduw);
+}
+.kaartje.gehaald { background: var(--geel); }
+.kaartje .foto { width: 48px; height: 48px; object-fit: contain; padding: 6px; background: var(--papier); border: 3px solid var(--inkt); }
+.kaartje:not(.gehaald) .foto { filter: grayscale(1); opacity: 0.55; }
+.kaartje.gehaald .foto { background: var(--lucht); }
+.midden { display: grid; gap: 6px; min-width: 0; }
+.naam { font-size: 10px; line-height: 1.5; font-weight: normal; }
+.uitleg { font-size: 8px; line-height: 1.6; }
+.wanneer { font-size: 8px; opacity: 0.7; }
+.midden .balk { height: 10px; border-width: 2px; }
+.midden .balk > div { background: var(--oranje); }
+.beloning {
+  display: flex; align-items: center; gap: 4px; font-size: 10px; white-space: nowrap;
+  padding: 4px 6px; background: var(--papier); border: 2px solid var(--inkt);
+}
+.kaartje:not(.gehaald) .beloning { opacity: 0.8; }
+.beloning img { width: 16px; height: 16px; }

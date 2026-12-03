@@ -8,7 +8,7 @@ import { PLANNER_AAN } from './shared/functies.js';
 // Een pagina wordt alleen meegebouwd als zijn index.html bestaat.
 // De planner staat voorlopig uit (shared/functies.js) en komt dan niet in de build;
 // met PLANNER=1 npm run build bouw je hem toch mee.
-const paginas = { home: 'index.html', spel: 'spel/index.html', planner: 'planner/index.html', bakkerij: 'bakkerij/index.html', markt: 'markt/index.html', highscore: 'highscore/index.html' };
+const paginas = { home: 'index.html', spel: 'spel/index.html', planner: 'planner/index.html', bakkerij: 'bakkerij/index.html', markt: 'markt/index.html', highscore: 'highscore/index.html', achievements: 'achievements/index.html' };
 if (!PLANNER_AAN && process.env.PLANNER !== '1') delete paginas.planner;
 const input = Object.fromEntries(
   Object.entries(paginas)

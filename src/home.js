@@ -7,6 +7,8 @@ import { startBoerderij, naarHuis, opzijGeveegd } from './boerderij.js';
 import { aantalUnlocks, totaalUnlocks } from '../spel/spel-boerderij.js';
 import { heeftBakkerij, munten, BAKKERIJ_PRIJS } from '../spel/spel-markt.js';
 import { plaatjeUrl } from '../spel/spel-sprites.js';
+import { ACHIEVEMENTS, behaald, controleer } from '../spel/spel-achievements.js';
+import { vierAchievements } from '../spel/spel-unlock.js';
 
 function el(tag, klasse, tekst) {
   const e = document.createElement(tag);
@@ -22,6 +24,11 @@ function moestuinKaart() {
   tuinTekst.append(el('small', '', 'Plan je moestuintje en houd bij wat je doet'));
   tuin.append(sprite('kiemplant', { grootte: 40 }), tuinTekst);
   return tuin;
+}
+
+function achievementsTekst() {
+  const n = Object.keys(behaald()).length;
+  return n ? `${n} van ${ACHIEVEMENTS.length} gehaald` : 'Verdien munten met leuke doelen';
 }
 
 function render(root) {
@@ -68,7 +75,15 @@ function render(root) {
   }
   bakkerij.append(icoon, bakkerijTekst);
 
-  keuzes.append(bekijk, spel, tuin, markt, bakkerij);
+  // Achievements: eigen pagina met wat je al gehaald hebt en wat nog kan
+  const prijzen = el('a', 'knop breed achievements-kaart');
+  prijzen.href = './achievements/';
+  const prijzenTekst = el('span', '', 'Achievements');
+  prijzenTekst.append(el('small', 'achievements-teller', achievementsTekst()));
+  const beker = Object.assign(document.createElement('img'), { src: plaatjeUrl('beker'), className: 'sprite', alt: '', width: 40, height: 40 });
+  prijzen.append(beker, prijzenTekst);
+
+  keuzes.append(bekijk, spel, tuin, markt, bakkerij, prijzen);
 
   // Laatste actie uit de moestuinplanner, alleen als die er is
   const weetjes = el('section', 'kader weetjes');
@@ -148,5 +163,13 @@ addEventListener('pageshow', (e) => {
   render(app);
   startDexter();
 });
+// Achievements die ze al verdiend heeft (bijv. 1000 munten gespaard, hele boerderij af): feestje op het hoofdscherm.
+// Na de melding (of na Kattenfluisteraar op de boerderij) het tellertje op de kaart bijwerken.
+addEventListener('achievement', () => {
+  const t = document.querySelector('.achievements-teller');
+  if (t) t.textContent = achievementsTekst();
+});
+const alGehaald = controleer();
+if (alGehaald.length) setTimeout(() => vierAchievements(alGehaald, () => dispatchEvent(new Event('achievement'))), 600);
 // Dexter brengt af en toe een zakje muntjes, als hij op de boerderij woont (of met ?dexter=1).
 startDexter();
