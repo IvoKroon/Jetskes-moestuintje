@@ -1375,7 +1375,7 @@ function lus(nu) {
 }
 
 // ---------- De gym-knop ----------
-// Eén keer per GYM.elke seconden: Jetske doet alles in één klap (zie spel-gym.js).
+// Eén keer per GYM.elke seconden: Jetske doet een paar dingen in één klap, met een topgym alles (zie spel-gym.js).
 // De schokgolf doet per vakje en beestje precies wat een tik zou doen, dus punten en oogst tellen gewoon mee.
 
 const gymKnop = $('gymKnop');
@@ -1396,8 +1396,11 @@ function werkGym(dt) {
     trilling(60);
   }
   if (k.golf >= 0) {
+    // De golf doet maar zoveel dingen als de gym aankan (GYM.acties, met upgrades meer); de dichtstbijzijnde eerst.
     const raakt = (x, y) => Math.hypot(x - k.x, y - k.y) <= k.golf;
+    const kanNog = () => k.gedaan < GYM.acties;
     for (const v of S.vakken) {
+      if (!kanNog()) break;
       if (k.geraakt.has(v) || !raakt(v.x + VAK / 2, v.y + VAK / 2)) continue;
       k.geraakt.add(v);
       if (v.fase === 'groeit' && v.dorstig) geefWater(v);
@@ -1405,19 +1408,23 @@ function werkGym(dt) {
       else if (v.fase === 'rot') {
         stof(v.x + 8, v.y + 9, KLEUR.x, 6);
         Object.assign(v, { fase: 'leeg', gewas: null, t: 0 });
-      }
+      } else continue;
+      k.gedaan++;
     }
     for (const b of S.beestjes) {
+      if (!kanNog()) break;
       // lieveheersbeestjes zijn vriendjes, die laat de golf met rust
       if (b.soort === 'lieveheersbeestje' || (b.fase !== 'loop' && b.fase !== 'eet') || k.geraakt.has(b) || !raakt(b.x, b.y)) continue;
       k.geraakt.add(b);
       b.schrik = 0;
       verjaag(b);
+      k.gedaan++;
     }
     const mol = S.mol;
-    if (mol.plek && !k.geraakt.has(mol) && raakt(mol.plek.x, mol.plek.y - 3)) {
+    if (kanNog() && mol.plek && !k.geraakt.has(mol) && raakt(mol.plek.x, mol.plek.y - 3)) {
       k.geraakt.add(mol);
       tikMol(mol, mol.plek.x, mol.plek.y - 3);
+      k.gedaan++;
     }
   }
   if (!bezig) {
@@ -1446,7 +1453,7 @@ gymKnop.addEventListener('click', () => {
   gymTekst.classList.add('nieuw');
   geluid.kracht();
   trilling(40);
-  melding('Jetske komt uit de gym! Alles in één klap');
+  melding(GYM.acties === Infinity ? 'Jetske komt uit de gym! Alles in één klap' : `Jetske komt uit de gym! ${GYM.acties} dingen in één klap`);
 });
 
 function toonStand() {

@@ -1,5 +1,5 @@
 // De gym-knop: heb je de gym op zolder gebouwd (boerderij, op de markt), dan krijg je in het spel een knop
-// die één keer per 15 seconden (met upgrades vaker) alles voor je doet. Jetske springt de tuin in, tilt een halter op en er gaat
+// die één keer per 15 seconden een paar dingen voor je doet (met upgrades meer, tot alles). Jetske springt de tuin in, tilt een halter op en er gaat
 // een schokgolf over het veld: elk vakje dat de golf raakt krijgt water (als hij dorst heeft) of wordt geoogst
 // (als hij rijp is), en elk beestje dat hij raakt rent weg. Precies wat je zelf met tikken zou doen, dus de
 // punten en de oogst tellen gewoon mee.
@@ -7,14 +7,14 @@
 // Om te testen: spel/?gym=1 geeft je de knop ook zonder gym, en hij laadt dan in 5 seconden op.
 import { heeft } from './spel-boerderij.js';
 import { KLEUR } from './spel-sprites.js';
-import { GYM_ELKE, kamerUpgrades } from './spel-kamers.js';
+import { GYM_ACTIES, kamerUpgrades } from './spel-kamers.js';
 
 export const TEST_GYM = new URLSearchParams(location.search).get('gym') === '1';
 
 export const GYM = {
-  // seconden gewoon spelen tussen twee keer (tijdens frenzy en pauze telt het niet);
-  // 15, met upgrades van de gym 12, 9 of 6 (zie spel-kamers.js)
-  elke: TEST_GYM ? 5 : GYM_ELKE[kamerUpgrades('gym')],
+  elke: TEST_GYM ? 5 : 15, // seconden gewoon spelen tussen twee keer (tijdens frenzy en pauze telt het niet)
+  // zoveel dingen doet de schokgolf (water, oogsten, beestjes wegjagen): 3, met upgrades 5, 8 en alles (spel-kamers.js)
+  acties: GYM_ACTIES[kamerUpgrades('gym')],
   til: 0.45, // na zoveel seconden tilt Jetske de halter op en begint de schokgolf
   golfSnel: 75, // de golf wordt zoveel pixels per seconde groter
   duur: 1.7, // zo lang staat Jetske in de tuin
@@ -82,7 +82,7 @@ const haal = () => (plaatjes ??= { laag: maak(LAAG), hoog: maak(HOOG), halter: m
 // ---------- De klap: Jetske en de schokgolf ----------
 
 export function maakKlap(x, y) {
-  return { x, y, t: 0, golf: -1, geraakt: new Set(), knal: false };
+  return { x, y, t: 0, golf: -1, geraakt: new Set(), knal: false, gedaan: 0 };
 }
 
 /** Werkt de klap bij. Geeft false als hij klaar is. `golf` is de straal van de schokgolf (-1 = nog niet). */
