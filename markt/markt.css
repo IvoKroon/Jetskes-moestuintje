@@ -94,6 +94,8 @@ body { background: var(--gras-donker); }
 .knop.klein { min-height: 44px; min-width: 76px; padding: 8px 10px; font-size: 11px; gap: 6px; flex: none; }
 .knop.klein img { width: 18px; height: 18px; }
 /* Te duur: grijs-beige met stippelrand, zodat groen = "dit kan nu" er meteen uitspringt */
+.knop.roze { background: #f6a0c0; }
+.rij.bedankje { background: #fde3ee; }
 .knop:disabled { background: #e6dcc4; color: rgb(43 29 20 / 0.6); border-style: dashed; box-shadow: none; cursor: default; }
 .knop:disabled img { filter: grayscale(1); opacity: 0.6; }
 .knop:disabled:active { transform: none; }

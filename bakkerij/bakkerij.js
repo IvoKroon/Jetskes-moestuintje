@@ -228,7 +228,9 @@ function tekenRecept(recept, v) {
   const klaar = v[recept] ?? 0;
   if (klaar) plaatje.append(el('span', 'stapel', `${klaar}`));
   const naam = el('div', 'recept-naam');
-  naam.append(el('strong', '', r.naam), el('small', '', `markt: ${prijsVan(recept)} munten`), el('small', 'winst', `los maar ${losWaard(recept)}`));
+  naam.append(el('strong', '', r.naam), el('small', '', `markt: ${prijsVan(recept)} munten`));
+  // vlierbesjam: de losse bessen verkoop je niet (die geef je weg), dus geen "los maar"
+  if (losWaard(recept) > 0) naam.append(el('small', 'winst', `los maar ${losWaard(recept)}`));
   if (r.geheim) naam.prepend(el('small', 'verklapt', `Geheim van ${KATTEN[r.geheim].naam}`));
   kop.append(plaatje, naam);
 

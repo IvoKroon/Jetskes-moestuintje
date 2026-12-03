@@ -164,6 +164,8 @@ const EIGEN = {
     '...kbk.......',
   ],
   muntje: ['.kkk.', 'kyyyk', 'kywyk', 'kyyyk', '.kkk.'],
+  // hartje op de weggeef-knop (vlierbessen geef je weg, die verkoop je niet)
+  hartje: ['.kk.kk.', 'krrkrrk', 'krwrrrk', 'krrrrrk', '.krrrk.', '..krk..', '...k...'],
   // bekertje voor de achievements
   beker: [
     '..kkkkkkkkk..',
