@@ -14,7 +14,7 @@ export const UNLOCKS = [
   { id: 'haan', naam: 'Haan', prijs: 60, tekst: 'Kraait op het kippenhok. Geeft je een extra hartje in het spel.' },
   { id: 'geitjes', naam: 'Geitjes', prijs: 150, tekst: 'Twee springerige geitjes in een wei. Voer ze appels, dan geven ze melk voor de bakkerij. Met kippen én geitjes groeien er ook komkommers in je tuin.' },
   { id: 'badkamer', naam: 'Nieuwe badkamer', prijs: 200, tekst: 'Geeft dorstige plantjes af en toe water.' },
-  { id: 'gym', naam: 'Nieuwe gym', prijs: 400, tekst: 'Geeft je een knop die alles in één klap doet.' },
+  { id: 'gym', naam: 'Nieuwe gym', prijs: 400, tekst: 'Geeft je een knop die 3 dingen in één klap doet.' },
   { id: 'dexter', naam: 'Dexter', punten: KAT_PUNTEN.cyperse, kat: 'cyperse', tekst: 'Brengt je goud en vangt muizen.', kort: true },
   { id: 'willem', naam: 'Willem', punten: KAT_PUNTEN.zwartwit, kat: 'zwartwit', tekst: 'Zwart-witte kat met een aureooltje.' },
 ];

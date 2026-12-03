@@ -3,7 +3,7 @@
 import {
   RECEPTEN, GEWAS_NAMEN, RUILEN, BAKKERIJ_PRIJS,
   voorraad, munten, kanBakken, bak, beurs, heeftBakkerij, koopBakkerij,
-  heeftDier, kanRuilen, ruil, losseWaarde, receptBekend, KATTEN, KAT_PUNTEN, prijsVan,
+  heeftDier, kanRuilen, ruil, losseWaarde, receptBekend, KATTEN, KAT_PUNTEN, prijsVan, receptOpSlot,
 } from '../spel/spel-markt.js';
 import { plaatjeUrl } from '../spel/spel-sprites.js';
 import { geluid } from '../spel/spel-geluid.js';
@@ -199,8 +199,25 @@ function tekenGeheim(recept) {
   return li;
 }
 
+/** Een recept waar je keuken nog te klein voor is: naam en plaatje wel, met hoe je hem vrijspeelt. */
+function tekenOpSlot(recept) {
+  const r = RECEPTEN[recept];
+  const li = el('li', 'kader recept op-slot');
+  const kop = el('div', 'recept-kop');
+  const plaatje = el('div', 'recept-plaatje');
+  plaatje.append(img(recept), el('span', 'slotje', '🔒'));
+  const naam = el('div', 'recept-naam');
+  naam.append(el('strong', '', r.naam), el('small', '', `markt: ${prijsVan(recept)} munten`));
+  kop.append(plaatje, naam);
+  const tekst = el('p', 'status mist', `Upgrade je keuken op de markt (upgrade ${r.keuken}), dan kun je dit ook maken.`);
+  li.append(kop, tekst);
+  li.setAttribute('aria-label', `${r.naam}, nog op slot. ${tekst.textContent}`);
+  return li;
+}
+
 function tekenRecept(recept, v) {
   if (!receptBekend(recept)) return tekenGeheim(recept);
+  if (receptOpSlot(recept)) return tekenOpSlot(recept);
   const r = RECEPTEN[recept];
   const kan = kanBakken(recept, v);
   const li = el('li', `kader recept${kan ? ' kan' : ''}`);

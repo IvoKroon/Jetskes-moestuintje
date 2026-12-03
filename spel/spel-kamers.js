@@ -1,9 +1,10 @@
 // Verbouwen: de keuken, badkamer en gym in het huis kun je, als ze er eenmaal zijn, nog 3 keer upgraden
 // op de markt. Elke upgrade maakt de kamer op de boerderij een stuk hoger (het huis groeit mee) en zet er
 // meer spullen in, en de bonus wordt sterker:
-//   keuken:   alles uit de bakkerij is meer waard op de markt
+//   keuken:   je kunt meer recepten maken in de bakkerij (veld `keuken` in RECEPTEN, spel-markt.js)
+//             en alles uit de bakkerij is meer waard op de markt
 //   badkamer: het gietertje komt vaker helpen
-//   gym:      de gym-knop laadt sneller op
+//   gym:      de gym-knop doet meer dingen per keer (3, 5, 8, alles)
 // Opslag: jetske.spel.kamers = { keuken: 2, gym: 1 } = aantal upgrades (ontbreekt = 0, oude saves werken gewoon).
 // Of je de kamer zelf al hebt staat nog steeds op de oude plek (spel.bakkerij en spel.boerderij).
 // Testen zonder te kopen: ?kamers=3 (alles 3 keer geüpgraded) of ?kamers=keuken:2,gym:1 (niks bewaard),
@@ -21,9 +22,9 @@ export const KAMERS = [
     naam: 'Keuken',
     prijzen: [150, 300, 500],
     upgrades: [
-      'Grotere keuken: alles uit de bakkerij is 15% meer waard.',
-      'Nog groter: alles uit de bakkerij is 30% meer waard.',
-      'Een echte bakkerskeuken met twee ovens: 50% meer waard!',
+      'Grotere keuken: maak ook tomatenquiche en aardbeientaart, en alles uit de bakkerij is 15% meer waard.',
+      'Nog groter: maak ook pompoentaart, en alles is 30% meer waard.',
+      'Een echte bakkerskeuken met twee ovens: maak ook vlaai, en alles is 50% meer waard!',
     ],
   },
   {
@@ -41,9 +42,9 @@ export const KAMERS = [
     naam: 'Gym',
     prijzen: [500, 800, 1200],
     upgrades: [
-      'Grotere gym met een bankje: de knop laadt in 12 seconden op.',
-      'Met een rek vol halters: de knop laadt in 9 seconden op.',
-      'Een echte sportschool met bokszak: de knop laadt in 6 seconden op!',
+      'Grotere gym met een bankje: de knop doet 5 dingen in één klap.',
+      'Met een rek vol halters: de knop doet 8 dingen in één klap.',
+      'Een echte sportschool met bokszak: de knop doet alles in één klap!',
     ],
   },
 ];
@@ -52,7 +53,7 @@ const PER_ID = Object.fromEntries(KAMERS.map((k) => [k.id, k]));
 // Wat elke upgrade precies doet (index = aantal upgrades, 0 = alleen de kamer).
 export const KEUKEN_WAARDE = [1, 1.15, 1.3, 1.5]; // bakkerijspullen op de markt keer dit
 export const BADKAMER_TUSSEN = [30, 22, 15, 10]; // ongeveer zoveel seconden tussen twee keer water
-export const GYM_ELKE = [15, 12, 9, 6]; // zoveel seconden opladen
+export const GYM_ACTIES = [3, 5, 8, Infinity]; // zoveel dingen doet de gym-knop per keer (Infinity = alles)
 export const GROEI = 4; // zoveel rijen wordt een kamer hoger per upgrade
 
 // Testvlag: ?kamers=3 of ?kamers=keuken:2,gym:1. Alleen in het geheugen, er wordt niks bewaard.

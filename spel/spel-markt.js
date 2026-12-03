@@ -4,7 +4,7 @@
 // Alles wordt op het apparaat bewaard (los van de online highscore, die alleen over de score gaat).
 import { lees, bewaar } from '../shared/opslag.js';
 import { plaatjeUrl } from './spel-sprites.js';
-import { keukenWaarde } from './spel-kamers.js';
+import { keukenWaarde, kamerUpgrades } from './spel-kamers.js';
 
 /** Namen per gewas voor de tekstjes: één radijs, twee radijsjes. */
 export const GEWAS_NAMEN = {
@@ -38,11 +38,11 @@ export const RUILEN = {
 // pompoentaart) een ei en geitenmelk. Daarom zijn die meer waard: cake en quiche +25%, taarten +50%.
 export const RECEPTEN = {
   brood: { naam: 'Brood', meer: 'broden', nodig: { graan: 4 }, prijs: 12 },
-  vlaai: { naam: 'Vlaai', meer: 'vlaaien', nodig: { graan: 2, aardbei: 5, ei: 1, geitenmelk: 1 }, prijs: 72 },
+  vlaai: { naam: 'Vlaai', meer: 'vlaaien', nodig: { graan: 2, aardbei: 5, ei: 1, geitenmelk: 1 }, prijs: 72, keuken: 3 },
   wortelcake: { naam: 'Wortelcake', meer: 'wortelcakes', nodig: { graan: 2, wortel: 3, ei: 1 }, prijs: 26 },
-  tomatenquiche: { naam: 'Tomatenquiche', meer: 'tomatenquiches', nodig: { graan: 2, tomaat: 2, radijs: 2, ei: 1 }, prijs: 34 },
-  aardbeientaart: { naam: 'Aardbeientaart', meer: 'aardbeientaarten', nodig: { graan: 2, aardbei: 3, ei: 1, geitenmelk: 1 }, prijs: 50 },
-  pompoentaart: { naam: 'Pompoentaart', meer: 'pompoentaarten', nodig: { graan: 2, pompoen: 1, wortel: 2, ei: 1, geitenmelk: 1 }, prijs: 54 },
+  tomatenquiche: { naam: 'Tomatenquiche', meer: 'tomatenquiches', nodig: { graan: 2, tomaat: 2, radijs: 2, ei: 1 }, prijs: 34, keuken: 1 },
+  aardbeientaart: { naam: 'Aardbeientaart', meer: 'aardbeientaarten', nodig: { graan: 2, aardbei: 3, ei: 1, geitenmelk: 1 }, prijs: 50, keuken: 1 },
+  pompoentaart: { naam: 'Pompoentaart', meer: 'pompoentaarten', nodig: { graan: 2, pompoen: 1, wortel: 2, ei: 1, geitenmelk: 1 }, prijs: 54, keuken: 2 },
   // Yoghurt: de geitenmelk wordt warm in het pannetje en gaat dan op stijf. Iets meer waard dan de losse melk.
   // `kook: 'melk'` = het pannetje met witte melk in plaats van jam.
   yoghurt: { naam: 'Yoghurt', klein: 'potje yoghurt', meer: 'potjes yoghurt', nodig: { geitenmelk: 2 }, prijs: 16, kook: 'melk' },
@@ -54,6 +54,8 @@ export const RECEPTEN = {
   // `kook` = hij kookt in een pannetje in plaats van de oven.
   vlierbesjam: { naam: 'Vlierbesjam', meer: 'potjes vlierbesjam', nodig: { vlierbes: 100 }, prijs: 3, kook: true },
 };
+
+// `keuken: n` = dit recept kun je pas maken als je keuken n keer geüpgraded is (zie spel-kamers.js en receptOpSlot).
 
 export const PRIJZEN = {
   ...GROENTE_PRIJZEN,
@@ -167,8 +169,11 @@ export function receptBekend(recept) {
   return eigenKatten().includes(r.geheim);
 }
 
+/** Hoeveel keukenupgrades dit recept nog mist (0 = je kunt hem maken). */
+export const receptOpSlot = (recept) => Math.max(0, (RECEPTEN[recept]?.keuken ?? 0) - kamerUpgrades('keuken'));
+
 export function kanBakken(recept, v = voorraad()) {
-  if (!receptBekend(recept)) return false;
+  if (!receptBekend(recept) || receptOpSlot(recept)) return false;
   return Object.entries(RECEPTEN[recept].nodig).every(([g, n]) => (v[g] ?? 0) >= n);
 }
 
