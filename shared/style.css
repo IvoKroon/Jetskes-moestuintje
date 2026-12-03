@@ -81,7 +81,7 @@ p { margin: 0 0 12px; }
 .knop.rood { background: var(--rood); color: var(--wit); }
 .knop.breed { width: 100%; }
 
-/* "Terug" linksboven op de markt en in de bakkerij (shared/terug.js) */
+/* "Terug" linksboven op de markt en in de bakkerij: altijd naar het hoofdscherm */
 .terug-knop {
   position: absolute;
   display: inline-flex; align-items: center; gap: 6px;
