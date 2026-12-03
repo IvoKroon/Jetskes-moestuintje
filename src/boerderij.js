@@ -6,6 +6,8 @@
 // Testen met alles erop: open de homepage met ?boerderij=alles
 import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, SPIN_MS, zetOmlaag } from '../spel/spel-boerderij.js';
 import { lees } from '../shared/opslag.js';
+import { telSpin } from '../spel/spel-achievements.js';
+import { vierAchievements } from '../spel/spel-unlock.js';
 
 // Hoe groot een spritepixel op het scherm is: groot, zodat het huis het scherm vult; de menukaarten
 // vallen eroverheen. Het huis met dak is zo'n 66 pixels breed: dat moet altijd passen.
@@ -67,6 +69,9 @@ function opTik(e) {
     // hoog genoeg dat de hartjes eronder te zien zijn
     zeg('Prrr...', bx, r.top + (d.y - 14) * S, SPIN_MS);
     spinTrilling();
+    // Achievement Kattenfluisteraar: Dexter én Willem een keer laten spinnen. Even wachten, dan zie je het spinnen nog.
+    const nieuw = telSpin(d.kat);
+    if (nieuw.length) setTimeout(() => vierAchievements(nieuw, () => dispatchEvent(new Event('achievement'))), 900);
   }
 }
 

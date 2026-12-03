@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#3e8948" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Moestuintje" />
+    <title>Achievements · Jetskes moestuintje</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../shared/style.css" />
+    <link rel="stylesheet" href="./achievements.css" />
+  </head>
+  <body>
+    <main id="app">
+      <div class="kader kop">
+        <a class="terug-knop" href="../"><svg class="sprite" viewBox="0 0 8 8" width="16" height="16" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M3 1h1v1h1v1h3v2H5v1H4v1H3V6H2V5H1V3h1V2h1z"/></svg>Terug</a>
+        <h1><img data-sprite="beker" class="sprite beker" alt="" />Achievements</h1>
+        <p class="samen" id="samen"></p>
+        <div class="balk" aria-hidden="true"><div id="samenBalk"></div></div>
+      </div>
+
+      <h2 class="tussenkop" id="gehaaldKop">Gehaald</h2>
+      <ul class="lijst" id="gehaald"></ul>
+
+      <h2 class="tussenkop" id="nogKop">Nog te doen</h2>
+      <ul class="lijst" id="nog"></ul>
+    </main>
+
+    <script type="module" src="./achievements.js"></script>
+  </body>
+</html>

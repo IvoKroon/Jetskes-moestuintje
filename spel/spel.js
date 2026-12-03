@@ -13,7 +13,8 @@ import { tekenMuis, maakDexter, werkDexterBij, tekenDexter } from './spel-muis.j
 import { maakBadkamer, werkBadkamerBij, tekenBadkamer } from './spel-badkamer.js';
 import { maakKip, werkKipBij, tekenKip } from './spel-kip.js';
 import { heeft } from './spel-boerderij.js';
-import { vierUnlocks, TEST_UNLOCK } from './spel-unlock.js';
+import { vierUnlocks, vierAchievements, TEST_UNLOCK } from './spel-unlock.js';
+import { telPotje } from './spel-achievements.js';
 import { niveau, eigenUpgrades, upgradeSprite, UPGRADES, COMPOST_GROEI, COMPOST_RIJP, VERSCHRIKKER, geluk } from './spel-upgrades.js';
 import { haalTop, stuurScore, vulLijst, vulLeeg, laatsteNaam, bewaarNaam } from '../shared/highscore.js';
 
@@ -1511,6 +1512,8 @@ function eindeSpel() {
   if (nieuwRecord) bewaar('spel.highscore', S.score);
   // Nieuwe kat vrijgespeeld? Dexter komt bij 3000 punten, Willem bij 5000 (zie KAT_PUNTEN).
   const nieuweKatten = TEST_UNLOCK ?? eigenKatten().filter((k) => !kattenVoor.includes(k));
+  // Achievements: record, oogst en beestjes van dit potje tellen mee (spel-achievements.js)
+  const nieuweAchievements = telPotje({ geoogst: S.geoogst, weggejaagd: S.weggejaagd });
   scores.push({ score: S.score, datum: new Date().toISOString().slice(0, 10) });
   scores.sort((a, b) => b.score - a.score);
   bewaar('spel.scores', scores.slice(0, 5));
@@ -1551,6 +1554,7 @@ function eindeSpel() {
   setTimeout(() => toestand === 'einde' && toon('einde'), 700);
   // de feestmelding komt net na het eindscherm, eroverheen
   if (nieuweKatten.length) setTimeout(() => toestand === 'einde' && vierUnlocks(nieuweKatten), 1000);
+  if (nieuweAchievements.length) setTimeout(() => toestand === 'einde' && vierAchievements(nieuweAchievements), 1000);
 }
 
 // Onder 'Nog een keer': hoeveel punten ze in één potje nog tekortkwam voor de volgende kat.
