@@ -18,7 +18,7 @@
   --wit: #ffffff;
   --rand: 4px;
   --schaduw: 4px 4px 0 var(--inkt);
-  --menu-hoogte: 68px; /* 44px knop + 12px marge + schaduw */
+  --menu-hoogte: 0px; /* er is geen menu onderin meer; terug gaat via knoppen op de pagina zelf */
 }
 
 * { box-sizing: border-box; }
@@ -81,37 +81,6 @@ p { margin: 0 0 12px; }
 .knop.rood { background: var(--rood); color: var(--wit); }
 .knop.breed { width: 100%; }
 
-/* Menu linksonder, binnen bereik van de duim (shared/menu.js): alleen een knop met een huisje
-   naar Thuis. Zweeft los, zonder balk, zodat het scherm zelf vrij blijft.
-   --menu-hoogte is de ruimte die het onderin inneemt. */
-.menu {
-  position: fixed;
-  left: calc(12px + env(safe-area-inset-left));
-  bottom: calc(12px + env(safe-area-inset-bottom));
-  z-index: 10;
-  font-family: var(--font); /* ook in de planner (die heeft zelf een ander lettertype) */
-  -webkit-font-smoothing: none;
-}
-.menu-thuis {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-width: 150px;
-  height: 44px;
-  padding: 0 20px;
-  background: var(--papier);
-  color: var(--inkt);
-  border: var(--rand) solid var(--inkt);
-  box-shadow: var(--schaduw);
-  font-size: 11px;
-  line-height: 1;
-  text-decoration: none;
-  white-space: nowrap;
-  touch-action: manipulation;
-}
-.menu-thuis:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--inkt); }
-
 /* "Terug" linksboven op de markt en in de bakkerij (shared/terug.js) */
 .terug-knop {
   position: absolute;
@@ -123,9 +92,6 @@ p { margin: 0 0 12px; }
   touch-action: manipulation;
 }
 .terug-knop:active { transform: translate(3px, 3px); box-shadow: none; }
-
-/* Het hoofdscherm heeft geen menu (daar staan de kaarten al), dus ook geen ruimte ervoor */
-body:not(:has(nav.menu)) { --menu-hoogte: 0px; }
 
 /* Homepage */
 .home-kop { text-align: center; margin: 8px 0 20px; }
