@@ -1,8 +1,11 @@
-// Feestelijke melding na een potje waarin je Dexter of Willem hebt vrijgespeeld.
-// Verschijnt alleen in het potje waarin het record over de grens (KAT_PUNTEN) gaat;
-// daarna woont de kat op de boerderij en komt de melding niet meer terug.
-// Test: spel/?unlock=dexter, ?unlock=willem of ?unlock=beide (dan bij elk einde van een potje).
-import { katPlaatje } from './spel-sprites.js';
+// Feestelijke meldingen met confetti:
+//  - na een potje waarin je Dexter of Willem hebt vrijgespeeld (alleen in het potje waarin het record
+//    over de grens (KAT_PUNTEN) gaat; daarna woont de kat op de boerderij en komt de melding niet meer terug);
+//  - als je een achievement haalt (spel-achievements.js), op elke pagina, met de munten die je krijgt.
+// Meerdere meldingen komen netjes na elkaar.
+// Test: spel/?unlock=dexter, ?unlock=willem of ?unlock=beide (dan bij elk einde van een potje),
+//       achievements/?feest=vijfVlaaien (een achievement, er wordt niks bewaard).
+import { katPlaatje, plaatjeUrl } from './spel-sprites.js';
 import { geluid } from './spel-geluid.js';
 import { KATTEN } from './spel-markt.js';
 
@@ -13,21 +16,54 @@ const KLEUREN = ['#e43b44', '#fee761', '#63c74d', '#8fd3ff', '#f77622', '#ff77a8
 const PIXEL = 4; // confetti in blokjes van 4 css-pixels
 
 let laag = null;
+const wachtrij = [];
 
 /** Toon na elkaar een feestmelding voor elke nieuwe kat (sleutels uit KATTEN). */
 export function vierUnlocks(katten) {
-  const rij = [...katten];
-  const volgende = () => {
-    const kat = rij.shift();
-    if (kat) toonMelding(kat, volgende);
-  };
+  for (const kat of katten) {
+    const { naam, tekst } = KATTEN[kat];
+    wachtrij.push({
+      hoera: 'Hoera!',
+      titel: `Je hebt ${naam} unlocked!`,
+      tekst: `${naam} komt op je boerderij wonen. ${tekst}`,
+      plaatje: katPlaatje(kat, 'zit').toDataURL(),
+      alt: naam,
+      klasse: 'unlock-kat',
+    });
+  }
   volgende();
 }
 
-function toonMelding(kat, klaar) {
-  laag?.sluit();
-  const { naam, tekst } = KATTEN[kat];
+/** Icoontje van een achievement als url (sprite of kat). */
+export const achievementPlaatje = (a) =>
+  a.icoon.startsWith('kat:') ? katPlaatje(a.icoon.slice(4), 'zit').toDataURL() : plaatjeUrl(a.icoon);
 
+/**
+ * Een feestmelding per nieuw achievement (uit controleer/telBak/... in spel-achievements.js).
+ * `klaar` wordt aangeroepen als de laatste melding weg is.
+ */
+export function vierAchievements(lijst, klaar) {
+  lijst.forEach((a, i) => {
+    wachtrij.push({
+      hoera: 'Achievement unlocked!',
+      titel: a.naam,
+      tekst: a.tekst,
+      plaatje: achievementPlaatje(a),
+      alt: '',
+      klasse: 'unlock-icoon',
+      munten: a.munten,
+      klaar: i === lijst.length - 1 ? klaar : null,
+    });
+  });
+  volgende();
+}
+
+function volgende() {
+  if (laag || !wachtrij.length) return;
+  toonMelding(wachtrij.shift());
+}
+
+function toonMelding({ hoera, titel, tekst, plaatje, alt, klasse, munten, klaar }) {
   const el = document.createElement('div');
   el.className = 'unlock';
   el.setAttribute('role', 'dialog');
@@ -40,31 +76,35 @@ function toonMelding(kat, klaar) {
 
   const kader = document.createElement('div');
   kader.className = 'kader unlock-kader';
-  const hoera = Object.assign(document.createElement('p'), { className: 'unlock-hoera', textContent: 'Hoera!' });
+  const kop = Object.assign(document.createElement('p'), { className: 'unlock-hoera', textContent: hoera });
   const img = document.createElement('img');
-  img.className = 'unlock-kat';
-  img.alt = naam;
-  img.src = katPlaatje(kat, 'zit').toDataURL();
-  const titel = Object.assign(document.createElement('h2'), { id: 'unlockTitel', textContent: `Je hebt ${naam} unlocked!` });
-  const uitleg = Object.assign(document.createElement('p'), { className: 'unlock-tekst', textContent: `${naam} komt op je boerderij wonen. ${tekst}` });
+  img.className = klasse;
+  img.alt = alt;
+  img.src = plaatje;
+  const h2 = Object.assign(document.createElement('h2'), { id: 'unlockTitel', textContent: titel });
+  const uitleg = Object.assign(document.createElement('p'), { className: 'unlock-tekst', textContent: tekst });
+  kader.append(kop, img, h2, uitleg);
+  if (munten) {
+    const beloning = Object.assign(document.createElement('p'), { className: 'unlock-munten' });
+    const muntje = Object.assign(document.createElement('img'), { src: plaatjeUrl('muntje'), className: 'sprite', alt: '' });
+    beloning.append(muntje, `+${munten} munten`);
+    kader.append(beloning);
+  }
   const knop = Object.assign(document.createElement('button'), { className: 'knop groen breed', textContent: 'Jippie!' });
-  kader.append(hoera, img, titel, uitleg, knop);
+  kader.append(knop);
   el.append(doek, kader);
   document.body.append(el);
   geluid.level();
   knop.focus({ preventScroll: true });
 
   const stop = startConfetti(doek);
-  laag = {
-    sluit() {
-      stop();
-      el.remove();
-      laag = null;
-    },
-  };
+  laag = el;
   knop.addEventListener('click', () => {
-    laag?.sluit();
-    klaar();
+    stop();
+    el.remove();
+    laag = null;
+    klaar?.();
+    volgende();
   });
 }
 

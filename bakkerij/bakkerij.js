@@ -8,6 +8,8 @@ import {
 import { plaatjeUrl } from '../spel/spel-sprites.js';
 import { geluid } from '../spel/spel-geluid.js';
 import { boerderijPlaatje } from '../spel/spel-boerderij.js';
+import { telBak, telRuil, controleer } from '../spel/spel-achievements.js';
+import { vierAchievements } from '../spel/spel-unlock.js';
 
 const $ = (id) => document.getElementById(id);
 const rustig = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -136,6 +138,7 @@ async function voerDier(wat, aantal, li) {
   const x = ruil(wat, aantal);
   if (!x) return teken();
   voeren = true;
+  const nieuw = telRuil(wat, x);
   geluid.wakker();
   geluid.tik();
   li.querySelectorAll('button').forEach((b) => { b.disabled = true; });
@@ -177,6 +180,7 @@ async function voerDier(wat, aantal, li) {
   await wacht(800);
   voeren = false;
   teken();
+  if (nieuw.length) vierAchievements(nieuw, teken);
 }
 
 /** Een geheim recept: geen naam, plaatje of ingrediënten, alleen een hint. */
@@ -301,6 +305,8 @@ let terugFocus = null;
 async function bakMet(recept, aantal = 1) {
   if (bezig) return;
   if (!bak(recept, aantal)) return teken();
+  // tellen meteen, het feestje komt pas als het klaar is
+  const nieuw = telBak(recept, aantal);
   bezig = true;
   huidig = recept;
   const r = RECEPTEN[recept];
@@ -411,6 +417,7 @@ async function bakMet(recept, aantal = 1) {
   teken();
   toonKnoppen();
   bezig = false;
+  if (nieuw.length) setTimeout(() => vierAchievements(nieuw, teken), rustig ? 0 : 600);
 }
 
 /**
@@ -489,6 +496,9 @@ $('koopBakkerij').addEventListener('click', () => {
 
 for (const plaatje of document.querySelectorAll('img[data-sprite]')) plaatje.src = plaatjeUrl(plaatje.dataset.sprite);
 teken();
+// Achievements die je al verdiend hebt (bijv. 1000 munten gespaard) krijg je hier ook meteen
+const alGehaald = controleer();
+if (alGehaald.length) vierAchievements(alGehaald, teken);
 // Terug van de markt (of uit een ander tabblad): voorraad opnieuw lezen
 addEventListener('pageshow', () => bezig || teken());
 addEventListener('storage', () => bezig || teken());
