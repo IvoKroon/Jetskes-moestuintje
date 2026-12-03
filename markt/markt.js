@@ -6,6 +6,8 @@ import { plaatjeUrl } from '../spel/spel-sprites.js';
 import { UPGRADES, MAX_NIVEAU, niveau, volgendePrijs, kanKopen as kanUpgraden, koopUpgrade, upgradeSprite } from '../spel/spel-upgrades.js';
 import { bewaar } from '../shared/opslag.js';
 import { geluid } from '../spel/spel-geluid.js';
+import { controleer } from '../spel/spel-achievements.js';
+import { vierAchievements } from '../spel/spel-unlock.js';
 
 const NAMEN = { ...GEWAS_NAMEN, ...RECEPTEN };
 const $ = (id) => document.getElementById(id);
@@ -206,6 +208,10 @@ function kleurSnel() {
 }
 
 function toonAlles() {
+  // Na kopen of verkopen: misschien een achievement gehaald (1000 munten, alle gereedschap, hele boerderij).
+  // De munten erbij staan dan meteen in de beurs; na de laatste melding tekenen we alles nog een keer.
+  const nieuw = controleer();
+  if (nieuw.length) vierAchievements(nieuw, toonAlles);
   toonBeurs();
   toonKraam();
   toonBoerderij();
