@@ -1,6 +1,6 @@
 // De markt als eigen pagina: verkoop je oogst en taarten voor munten en bouw je boerderij uit.
 // De voorraad, munten en katten zijn dezelfde als in het spel (localStorage via spel-markt.js).
-import { voorraad, munten, verkoop, heeftBakkerij, record, PRIJZEN, RECEPTEN, GEWAS_NAMEN, opbrengstVan, prijsTekst } from '../spel/spel-markt.js';
+import { voorraad, munten, verkoop, record, PRIJZEN, RECEPTEN, GEWAS_NAMEN, opbrengstVan, prijsTekst } from '../spel/spel-markt.js';
 import { UNLOCKS, heeft, kanKopen, koop, puntenTekort, unlockIcoon, aantalUnlocks, totaalUnlocks } from '../spel/spel-boerderij.js';
 import { plaatjeUrl } from '../spel/spel-sprites.js';
 import { UPGRADES, MAX_NIVEAU, niveau, volgendePrijs, kanKopen as kanUpgraden, koopUpgrade, upgradeSprite } from '../spel/spel-upgrades.js';
@@ -185,17 +185,6 @@ function toonGereedschap() {
   }
 }
 
-// Is de keuken er, dan staat hier een knop naar de bakkerij.
-function toonBakkerij() {
-  const plek = $('bakkerijPlek');
-  plek.replaceChildren();
-  if (!heeftBakkerij()) return;
-  const a = el('a', 'knop breed');
-  a.href = '../bakkerij/';
-  a.append(img(plaatjeUrl('brood')), 'Naar de bakkerij');
-  plek.append(a);
-}
-
 // Snelknoppen bovenin: groen stipje als je daar nu iets kunt doen.
 function toonSnel() {
   const v = voorraad();
@@ -218,7 +207,6 @@ function kleurSnel() {
 
 function toonAlles() {
   toonBeurs();
-  toonBakkerij();
   toonKraam();
   toonBoerderij();
   toonGereedschap();

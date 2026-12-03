@@ -117,9 +117,6 @@ body { background: var(--gras-donker); }
 }
 .bezit img { width: 44px; height: 36px; object-fit: contain; }
 
-.markt-links { display: grid; gap: 12px; }
-.markt-links:empty { display: none; }
-.markt-links img { width: 28px; height: 28px; }
 
 /* Gereedschap: niveau als drie blokjes onder de naam */
 .niveau { display: flex; gap: 4px; margin: 4px 0 0; }
