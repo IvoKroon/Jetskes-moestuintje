@@ -37,20 +37,50 @@ h2 { font-size: 12px; margin-bottom: 10px; }
 .oogst img { width: 36px; height: 36px; }
 .oogst .leeg { opacity: 0.35; }
 
-/* Van je dieren: graan voor eieren, appels voor geitenmelk */
+/* Dieren voeren: graan voor de kippen (eieren), appels voor de geitjes (geitenmelk) */
 .dieren { background: #fff6e0; }
 .ruilen { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
 .ruilen li { border: 3px solid var(--inkt); background: var(--wit); padding: 8px; display: grid; gap: 8px; }
 .ruilen .op-slot { opacity: 0.6; }
+.ruilen .op-slot .dier { filter: grayscale(1); }
+.dier-kop { display: flex; align-items: center; gap: 12px; }
+/* het dier groot in een stukje gras, met ruimte erboven voor vallend voer en een ballonnetje */
+.dier-plek {
+  position: relative; flex: none; width: 72px; height: 64px;
+  display: flex; align-items: flex-end; justify-content: center;
+  background: linear-gradient(transparent 70%, var(--gras) 70%);
+  border: 3px solid var(--inkt); background-color: #bfe7ff;
+}
+.dier-plek .dier { height: 40px; width: auto; margin-bottom: 4px; }
+.dier-plek .slotje { right: -8px; bottom: -8px; }
+.dier-naam strong { display: block; font-weight: normal; font-size: 11px; margin-bottom: 4px; }
+.dier-naam small { display: block; font-size: 9px; line-height: 1.6; }
 .som { display: flex; align-items: center; gap: 4px; font-size: 11px; }
-.som img { width: 32px; height: 32px; }
+.som img { width: 28px; height: 28px; }
 .som .pijl { margin: 0 6px; }
 .som .heb {
   margin-left: auto; min-width: 30px; padding: 4px; text-align: center;
   font-size: 10px; background: var(--geel); border: 3px solid var(--inkt);
 }
 .ruil-knoppen { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.ruil-knoppen .knop { min-height: 44px; padding: 8px; font-size: 10px; }
+.ruil-knoppen .knop { min-height: 44px; padding: 8px; font-size: 10px; gap: 4px; }
+.ruil-knoppen .knop img { width: 20px; height: 20px; }
+.gevoerd { color: var(--gras-donker); }
+.voer-tip { opacity: 0.7; }
+
+/* Het voeren zelf */
+.vallers { position: absolute; inset: 0; pointer-events: none; }
+.valler { position: absolute; left: 50%; bottom: 6px; width: 14px; height: 14px; margin-left: -7px; opacity: 0; }
+.ballon {
+  position: absolute; left: 50%; top: -22px; transform: translateX(-50%); white-space: nowrap;
+  padding: 3px 5px; font-size: 8px; background: var(--wit); border: 3px solid var(--inkt); z-index: 2;
+}
+.uit {
+  position: absolute; right: -14px; bottom: -6px; z-index: 2;
+  display: flex; align-items: center; gap: 2px; padding: 2px 4px;
+  font-size: 9px; background: var(--geel); border: 3px solid var(--inkt);
+}
+.uit img { width: 20px; height: 20px; }
 
 /* Recepten: een kaartje per taart */
 .recepten { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 16px; }
@@ -130,6 +160,23 @@ h2 { font-size: 12px; margin-bottom: 10px; }
 .bak-knoppen { display: grid; gap: 12px; margin-top: 12px; }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* voeren: het voer valt naar het dier, er springt een ei uit, gevoerde regel knippert even */
+  .valler { animation: val 450ms steps(5) calc(var(--i) * 70ms) forwards; }
+  @keyframes val {
+    0% { opacity: 1; transform: translate(var(--x), -60px); }
+    90% { opacity: 1; transform: translate(calc(var(--x) / 2), 0); }
+    100% { opacity: 0; transform: translate(calc(var(--x) / 2), 0); }
+  }
+  .ballon { animation: pop 300ms steps(3); }
+  .uit { animation: ei 400ms steps(4); }
+  @keyframes ei {
+    0% { transform: translate(-24px, -10px) scale(0.3); }
+    60% { transform: translateY(-10px) scale(1.2); }
+    100% { transform: none; }
+  }
+  .gevoerd { animation: knipper 900ms steps(2) 2; }
+  @keyframes knipper { 50% { opacity: 0.4; } }
+  .ruilen li.kan:not(.aan-het-eten) .dier { animation: wip 1.4s steps(2) infinite; }
   .vlieger { animation: erin 520ms steps(6) calc(var(--i) * 160ms) forwards; }
   @keyframes erin {
     0% { opacity: 1; transform: translate(var(--x), 0) scale(1); }
@@ -182,4 +229,5 @@ h2 { font-size: 12px; margin-bottom: 10px; }
 @media (prefers-reduced-motion: reduce) {
   .vlieger { display: none; }
   .glinster { display: none; }
+  .valler { display: none; }
 }
