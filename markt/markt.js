@@ -2,6 +2,7 @@
 // De voorraad, munten en katten zijn dezelfde als in het spel (localStorage via spel-markt.js).
 import { voorraad, munten, verkoop, record, PRIJZEN, RECEPTEN, GEWAS_NAMEN, opbrengstVan, prijsTekst } from '../spel/spel-markt.js';
 import { UNLOCKS, heeft, kanKopen, koop, puntenTekort, unlockIcoon, aantalUnlocks, totaalUnlocks } from '../spel/spel-boerderij.js';
+import { KAMERS, MAX_UPGRADES, kamerUpgrades, volgendeKamerPrijs, kanVerbouwen, verbouw } from '../spel/spel-boerderij.js';
 import { plaatjeUrl } from '../spel/spel-sprites.js';
 import { UPGRADES, MAX_NIVEAU, niveau, volgendePrijs, kanKopen as kanUpgraden, koopUpgrade, upgradeSprite } from '../spel/spel-upgrades.js';
 import { bewaar } from '../shared/opslag.js';
@@ -147,6 +148,51 @@ function toonBoerderij() {
   }
 }
 
+// Niveau-blokjes onder de naam (zelfde als bij het gereedschap)
+function blokjes(n, max) {
+  const sterren = el('span', 'niveau');
+  sterren.setAttribute('role', 'img');
+  sterren.setAttribute('aria-label', `niveau ${n} van ${max}`);
+  for (let i = 0; i < max; i++) sterren.append(el('i', i < n ? 'aan' : ''));
+  return sterren;
+}
+
+// Verbouwen: de keuken, badkamer en gym die je al hebt 3 keer upgraden (spel/spel-kamers.js).
+// Elke upgrade maakt de kamer op de boerderij groter en de bonus sterker.
+function toonVerbouwen() {
+  const lijst = $('verbouwLijst');
+  lijst.replaceChildren();
+  for (const k of KAMERS) {
+    if (!heeft(k.id)) continue;
+    const n = kamerUpgrades(k.id);
+    const klaar = n >= MAX_UPGRADES;
+    const uitleg = klaar ? `${k.upgrades[n - 1]} Helemaal klaar!` : `Upgrade ${n + 1}: ${k.upgrades[n]}`;
+    const foto = img(unlockIcoon(k.id).toDataURL(), 'sprite icoon');
+    let rechts;
+    if (klaar) {
+      rechts = el('span', 'punten klaar', 'Klaar!');
+    } else {
+      const prijs = volgendeKamerPrijs(k.id);
+      rechts = prijsKnop({
+        prijs,
+        kan: kanVerbouwen(k.id),
+        label: `Maak de ${k.naam.toLowerCase()} groter voor ${prijs} munten`,
+        opKlik: () => {
+          if (!verbouw(k.id)) return;
+          geluid.wakker();
+          geluid.level();
+          plop(`-${prijs}`);
+          toonAlles();
+        },
+      });
+    }
+    const klasse = ['van-jou', !klaar && kanVerbouwen(k.id) ? 'kan' : ''].join(' ');
+    lijst.append(rij({ klasse, foto, naam: k.naam, bij: blokjes(n, MAX_UPGRADES), uitleg, rechts }));
+  }
+  const leeg = !lijst.children.length;
+  for (const id of ['verbouwKop', 'verbouwUitleg', 'verbouwLijst']) $(id).hidden = leeg;
+}
+
 // Gereedschap: blijvende upgrades voor het spel, elk met 3 niveaus (spel/spel-upgrades.js).
 function toonGereedschap() {
   const lijst = $('gereedschapLijst');
@@ -190,7 +236,7 @@ function toonSnel() {
   const v = voorraad();
   const zet = (naar, aan) => document.querySelector(`.snel a[data-naar="${naar}"]`).classList.toggle('stip', aan);
   zet('kraamKader', Object.keys(PRIJZEN).some((g) => NAMEN[g] && opbrengstVan(g, v[g] ?? 0) > 0));
-  zet('boerderij', UNLOCKS.some((u) => kanKopen(u.id)));
+  zet('boerderij', UNLOCKS.some((u) => kanKopen(u.id)) || KAMERS.some((k) => kanVerbouwen(k.id)));
   zet('gereedschap', UPGRADES.some((u) => kanUpgraden(u.id)));
 }
 
@@ -209,6 +255,7 @@ function toonAlles() {
   toonBeurs();
   toonKraam();
   toonBoerderij();
+  toonVerbouwen();
   toonGereedschap();
   toonSnel();
   kleurSnel();

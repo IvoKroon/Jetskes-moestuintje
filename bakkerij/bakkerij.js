@@ -3,7 +3,7 @@
 import {
   RECEPTEN, GEWAS_NAMEN, RUILEN, BAKKERIJ_PRIJS,
   voorraad, munten, kanBakken, bak, beurs, heeftBakkerij, koopBakkerij,
-  heeftDier, kanRuilen, ruil, losseWaarde, receptBekend, KATTEN, KAT_PUNTEN,
+  heeftDier, kanRuilen, ruil, losseWaarde, receptBekend, KATTEN, KAT_PUNTEN, prijsVan,
 } from '../spel/spel-markt.js';
 import { plaatjeUrl } from '../spel/spel-sprites.js';
 import { geluid } from '../spel/spel-geluid.js';
@@ -132,7 +132,7 @@ function tekenRecept(recept, v) {
   const klaar = v[recept] ?? 0;
   if (klaar) plaatje.append(el('span', 'stapel', `${klaar}`));
   const naam = el('div', 'recept-naam');
-  naam.append(el('strong', '', r.naam), el('small', '', `markt: ${r.prijs} munten`), el('small', 'winst', `los maar ${losWaard(recept)}`));
+  naam.append(el('strong', '', r.naam), el('small', '', `markt: ${prijsVan(recept)} munten`), el('small', 'winst', `los maar ${losWaard(recept)}`));
   if (r.geheim) naam.prepend(el('small', 'verklapt', `Geheim van ${KATTEN[r.geheim].naam}`));
   kop.append(plaatje, naam);
 
@@ -190,11 +190,11 @@ function tekenPlank(v) {
   lijst.replaceChildren();
   let stuks = 0;
   let waard = 0;
-  for (const [recept, r] of Object.entries(RECEPTEN)) {
+  for (const recept of Object.keys(RECEPTEN)) {
     const n = v[recept] ?? 0;
     if (!n) continue;
     stuks += n;
-    waard += n * r.prijs;
+    waard += n * prijsVan(recept);
     const li = el('li');
     li.append(img(recept), el('span', '', `${n}x`));
     li.title = hoeveel(n, recept);
@@ -331,8 +331,8 @@ async function bakMet(recept, aantal = 1) {
   }
   geluid.level();
   $('bakTekst').textContent = veel
-    ? `${hoeveel(aantal, recept)[0].toUpperCase()}${hoeveel(aantal, recept).slice(1)} zijn klaar! Op de markt krijg je er samen ${aantal * r.prijs} munten voor.`
-    : `${r.naam} is klaar! Op de markt krijg je er ${r.prijs} munten voor.`;
+    ? `${hoeveel(aantal, recept)[0].toUpperCase()}${hoeveel(aantal, recept).slice(1)} zijn klaar! Op de markt krijg je er samen ${aantal * prijsVan(recept)} munten voor.`
+    : `${r.naam} is klaar! Op de markt krijg je er ${prijsVan(recept)} munten voor.`;
   teken();
   toonKnoppen();
   bezig = false;

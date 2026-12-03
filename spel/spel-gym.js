@@ -1,5 +1,5 @@
 // De gym-knop: heb je de gym op zolder gebouwd (boerderij, op de markt), dan krijg je in het spel een knop
-// die één keer per 15 seconden alles voor je doet. Jetske springt de tuin in, tilt een halter op en er gaat
+// die één keer per 15 seconden (met upgrades vaker) alles voor je doet. Jetske springt de tuin in, tilt een halter op en er gaat
 // een schokgolf over het veld: elk vakje dat de golf raakt krijgt water (als hij dorst heeft) of wordt geoogst
 // (als hij rijp is), en elk beestje dat hij raakt rent weg. Precies wat je zelf met tikken zou doen, dus de
 // punten en de oogst tellen gewoon mee.
@@ -7,11 +7,14 @@
 // Om te testen: spel/?gym=1 geeft je de knop ook zonder gym, en hij laadt dan in 5 seconden op.
 import { heeft } from './spel-boerderij.js';
 import { KLEUR } from './spel-sprites.js';
+import { GYM_ELKE, kamerUpgrades } from './spel-kamers.js';
 
 export const TEST_GYM = new URLSearchParams(location.search).get('gym') === '1';
 
 export const GYM = {
-  elke: TEST_GYM ? 5 : 15, // seconden gewoon spelen tussen twee keer (tijdens frenzy en pauze telt het niet)
+  // seconden gewoon spelen tussen twee keer (tijdens frenzy en pauze telt het niet);
+  // 15, met upgrades van de gym 12, 9 of 6 (zie spel-kamers.js)
+  elke: TEST_GYM ? 5 : GYM_ELKE[kamerUpgrades('gym')],
   til: 0.45, // na zoveel seconden tilt Jetske de halter op en begint de schokgolf
   golfSnel: 75, // de golf wordt zoveel pixels per seconde groter
   duur: 1.7, // zo lang staat Jetske in de tuin

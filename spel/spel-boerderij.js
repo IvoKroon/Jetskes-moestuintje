@@ -5,6 +5,7 @@
 import { lees, bewaar } from '../shared/opslag.js';
 import { munten, heeftBakkerij, koopBakkerij, eigenKatten, record, BAKKERIJ_PRIJS, KAT_PUNTEN } from './spel-markt.js';
 import { KLEUR, katPlaatje, plaatje } from './spel-sprites.js';
+import { KAMERS, MAX_UPGRADES, GROEI, kamerUpgrades, volgendeKamerPrijs, gekochteUpgrades } from './spel-kamers.js';
 
 // Volgorde = volgorde in de winkel. Prijzen lopen op: eerst kleine dingen, de gym is het grote spaardoel.
 export const UNLOCKS = [
@@ -45,6 +46,23 @@ export function koop(id) {
   if (id === 'keuken') return koopBakkerij();
   bewaar('spel.munten', munten() - PER_ID[id].prijs);
   bewaar('spel.boerderij', [...gekocht(), id]);
+  return true;
+}
+
+// ---------- Verbouwen: keuken, badkamer en gym 3 keer upgraden (zie spel-kamers.js) ----------
+export { KAMERS, MAX_UPGRADES, kamerUpgrades, volgendeKamerPrijs };
+
+/** Kan de volgende upgrade van deze kamer nu gekocht worden? Alleen als de kamer er al is. */
+export const kanVerbouwen = (id) => {
+  const prijs = volgendeKamerPrijs(id);
+  return heeft(id) && prijs != null && munten() >= prijs;
+};
+
+/** Koopt de volgende upgrade van een kamer. Geeft true als het gelukt is. */
+export function verbouw(id) {
+  if (!kanVerbouwen(id)) return false;
+  bewaar('spel.munten', munten() - volgendeKamerPrijs(id));
+  bewaar('spel.kamers', { ...gekochteUpgrades(), [id]: kamerUpgrades(id) + 1 });
   return true;
 }
 
@@ -248,7 +266,8 @@ let omlaag = 0;
 export function zetOmlaag(rijen) {
   omlaag = Math.max(0, Math.round(rijen));
 }
-const tuinDiep = (H, onder) => Math.max(0, Math.min(TUIN_DIEP - omlaag, H - onder - HOOGTE - 12));
+// Een geüpgraded huis is hoger (zie huisMaten): dan blijft er ook meer lucht boven de tekening over.
+const tuinDiep = (H, onder) => Math.max(0, Math.min(TUIN_DIEP - omlaag, H - onder - HOOGTE - 12 - huisMaten().groei));
 const luchtBoven = (H, onder) => Math.max(0, H - onder - HOOGTE - tuinDiep(H, onder));
 
 /**
@@ -320,7 +339,27 @@ function gras(ctx, W) {
 }
 
 // Het huis in doorsnede: zolder (gym), middelste verdieping (badkamer), beneden (keuken).
+// Dit zijn de maten zonder upgrades; de vloer van de keuken (beneden[1]) blijft altijd op dezelfde plek.
 const HUIS = { b: 52, zolder: [18, 37], midden: [40, 54], beneden: [57, 72] };
+
+/**
+ * De maten van het huis met de upgrades erbij: elke upgrade maakt die kamer GROEI rijen hoger, en alles
+ * erboven schuift mee omhoog. Het huis groeit dus de lucht in. groei = hoeveel rijen hoger in totaal.
+ */
+function huisMaten() {
+  const n = { keuken: kamerUpgrades('keuken'), badkamer: kamerUpgrades('badkamer'), gym: kamerUpgrades('gym') };
+  const k = n.keuken * GROEI;
+  const ba = n.badkamer * GROEI;
+  const g = n.gym * GROEI;
+  return {
+    n,
+    b: HUIS.b,
+    beneden: [HUIS.beneden[0] - k, HUIS.beneden[1]],
+    midden: [HUIS.midden[0] - k - ba, HUIS.midden[1] - k],
+    zolder: [HUIS.zolder[0] - k - ba - g, HUIS.zolder[1] - k - ba],
+    groei: k + ba + g,
+  };
+}
 
 function kaleKamer(ctx, x, y, w, h) {
   rect(ctx, 'e', x, y, w, h);
@@ -343,7 +382,9 @@ function lamp(ctx, x, y) {
 }
 
 // Woont Willem in de keuken, dan hangt er geen lampje boven zijn mandje: zijn aureooltje geeft licht genoeg.
-function keuken(ctx, x, y, w, h, t, willem = false) {
+// n = hoe vaak de keuken geüpgraded is: dan is hij hoger en komt er steeds meer bij
+// (1: rekje met pannen, 2: klokje, 3: tweede oven en een slinger).
+function keuken(ctx, x, y, w, h, t, willem = false, n = 0) {
   rect(ctx, 'w', x, y, w, h);
   // tegeltjes
   for (let ty = y + 5; ty < y + h - 6; ty += 3)
@@ -365,15 +406,61 @@ function keuken(ctx, x, y, w, h, t, willem = false) {
   rect(ctx, 'h', x + 11, y, 3, 3);
   // stoom uit de oven
   if (t % 4 < 2) rect(ctx, 's', x + 7, y + h - 15 - (t % 2), 1, 2);
+  if (n >= 1) {
+    // rekje aan het plafond met een pannetje, een pollepel en een gardetje boven het aanrecht
+    const ry = n >= 3 ? y + 3 : y;
+    rect(ctx, 'F', x + 17, ry, 13, 1);
+    rect(ctx, 'F', x + 17, ry + 1, 4, 2); // pannetje
+    rect(ctx, 'k', x + 18, ry + 1, 2, 1);
+    rect(ctx, 'b', x + 23, ry + 1, 1, 1); // pollepel
+    rect(ctx, 'b', x + 22, ry + 2, 3, 2);
+    rect(ctx, 's', x + 27, ry + 1, 1, 1); // garde
+    rect(ctx, 's', x + 26, ry + 2, 3, 2);
+    rect(ctx, 'w', x + 27, ry + 2, 1, 1);
+  }
+  if (n >= 2) {
+    // klokje aan de muur, de wijzer tikt rond
+    const kx = x + 30;
+    const ky = y + 1;
+    rect(ctx, 'k', kx + 1, ky, 3, 5);
+    rect(ctx, 'k', kx, ky + 1, 5, 3);
+    rect(ctx, 'w', kx + 1, ky + 1, 3, 3);
+    rect(ctx, 'k', kx + 2, ky + 2, 1, 1);
+    const [dx, dy] = [[0, -1], [1, 0], [0, 1], [-1, 0]][Math.floor(t / 4) % 4];
+    rect(ctx, 'r', kx + 2 + dx, ky + 2 + dy, 1, 1);
+  }
+  if (n >= 3) {
+    // tweede oven boven de eerste: een echte bakkerskeuken
+    ctx.drawImage(plaatje(t % 2 ? 'oven' : 'ovenAan'), x + 3, y + h - 22, 10, 10);
+    // vlaggetjesslinger langs het plafond
+    const kleuren = ['r', 'y', 'u', 'p', 'g'];
+    rect(ctx, 'k', x + 17, y, w - 18, 1);
+    for (let i = 0; i < 5; i++) {
+      const fx = x + 18 + i * 6;
+      rect(ctx, kleuren[i], fx, y + 1, 3, 1);
+      rect(ctx, kleuren[i], fx + 1, y + 2, 1, 1);
+    }
+  }
 }
 
-function badkamer(ctx, x, y, w, h, t) {
+// n = hoe vaak de badkamer geüpgraded is (1: handdoekjes, 2: douche boven het bad, 3: badeendje en een kleedje).
+function badkamer(ctx, x, y, w, h, t, n = 0) {
   for (let ty = y; ty < y + h; ty++) rect(ctx, ty % 3 ? 'i' : 'j', x, ty, w, 1);
   for (let tx = x + 2; tx < x + w; tx += 4) rect(ctx, 'j', tx, y, 1, h);
   lamp(ctx, x + 10, y);
   // bad met belletjes
   const bx = x + 17;
   const bv = y + h;
+  if (n >= 2) {
+    // douche: een buis langs de muur met een sproeikop, en straaltjes water in het bad
+    rect(ctx, 's', bx + 19, bv - 20, 1, 13);
+    rect(ctx, 's', bx + 14, bv - 20, 6, 1);
+    rect(ctx, 'F', bx + 12, bv - 20, 4, 2);
+    for (let i = 0; i < 4; i++) {
+      const val = (t * 2 + i * 3) % 10;
+      rect(ctx, i % 2 ? 'u' : 'l', bx + 12 + i, bv - 17 + val, 1, 2);
+    }
+  }
   rect(ctx, 'k', bx, bv - 7, 21, 6);
   rect(ctx, 'w', bx + 1, bv - 6, 19, 4);
   rect(ctx, 'u', bx + 1, bv - 6, 19, 1);
@@ -395,9 +482,32 @@ function badkamer(ctx, x, y, w, h, t) {
   rect(ctx, 'b', x + 12, y + h - 3, 3, 3);
   rect(ctx, 'g', x + 11, y + h - 6, 5, 3);
   rect(ctx, 'G', x + 13, y + h - 7, 1, 2);
+  if (n >= 1) {
+    // rekje met twee handdoekjes boven het bad
+    const hy = bv - 17;
+    rect(ctx, 'F', bx + 1, hy, 10, 1);
+    rect(ctx, 'p', bx + 2, hy + 1, 3, 4);
+    rect(ctx, 'w', bx + 2, hy + 4, 3, 1);
+    rect(ctx, 'r', bx + 7, hy + 1, 3, 3);
+    rect(ctx, 'w', bx + 7, hy + 3, 3, 1);
+  }
+  if (n >= 3) {
+    // badeendje dobbert op het water, en een rond kleedje voor het bad
+    const dob = t % 4 < 2 ? 0 : 1;
+    rect(ctx, 'y', bx + 6, bv - 9 + dob, 3, 2);
+    rect(ctx, 'y', bx + 7, bv - 10 + dob, 2, 1);
+    rect(ctx, 'o', bx + 9, bv - 10 + dob, 1, 1);
+    rect(ctx, 'k', bx + 8, bv - 10 + dob, 1, 1);
+    rect(ctx, 'p', x + 1, bv - 1, 14, 1);
+    // sterretjes: alles blinkt
+    if (t % 6 < 3) rect(ctx, 'w', x + 9, y + 3, 1, 1);
+    if (t % 6 >= 3) rect(ctx, 'y', bx + 3, bv - 4, 1, 1);
+  }
 }
 
-function gym(ctx, x0, y, w, h, t, inZolder) {
+// n = hoe vaak de gym geüpgraded is (1: spiegel, 2: bokszak, 3: gouden beker en een gouden kettlebell).
+// De zolder is een driehoek: hoog in de kamer is alleen in het midden ruimte.
+function gym(ctx, x0, y, w, h, t, inZolder, n = 0) {
   // muur in warm licht, alleen binnen de schuine kap
   for (let ty = y; ty < y + h; ty++) {
     const [l, r] = inZolder(ty);
@@ -405,6 +515,39 @@ function gym(ctx, x0, y, w, h, t, inZolder) {
   }
   lamp(ctx, x0 + w / 2, y);
   const vloer = y + h;
+  if (n >= 1) {
+    // grote spiegel aan de muur boven het bankje
+    rect(ctx, 'b', x0 + 13, vloer - 19, 14, 7);
+    rect(ctx, 'l', x0 + 14, vloer - 18, 12, 5);
+    rect(ctx, 'w', x0 + 15, vloer - 17, 1, 3);
+    rect(ctx, 'w', x0 + 17, vloer - 17, 1, 1);
+  }
+  if (n >= 2) {
+    // bokszak aan een ketting uit het dak, rechts boven het rekje; hij zwiept een beetje heen en weer
+    const kx = x0 + 32;
+    let top = vloer - 19;
+    while (top > y && inZolder(top - 1)[1] > kx + 1) top--;
+    rect(ctx, 'F', kx, top, 1, vloer - 18 - top);
+    const bx = kx - 2 + (t % 6 < 3 ? 0 : 1);
+    rect(ctx, 'R', bx, vloer - 18, 5, 1);
+    rect(ctx, 'r', bx, vloer - 17, 5, 7);
+    rect(ctx, 'R', bx + 4, vloer - 17, 1, 7);
+    rect(ctx, 'w', bx + 1, vloer - 15, 1, 3);
+    rect(ctx, 'R', bx, vloer - 10, 5, 1);
+  }
+  if (n >= 3) {
+    // gouden beker op een plankje boven de spiegel, die af en toe blinkt
+    const bx = x0 + 18;
+    const by = vloer - 27;
+    rect(ctx, 'b', bx - 2, by + 7, 9, 1);
+    rect(ctx, 'h', bx, by, 5, 3);
+    rect(ctx, 'h', bx + 1, by + 3, 3, 1);
+    rect(ctx, 'h', bx + 2, by + 4, 1, 2);
+    rect(ctx, 'h', bx + 1, by + 6, 3, 1);
+    rect(ctx, 'h', bx - 1, by, 1, 2);
+    rect(ctx, 'h', bx + 5, by, 1, 2);
+    rect(ctx, t % 4 < 2 ? 'w' : 'y', bx + 1, by + 1, 1, 1);
+  }
   // yogamat
   rect(ctx, 'L', x0 + 2, vloer - 1, 11, 1);
   // bankje met halter die op en neer gaat
@@ -425,17 +568,20 @@ function gym(ctx, x0, y, w, h, t, inZolder) {
     rect(ctx, 'F', x0 + 33, hy + 1, 2, 1);
     rect(ctx, 'k', x0 + 35, hy, 2, 3);
   }
-  // kettlebell
-  rect(ctx, 'k', x0 + 6, vloer - 5, 4, 4);
-  rect(ctx, 'k', x0 + 7, vloer - 7, 2, 1);
-  rect(ctx, 'k', x0 + 6, vloer - 6, 1, 1);
-  rect(ctx, 'k', x0 + 9, vloer - 6, 1, 1);
+  // kettlebell (op niveau 3 komt er een gouden naast)
+  const bellen = n >= 3 ? [['k', 6], ['h', 10]] : [['k', 6]];
+  for (const [kl, bx] of bellen) {
+    rect(ctx, kl, x0 + bx, vloer - 5, 4, 4);
+    rect(ctx, kl, x0 + bx + 1, vloer - 7, 2, 1);
+    rect(ctx, kl, x0 + bx, vloer - 6, 1, 1);
+    rect(ctx, kl, x0 + bx + 3, vloer - 6, 1, 1);
+  }
 }
 
-function huis(ctx, hx, b, t) {
-  const W = HUIS.b;
+function huis(ctx, hx, b, t, M = huisMaten()) {
+  const W = M.b;
   const midden = hx + W / 2;
-  const [zt, zb] = HUIS.zolder;
+  const [zt, zb] = M.zolder;
   // breedte van de zolder op rij y: schuine kap van de nok (zt-4) naar de dakgoot (zb+2)
   const kap = (y) => {
     const p = (y - (zt - 6)) / (zb + 2 - (zt - 6));
@@ -452,7 +598,7 @@ function huis(ctx, hx, b, t) {
     const [l, r] = kap(y);
     return [Math.max(l + 1, hx + 2), Math.min(r - 1, hx + W - 2)];
   };
-  if (b.has('gym')) gym(ctx, hx + 2, zt, W - 4, zb - zt, t, binnen);
+  if (b.has('gym')) gym(ctx, hx + 2, zt, W - 4, zb - zt, t, binnen, M.n.gym);
   else {
     for (let y = zt; y < zb; y++) {
       const [l, r] = binnen(y);
@@ -466,22 +612,22 @@ function huis(ctx, hx, b, t) {
   rect(ctx, 'D', midden - 1, zt - 8, 2, 2);
 
   // muren en vloeren
-  rect(ctx, 'M', hx, zb, W, HUIS.beneden[1] - zb + 1);
+  rect(ctx, 'M', hx, zb, W, M.beneden[1] - zb + 1);
   rect(ctx, 'f', hx - 1, zb, W + 2, 3); // vloer zolder
-  rect(ctx, 'f', hx - 1, HUIS.midden[1], W + 2, 3);
-  rect(ctx, 'B', hx - 2, HUIS.beneden[1], W + 4, 3); // fundering
-  for (let y = zb + 4; y < HUIS.beneden[1]; y += 4) {
+  rect(ctx, 'f', hx - 1, M.midden[1], W + 2, 3);
+  rect(ctx, 'B', hx - 2, M.beneden[1], W + 4, 3); // fundering
+  for (let y = zb + 4; y < M.beneden[1]; y += 4) {
     rect(ctx, 'm', hx, y, 2, 1);
     rect(ctx, 'm', hx + W - 2, y, 2, 1);
   }
 
   const kx = hx + 2;
   const kw = W - 4;
-  const [my, mb] = HUIS.midden;
-  if (b.has('badkamer')) badkamer(ctx, kx, my, kw, mb - my, t);
+  const [my, mb] = M.midden;
+  if (b.has('badkamer')) badkamer(ctx, kx, my, kw, mb - my, t, M.n.badkamer);
   else kaleKamer(ctx, kx, my, kw, mb - my);
-  const [by, bb] = HUIS.beneden;
-  if (b.has('keuken')) keuken(ctx, kx, by, kw, bb - by, t, b.has('willem'));
+  const [by, bb] = M.beneden;
+  if (b.has('keuken')) keuken(ctx, kx, by, kw, bb - by, t, b.has('willem'), M.n.keuken);
   else kaleKamer(ctx, kx, by, kw, bb - by);
 
   // ladder door het huis
@@ -522,7 +668,7 @@ function willemInHuis(ctx, hx, t, nu = performance.now()) {
     return;
   }
   // af en toe droomt hij dat hij geaaid wordt; de rest van de tijd zweven er z'jes omhoog
-  if (t % 40 >= 24) droomWolkje(ctx, hx, t);
+  if (t % 40 >= 24) droomWolkje(ctx, hx, t, huisMaten().groei);
   else if (t % 8 < 6) {
     const f = t % 8 % 3;
     const zx = x + 3 - f;
@@ -561,15 +707,17 @@ function belletje(ctx, x, y, n) {
   rect(ctx, 'w', x + 1, y + 1, n, n);
 }
 
-function droomWolkje(ctx, hx, t) {
+// groei = hoeveel hoger het huis is door de upgrades: dan zweeft het wolkje ook hoger.
+function droomWolkje(ctx, hx, t, groei = 0) {
   // belletjes van zijn kop langs de buitenkant van het huis omhoog naar het wolkje
+  // (het onderste belletje blijft bij zijn kop, de rest schuift mee omhoog)
   belletje(ctx, hx + 44, 58, 1);
-  belletje(ctx, hx + 53, 46, 1);
-  belletje(ctx, hx + 52, 28, 2);
-  belletje(ctx, hx + 48, 11, 3);
+  belletje(ctx, hx + 53, 46 - Math.round(groei * 0.5), 1);
+  belletje(ctx, hx + 52, 28 - Math.round(groei * 0.85), 2);
+  belletje(ctx, hx + 48, 11 - groei, 3);
   // het wolkje: wit met een donker randje en ronde hoeken
   const bx = hx + 30;
-  const by = -10;
+  const by = -10 - groei;
   const bw = 23;
   const bh = 17;
   rect(ctx, 'k', bx + 2, by, bw - 4, bh);

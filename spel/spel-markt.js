@@ -4,6 +4,7 @@
 // Alles wordt op het apparaat bewaard (los van de online highscore, die alleen over de score gaat).
 import { lees, bewaar } from '../shared/opslag.js';
 import { plaatjeUrl } from './spel-sprites.js';
+import { keukenWaarde } from './spel-kamers.js';
 
 /** Namen per gewas voor de tekstjes: één radijs, twee radijsjes. */
 export const GEWAS_NAMEN = {
@@ -118,14 +119,23 @@ export function bewaarOogst(gewas, aantal = 1) {
   bewaar('spel.voorraad', v);
 }
 
+/**
+ * Wat één stuk nu op de markt oplevert. Bakkerijspullen worden meer waard als de keuken geüpgraded is
+ * (zie spel-kamers.js), afgerond op hele munten.
+ */
+export function prijsVan(g) {
+  const prijs = PRIJZEN[g] ?? 1;
+  return RECEPTEN[g] ? Math.round(prijs * keukenWaarde()) : prijs;
+}
+
 /** Wat je nu voor een soort krijgt. Bij goedkope dingen (minder dan 1 munt per stuk) alleen hele munten. */
 export function opbrengstVan(gewas, aantal) {
-  return Math.floor(aantal * (PRIJZEN[gewas] ?? 1) + 1e-9);
+  return Math.floor(aantal * prijsVan(gewas) + 1e-9);
 }
 
 /** "8 per stuk" of "5 voor 1 munt" */
 export function prijsTekst(gewas) {
-  const prijs = PRIJZEN[gewas] ?? 1;
+  const prijs = prijsVan(gewas);
   return prijs >= 1 ? `${prijs} per stuk` : `${Math.round(1 / prijs)} voor 1 munt`;
 }
 
@@ -135,7 +145,7 @@ export function verkoop(gewas) {
   const opbrengst = opbrengstVan(gewas, aantal);
   if (!opbrengst) return 0;
   // wat niet een hele munt oplevert (bijv. 3 vlierbessen) blijft in de voorraad
-  const prijs = PRIJZEN[gewas] ?? 1;
+  const prijs = prijsVan(gewas);
   const over = prijs >= 1 ? 0 : aantal - Math.round(opbrengst / prijs);
   if (over > 0) v[gewas] = over;
   else delete v[gewas];
