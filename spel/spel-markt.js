@@ -26,8 +26,6 @@ const GROENTE_PRIJZEN = { graan: 1, radijs: 2, wortel: 2, tomaat: 3, appel: 3, a
 
 // Vlierbessen verkoop je niet: die geef je weg (op de markt, met een eigen knop), of je kookt er jam van.
 export const WEGGEVEN = ['vlierbes'];
-// Aan wie de bessen gaan; elke keer een ander.
-const ONTVANGERS = ['de buren', 'de vogeltjes in de tuin', 'een vriendin', 'oma', 'de juf', 'de kraam naast je'];
 
 // Van je dieren: voer je kippen graan, dan leggen ze eieren; voer je geitjes appels, dan geven ze melk.
 // Eieren en melk verkoop je niet op de markt; ze zijn voor de bakkerij.
@@ -139,7 +137,7 @@ export const weggegeven = () => lees('spel.weggegeven', {}) ?? {};
 
 /**
  * Geeft alles van deze soort weg: uit de voorraad, geen munten ervoor.
- * Geeft { aantal, aan, totaal } terug, of null als er niks weg te geven is.
+ * Geeft { aantal, totaal } terug, of null als er niks weg te geven is.
  */
 export function geefWeg(gewas) {
   if (!WEGGEVEN.includes(gewas)) return null;
@@ -151,8 +149,7 @@ export function geefWeg(gewas) {
   const w = weggegeven();
   w[gewas] = (w[gewas] ?? 0) + aantal;
   bewaar('spel.weggegeven', w);
-  const aan = ONTVANGERS[Math.floor(Math.random() * ONTVANGERS.length)];
-  return { aantal, aan, totaal: w[gewas] };
+  return { aantal, totaal: w[gewas] };
 }
 
 /** Wat je nu voor een soort krijgt. Bij goedkope dingen (minder dan 1 munt per stuk) alleen hele munten. */

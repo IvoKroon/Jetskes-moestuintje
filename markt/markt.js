@@ -88,8 +88,7 @@ function toonKraam() {
   const lijst = $('kraam');
   lijst.replaceChildren();
   if (bedankje) {
-    const { g, aantal, aan, totaal } = bedankje;
-    const uitleg = `${aantal} ${meervoud(g, aantal)} voor ${aan}. Die zijn er blij mee! Al ${totaal} weggegeven.`;
+    const uitleg = 'Zo, die liggen in de vriezer.';
     const li = rij({ klasse: 'bedankje', foto: img(plaatjeUrl('hartje')), naam: 'Weggegeven!', uitleg });
     li.setAttribute('role', 'status');
     lijst.append(li);
