@@ -31,9 +31,9 @@ export const KAMERS = [
     naam: 'Badkamer',
     prijzen: [300, 500, 800],
     upgrades: [
-      'Grotere badkamer: het gietertje komt elke 22 seconden.',
+      'Grotere badkamer met spiegel: het gietertje komt elke 22 seconden.',
       'Met een douche: het gietertje komt elke 15 seconden.',
-      'Een luxe badkamer: het gietertje komt elke 10 seconden!',
+      'Een luxe badkamer met badeend: het gietertje komt elke 10 seconden!',
     ],
   },
   {
@@ -41,9 +41,9 @@ export const KAMERS = [
     naam: 'Gym',
     prijzen: [500, 800, 1200],
     upgrades: [
-      'Grotere gym: de knop laadt in 12 seconden op.',
-      'Met een bokszak: de knop laadt in 9 seconden op.',
-      'Een echte sportschool: de knop laadt in 6 seconden op!',
+      'Grotere gym met een bankje: de knop laadt in 12 seconden op.',
+      'Met een rek vol halters: de knop laadt in 9 seconden op.',
+      'Een echte sportschool met bokszak: de knop laadt in 6 seconden op!',
     ],
   },
 ];
