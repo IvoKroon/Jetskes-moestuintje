@@ -1,17 +1,20 @@
 // De badkamer helpt mee: heb je de nieuwe badkamer op de boerderij (gekocht op de markt),
-// dan komt er ongeveer elke 30 seconden een gietertje dat een dorstig plantje water geeft.
+// dan komt er ongeveer elke 30 seconden (met upgrades vaker) een gietertje dat een dorstig plantje water geeft.
 // Hij kiest het plantje dat het langst dorst heeft. Heeft niemand dorst, dan kijkt hij zo weer.
 // Bij regen en storm doet hij niets: dan krijgen de plantjes al water van de lucht.
 // Dit bestand doet de klok en de tekening; spel.js geeft het water (zie badkamerWater daar).
 // Om te testen: spel/?badkamer=1 laat het gietertje na 3 seconden komen en daarna om de 5 seconden,
 // ook als je de badkamer nog niet hebt.
 import { KLEUR } from './spel-sprites.js';
+import { BADKAMER_TUSSEN, kamerUpgrades } from './spel-kamers.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export const TEST_BADKAMER = new URLSearchParams(location.search).get('badkamer') === '1';
-const EERSTE = TEST_BADKAMER ? [3, 3] : [24, 34]; // seconden spelen tot de eerste keer (tussen ... en ...)
-const TUSSEN = TEST_BADKAMER ? [5, 5] : [26, 34]; // daarna weer na zoveel seconden (ongeveer 30)
+// Ongeveer elke 30 seconden, of vaker als de badkamer geüpgraded is (30, 22, 15, 10; zie spel-kamers.js).
+const midden = BADKAMER_TUSSEN[kamerUpgrades('badkamer')];
+const EERSTE = TEST_BADKAMER ? [3, 3] : [midden * 0.8, midden * 1.13]; // seconden spelen tot de eerste keer (tussen ... en ...)
+const TUSSEN = TEST_BADKAMER ? [5, 5] : [midden * 0.87, midden * 1.13];
 
 // Het verloop van één keer helpen, in seconden: erin zakken, kantelen, gieten, terug en weg.
 const ERIN = 0.25;
