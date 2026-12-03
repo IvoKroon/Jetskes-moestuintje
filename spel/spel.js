@@ -1655,6 +1655,8 @@ function toonGereedschap() {
   const li = $('gereedschap');
   const eigen = eigenUpgrades();
   li.hidden = !eigen.length;
+  // Nog geen gereedschap: niets te tonen (naamLijst([]) geeft undefined en dan crasht het hele spel)
+  if (!eigen.length) return li.replaceChildren();
   li.replaceChildren(
     ...eigen.map((u) => Object.assign(document.createElement('img'), { src: plaatjeUrl(upgradeSprite(u)), className: 'sprite', alt: '' })),
     Object.assign(document.createElement('span'), { textContent: `${naamLijst(eigen.map((u) => u.naam.toLowerCase())).replace(/^./, (c) => c.toUpperCase())} ${eigen.length > 1 ? 'helpen' : 'helpt'} je mee` }),
