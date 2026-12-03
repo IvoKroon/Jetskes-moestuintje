@@ -95,6 +95,23 @@ const EIGEN = {
     'kBbbBbbxbk',
     'kkkkkkkkkk',
   ],
+  // klavertje vier: geluk, kans op dubbele oogst
+  klaver: [
+    '.kkk...kkk..',
+    'kgggk.kgggk.',
+    'kggggkggggk.',
+    'kgggGkGgggk.',
+    '.kkkkGkkkk..',
+    'kgggGkGgggk.',
+    'kggggkggggk.',
+    'kgggkGkgggk.',
+    '.kkk.kGkkk..',
+    '......kGk...',
+    '.......kGk..',
+    '........kk..',
+  ],
+  // klein klavertje dat in het spel omhoog zweeft bij Geluk x2
+  klaverKlein: ['.kk.kk.', 'kggkggk', 'kgggggk', '.kgGgk.', 'kgggggk', 'kggkggk', '.kk.kk.'],
   // vogelverschrikker per niveau: 1 gewoon, 2 grote hoed met lapjes, 3 met een kraai op zijn arm
   vogelverschrikker: [
     '...kkk...',
