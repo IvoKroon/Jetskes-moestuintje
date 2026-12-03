@@ -21,10 +21,13 @@ export const GEWAS_NAMEN = {
   vlierbes: { naam: 'Vlierbes', meer: 'vlierbessen' },
 };
 
-// Muntjes per stuk groente of fruit
-// Graan is goedkoop: er groeit veel van. Vlierbessen pluk je met honderden tegelijk,
-// die zijn bijna niks waard: 100 vlierbessen = 1 munt.
-const GROENTE_PRIJZEN = { graan: 1, radijs: 2, wortel: 2, tomaat: 3, appel: 3, aardbei: 4, komkommer: 5, pompoen: 8, vlierbes: 0.01 };
+// Muntjes per stuk groente of fruit. Graan is goedkoop: er groeit veel van.
+const GROENTE_PRIJZEN = { graan: 1, radijs: 2, wortel: 2, tomaat: 3, appel: 3, aardbei: 4, komkommer: 5, pompoen: 8 };
+
+// Vlierbessen verkoop je niet: die geef je weg (op de markt, met een eigen knop), of je kookt er jam van.
+export const WEGGEVEN = ['vlierbes'];
+// Aan wie de bessen gaan; elke keer een ander.
+const ONTVANGERS = ['de buren', 'de vogeltjes in de tuin', 'een vriendin', 'oma', 'de juf', 'de kraam naast je'];
 
 // Van je dieren: voer je kippen graan, dan leggen ze eieren; voer je geitjes appels, dan geven ze melk.
 // Eieren en melk verkoop je niet op de markt; ze zijn voor de bakkerij.
@@ -107,8 +110,9 @@ export function ruil(wat, aantal = 1) {
   return x;
 }
 
-/** Wat iets los waard is: de marktprijs, of voor eieren en melk wat je ervoor ruilt. */
+/** Wat iets los waard is: de marktprijs, of voor eieren en melk wat je ervoor ruilt. Weggeef-spullen: niks. */
 export function losseWaarde(g) {
+  if (WEGGEVEN.includes(g)) return 0;
   if (PRIJZEN[g] != null) return PRIJZEN[g];
   const r = RUILEN[g];
   return r ? Object.entries(r.voor).reduce((s, [h, n]) => s + n * losseWaarde(h), 0) : 1;
@@ -130,6 +134,27 @@ export function prijsVan(g) {
   return RECEPTEN[g] ? Math.round(prijs * keukenWaarde()) : prijs;
 }
 
+/** Hoeveel je in totaal al hebt weggegeven (per soort, bijv. { vlierbes: 1200 }). */
+export const weggegeven = () => lees('spel.weggegeven', {}) ?? {};
+
+/**
+ * Geeft alles van deze soort weg: uit de voorraad, geen munten ervoor.
+ * Geeft { aantal, aan, totaal } terug, of null als er niks weg te geven is.
+ */
+export function geefWeg(gewas) {
+  if (!WEGGEVEN.includes(gewas)) return null;
+  const v = voorraad();
+  const aantal = v[gewas] ?? 0;
+  if (aantal <= 0) return null;
+  delete v[gewas];
+  bewaar('spel.voorraad', v);
+  const w = weggegeven();
+  w[gewas] = (w[gewas] ?? 0) + aantal;
+  bewaar('spel.weggegeven', w);
+  const aan = ONTVANGERS[Math.floor(Math.random() * ONTVANGERS.length)];
+  return { aantal, aan, totaal: w[gewas] };
+}
+
 /** Wat je nu voor een soort krijgt. Bij goedkope dingen (minder dan 1 munt per stuk) alleen hele munten. */
 export function opbrengstVan(gewas, aantal) {
   return Math.floor(aantal * prijsVan(gewas) + 1e-9);
@@ -142,11 +167,12 @@ export function prijsTekst(gewas) {
 }
 
 export function verkoop(gewas) {
+  if (WEGGEVEN.includes(gewas)) return 0; // vlierbessen: alleen weggeven
   const v = voorraad();
   const aantal = v[gewas] ?? 0;
   const opbrengst = opbrengstVan(gewas, aantal);
   if (!opbrengst) return 0;
-  // wat niet een hele munt oplevert (bijv. 3 vlierbessen) blijft in de voorraad
+  // wat niet een hele munt oplevert blijft in de voorraad
   const prijs = prijsVan(gewas);
   const over = prijs >= 1 ? 0 : aantal - Math.round(opbrengst / prijs);
   if (over > 0) v[gewas] = over;

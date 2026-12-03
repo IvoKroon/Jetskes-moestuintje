@@ -1,6 +1,6 @@
 // De markt als eigen pagina: verkoop je oogst en taarten voor munten en bouw je boerderij uit.
 // De voorraad, munten en katten zijn dezelfde als in het spel (localStorage via spel-markt.js).
-import { voorraad, munten, verkoop, record, PRIJZEN, RECEPTEN, GEWAS_NAMEN, opbrengstVan, prijsTekst } from '../spel/spel-markt.js';
+import { voorraad, munten, verkoop, record, PRIJZEN, RECEPTEN, GEWAS_NAMEN, opbrengstVan, prijsTekst, WEGGEVEN, geefWeg } from '../spel/spel-markt.js';
 import { UNLOCKS, heeft, kanKopen, koop, puntenTekort, unlockIcoon, aantalUnlocks, totaalUnlocks } from '../spel/spel-boerderij.js';
 import { KAMERS, MAX_UPGRADES, kamerUpgrades, volgendeKamerPrijs, kanVerbouwen, verbouw } from '../spel/spel-boerderij.js';
 import { plaatjeUrl } from '../spel/spel-sprites.js';
@@ -59,13 +59,45 @@ function prijsKnop({ prijs, kan, label, opKlik }) {
   return vak;
 }
 
+// Na het weggeven van vlierbessen staat er even een bedankje bovenaan de kraam.
+let bedankje = null;
+let bedankjeTimer;
+
+// Vlierbessen verkoop je niet: die geef je weg met een eigen knop (hartje), zonder munten.
+function weggeefRij(g, n) {
+  const vak = el('div', 'rechts');
+  const knop = el('button', 'knop klein roze');
+  knop.append(img(plaatjeUrl('hartje')), 'Geef weg');
+  knop.setAttribute('aria-label', `Geef ${n} ${meervoud(g, n)} weg`);
+  knop.addEventListener('click', () => {
+    const gift = geefWeg(g);
+    if (!gift) return;
+    geluid.wakker();
+    geluid.hartje();
+    bedankje = { g, ...gift };
+    clearTimeout(bedankjeTimer);
+    bedankjeTimer = setTimeout(() => { bedankje = null; toonKraam(); }, 4000);
+    toonAlles();
+  });
+  vak.append(knop);
+  return rij({ klasse: 'weggeven', foto: img(plaatjeUrl(g)), naam: `${n} ${meervoud(g, n)}`, bij: el('small', '', 'niet te koop'), uitleg: 'Deze geef je weg. Of kook er jam van in de bakkerij.', rechts: vak });
+}
+
 function toonKraam() {
   const v = voorraad();
   const lijst = $('kraam');
   lijst.replaceChildren();
+  if (bedankje) {
+    const { g, aantal, aan, totaal } = bedankje;
+    const uitleg = `${aantal} ${meervoud(g, aantal)} voor ${aan}. Die zijn er blij mee! Al ${totaal} weggegeven.`;
+    const li = rij({ klasse: 'bedankje', foto: img(plaatjeUrl('hartje')), naam: 'Weggegeven!', uitleg });
+    li.setAttribute('role', 'status');
+    lijst.append(li);
+  }
   // eerst groente, dan taarten, in de volgorde van de prijslijst
   const soorten = Object.keys(PRIJZEN).filter((g) => v[g] > 0 && NAMEN[g]);
-  if (!soorten.length) {
+  const weg = WEGGEVEN.filter((g) => v[g] > 0);
+  if (!soorten.length && !weg.length && !bedankje) {
     lijst.append(rij({ klasse: 'leeg', foto: img(plaatjeUrl('kiemplant')), naam: 'Nog niks te verkopen', uitleg: 'Ga oogsten bij Tuinieren!' }));
   }
   let alles = 0;
@@ -77,7 +109,7 @@ function toonKraam() {
     const knop = el('button', 'knop klein groen');
     knop.append(`+${totaal}`, img(plaatjeUrl('muntje')));
     knop.setAttribute('aria-label', `Verkoop ${n} ${meervoud(g, n)} voor ${totaal} munten`);
-    knop.disabled = !totaal; // bijv. 3 vlierbessen: nog geen hele munt waard
+    knop.disabled = !totaal;
     knop.addEventListener('click', () => {
       const opbrengst = verkoop(g);
       geluid.wakker();
@@ -88,6 +120,7 @@ function toonKraam() {
     vak.append(knop);
     lijst.append(rij({ foto: img(plaatjeUrl(g)), naam: `${n} ${meervoud(g, n)}`, bij: el('small', '', prijsTekst(g)), rechts: vak }));
   }
+  for (const g of weg) lijst.append(weggeefRij(g, v[g]));
   const allesKnop = $('allesKnop');
   allesKnop.hidden = soorten.length < 2;
   allesKnop.replaceChildren(`Verkoop alles +${alles}`, img(plaatjeUrl('muntje')));
@@ -237,7 +270,7 @@ function toonGereedschap() {
 function toonSnel() {
   const v = voorraad();
   const zet = (naar, aan) => document.querySelector(`.snel a[data-naar="${naar}"]`).classList.toggle('stip', aan);
-  zet('kraamKader', Object.keys(PRIJZEN).some((g) => NAMEN[g] && opbrengstVan(g, v[g] ?? 0) > 0));
+  zet('kraamKader', Object.keys(PRIJZEN).some((g) => NAMEN[g] && opbrengstVan(g, v[g] ?? 0) > 0) || WEGGEVEN.some((g) => v[g] > 0));
   zet('boerderij', UNLOCKS.some((u) => kanKopen(u.id)) || KAMERS.some((k) => kanVerbouwen(k.id)));
   zet('gereedschap', UPGRADES.some((u) => kanUpgraden(u.id)));
 }
@@ -291,6 +324,10 @@ function tekenLuifel() {
   ctx.fillStyle = '#2b1d14';
   ctx.fillRect(0, 0, w, 1);
 }
+
+// Testen zonder te spelen: markt/?vlierbes=350 zet zoveel vlierbessen in je voorraad.
+const testBessen = new URLSearchParams(location.search).get('vlierbes');
+if (testBessen != null && Number(testBessen) >= 0) bewaar('spel.voorraad', { ...voorraad(), vlierbes: Math.floor(Number(testBessen)) });
 
 // Testen zonder te spelen: markt/?munten=1000 zet je munten op 1000.
 const testMunten = Number(new URLSearchParams(location.search).get('munten'));
