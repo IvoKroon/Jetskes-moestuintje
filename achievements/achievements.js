@@ -18,8 +18,7 @@ const datumTekst = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('nl-NL', 
 
 function kaart(a, wanneer) {
   const li = el('li', `kaartje${wanneer ? ' gehaald' : ''}`);
-  // het geheime recept blijft een vraagteken tot je hem hebt
-  const foto = img(wanneer || !a.geheim ? achievementPlaatje(a) : plaatjeUrl(a.geheim), 'sprite foto');
+  const foto = img(achievementPlaatje(a), 'sprite foto');
   li.append(foto);
 
   const midden = el('div', 'midden');

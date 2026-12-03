@@ -95,16 +95,6 @@ export const ACHIEVEMENTS = [
     nu: (t) => GEWONE_RECEPTEN.filter((r) => t.gemaakt?.[r] > 0).length,
   },
   {
-    id: 'opa',
-    naam: 'Opa!',
-    tekst: 'Maak het geheime recept.',
-    munten: 50,
-    icoon: 'tsatsiki',
-    geheim: 'geheim', // zolang je hem niet hebt: een vraagteken in plaats van de tsatsiki
-    doel: 1,
-    nu: (t) => t.gemaakt?.tsatsiki ?? 0,
-  },
-  {
     id: 'spinnen',
     naam: 'Kattenfluisteraar',
     tekst: 'Aai Dexter en Willem op je boerderij tot ze allebei spinnen.',
