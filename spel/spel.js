@@ -234,6 +234,8 @@ function nieuwSpel() {
     muisUitgelegd: false,
     dexter: null, // Dexter in de tuin, als hij een muis komt vangen (spel-muis.js)
     badkamer: maakBadkamer(heeft('badkamer')), // het gietertje uit de badkamer (spel-badkamer.js)
+    bui: null, // het plensbuitje na een verloren hartje (zie adempauze)
+    buiUitgelegd: false,
     // gereedschap van de markt, één keer per potje gelezen (spel-upgrades.js)
     upgrades: { gieter: niveau('gieter'), compost: niveau('compost'), vogelverschrikker: niveau('vogelverschrikker') },
     kip: maakKip(heeft('kippen')), // een kip die af en toe een beestje oppikt (spel-kip.js)
@@ -425,7 +427,72 @@ function verliesHartje() {
   geluid.au();
   trilling(80);
   toonStand();
-  if (S.hartjes <= 0) eindeSpel();
+  if (S.hartjes <= 0) return eindeSpel();
+  adempauze();
+}
+
+// Na een verloren hartje krijg je even lucht: elk dorstig plantje krijgt water (geen punten, maar ook
+// geen straf) en de klokjes beginnen opnieuw, zodat je niet meteen nog een hartje kwijtraakt.
+//   groeit:  krijgt water als hij dorst had, en de dorstklok staat weer op nul.
+//   rijp:    de rijpklok begint opnieuw, dus je hebt weer de hele tijd om te oogsten.
+// Groeiende plantjes groeien gewoon door (anders zou je groei kwijtraken).
+function adempauze() {
+  for (const v of S.vakken) {
+    if (v.fase === 'groeit') {
+      // laatsteWater = nu: een snelle tik er vlak na telt dan niet als te veel water
+      Object.assign(v, { dorstig: false, dorstT: 0, laatsteWater: S.tijd });
+    } else if (v.fase === 'rijp') v.t = 0;
+  }
+  S.bui = { t: 0, druppels: [], spatten: false }; // het plensbuitje dat je ziet (werkBuiBij, tekenBui)
+  if (!S.buiUitgelegd) {
+    // na de melding van het hartje zelf, zodat die niet meteen weg is
+    setTimeout(() => toestand === 'spelen' && melding('Even op adem komen: al je plantjes krijgen water!', 'druppel'), 1900);
+    S.buiUitgelegd = true;
+  }
+}
+
+// Het plensbuitje na een verloren hartje: een korte, flinke bui over de hele tuin,
+// en als hij de plantjes raakt spat het water op.
+const BUI = {
+  regenen: 0.6, // zo lang vallen er nieuwe druppels
+  klaar: 1.2, // dan is alles gevallen
+  perSeconde: 90, // zoveel druppels per seconde
+  val: 130, // pixels per seconde
+  spat: 0.3, // op dit moment spat het water op bij de plantjes
+};
+
+function werkBuiBij(dt) {
+  const b = S.bui;
+  if (!b) return;
+  b.t += dt;
+  if (b.t < BUI.regenen) {
+    for (let n = Math.round(BUI.perSeconde * dt + Math.random() - 0.5); n > 0; n--) {
+      b.druppels.push({ x: Math.floor(rnd(0, W)), y: rnd(-10, -2), tot: rnd(6, H - 2) });
+    }
+  }
+  for (const d of b.druppels) {
+    d.y += BUI.val * dt;
+    if (d.y >= d.tot && !d.weg) {
+      d.weg = true;
+      stof(d.x, d.tot, KLEUR.l, 1);
+    }
+  }
+  b.druppels = b.druppels.filter((d) => !d.weg);
+  if (!b.spatten && b.t >= BUI.spat) {
+    b.spatten = true;
+    for (const v of S.vakken) if (heeftGewas(v)) stof(v.x + 8, v.y + 6, KLEUR.u, 6, true);
+  }
+  if (b.t >= BUI.klaar) S.bui = null;
+}
+
+function tekenBui() {
+  if (!S.bui) return;
+  for (const d of S.bui.druppels) {
+    ctx.fillStyle = KLEUR.u;
+    ctx.fillRect(d.x, Math.round(d.y), 1, 2);
+    ctx.fillStyle = KLEUR.l;
+    ctx.fillRect(d.x, Math.round(d.y) - 1, 1, 1);
+  }
 }
 
 // ---------- Beestjes ----------
@@ -733,6 +800,7 @@ function werkBij(dt) {
 }
 
 function werkEffectenBij(dt) {
+  werkBuiBij(dt);
   for (const d of S.deeltjes) {
     d.t -= dt;
     d.vy += 60 * dt;
@@ -864,6 +932,7 @@ function teken() {
   if (S.frenzy) tekenFrenzy(ctx, S.frenzy, W, H, S.tijd + S.frenzyTijd);
   else tekenWeerVeld(ctx, S.weer, H, S.tijd, VAK); // tijdens de frenzy staat het weer stil
   if (S.gym?.klap && !S.frenzy) tekenKlap(ctx, S.gym.klap, W, H);
+  tekenBui();
 
   for (const d of S.deeltjes) {
     ctx.fillStyle = d.kleur;
