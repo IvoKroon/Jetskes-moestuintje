@@ -15,7 +15,7 @@ import { maakKip, werkKipBij, tekenKip } from './spel-kip.js';
 import { heeft } from './spel-boerderij.js';
 import { vierUnlocks, vierAchievements, TEST_UNLOCK } from './spel-unlock.js';
 import { telPotje } from './spel-achievements.js';
-import { niveau, eigenUpgrades, upgradeSprite, UPGRADES, COMPOST_GROEI, COMPOST_RIJP, VERSCHRIKKER } from './spel-upgrades.js';
+import { niveau, eigenUpgrades, upgradeSprite, UPGRADES, COMPOST_GROEI, COMPOST_RIJP, VERSCHRIKKER, geluk } from './spel-upgrades.js';
 import { haalTop, stuurScore, vulLijst, vulLeeg, laatsteNaam, bewaarNaam } from '../shared/highscore.js';
 
 // ---------- Instellingen ----------
@@ -238,7 +238,7 @@ function nieuwSpel() {
     bui: null, // het plensbuitje na een verloren hartje (zie adempauze)
     buiUitgelegd: false,
     // gereedschap van de markt, één keer per potje gelezen (spel-upgrades.js)
-    upgrades: { gieter: niveau('gieter'), compost: niveau('compost'), vogelverschrikker: niveau('vogelverschrikker') },
+    upgrades: { gieter: niveau('gieter'), compost: niveau('compost'), vogelverschrikker: niveau('vogelverschrikker'), geluk: niveau('geluk') },
     kip: maakKip(heeft('kippen')), // een kip die af en toe een beestje oppikt (spel-kip.js)
   };
 }
@@ -288,9 +288,12 @@ function oogst(v) {
   const vers = v.t < VERS_TIJD;
   const punten = Math.round(g.punten * (v.perfect ? 1.5 : 1) * (vers ? 1.5 : 1));
   const goud = v.perfect || vers;
-  S.geoogst[v.gewas] = (S.geoogst[v.gewas] ?? 0) + 1;
-  bewaarOogst(v.gewas); // voor de markt
+  // klavertje vier van de markt: kans dat hij dubbel in je voorraad komt (punten blijven gewoon)
+  const dubbel = geluk(S.upgrades.geluk) ? 2 : 1;
+  S.geoogst[v.gewas] = (S.geoogst[v.gewas] ?? 0) + dubbel;
+  bewaarOogst(v.gewas, dubbel); // voor de markt
   zweef(`+${punten}`, v.x + 8, v.y + 2, goud ? KLEUR.y : KLEUR.w);
+  if (dubbel > 1) gelukGehad(v.x + 8, v.y + 9);
   stof(v.x + 8, v.y + 7, g.kleur, 8, true);
   if (goud) stof(v.x + 8, v.y + 5, KLEUR.y, 4, true);
   geluid.oogst(v.perfect && vers ? 5 : goud ? 3 : 1);
@@ -720,6 +723,13 @@ function zweef(tekst, x, y, kleur, vertraging = 0) {
   S.zwevers.push({ tekst, x: Math.min(W - 6, Math.max(6, x)), y, kleur, t: -vertraging });
 }
 
+/** Geluk met het klavertje vier: een klavertje met een groene x2 onder de punten en wat groene sterretjes. */
+function gelukGehad(x, y) {
+  zweef('x2', x + 4, y, KLEUR.g, 0.12);
+  S.zwevers.at(-1).sprite = 'klaverKlein';
+  stof(x, y, KLEUR.g, 6, true);
+}
+
 function trilling(ms) {
   if (!geluid.uit && navigator.vibrate) navigator.vibrate(ms);
 }
@@ -942,6 +952,8 @@ function teken() {
   for (const z of S.zwevers) {
     if (z.t < 0) continue;
     tekenTekst(ctx, z.tekst, z.x, z.y - z.t * 10, z.kleur);
+    // een plaatje links van de tekst (het klavertje bij Geluk x2)
+    if (z.sprite) ctx.drawImage(plaatje(z.sprite), Math.round(z.x - z.tekst.length * 2 - 8), Math.round(z.y - z.t * 10 - 1));
   }
 }
 
@@ -1050,8 +1062,11 @@ function plukBij(x, y, straal) {
   const aantal = raak.reduce((som, t) => som + t.n, 0);
   S.plukCombo = S.frenzyTijd - S.laatstePluk < PLUK_COMBO_TIJD ? S.plukCombo + 1 : 1;
   S.laatstePluk = S.frenzyTijd;
-  S.geoogst.vlierbes = (S.geoogst.vlierbes ?? 0) + aantal;
-  bewaarOogst('vlierbes', aantal);
+  // klavertje vier: per pluk kans dat alle besjes dubbel in je voorraad komen
+  const dubbel = geluk(S.upgrades.geluk) ? 2 : 1;
+  S.geoogst.vlierbes = (S.geoogst.vlierbes ?? 0) + aantal * dubbel;
+  bewaarOogst('vlierbes', aantal * dubbel);
+  if (dubbel > 1) gelukGehad(x, y + 4);
   for (const t of raak) stof(t.x, t.y, KLEUR.P, 3, true);
   zweef(`+${aantal}`, x, y - 3, raak.length > 1 ? KLEUR.y : KLEUR.w);
   geluid.pluk(S.plukCombo);

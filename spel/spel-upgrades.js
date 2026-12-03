@@ -4,6 +4,7 @@
 //   gieter:            water geven helpt ook dorstige buurplantjes (1 buur, alle buren, ook schuin)
 //   compost:           plantjes groeien sneller en blijven langer rijp
 //   vogelverschrikker: luizen en slakken komen minder vaak
+//   geluk:             kans dat een oogst dubbel in je voorraad komt (Geluk! x2)
 // Opslag: jetske.spel.upgrades = { gieter: 2, compost: 1 } (ontbreekt = niveau 0, oude saves werken gewoon).
 // Testen zonder te kopen: spel/?upgrades=3 (alles op niveau 3) of spel/?upgrades=gieter:2,compost:1.
 // Munten om te testen op de markt: markt/?munten=1000 (zet je munten op 1000).
@@ -50,6 +51,18 @@ export const UPGRADES = [
       'Met een kraai op zijn arm: veel minder luizen en slakken.',
     ],
   },
+  {
+    id: 'geluk',
+    naam: 'Klavertje vier',
+    sprite: 'klaver',
+    // iets duurder dan de rest: het levert direct meer oogst (en dus munten) op
+    prijzen: [90, 200, 400],
+    niveaus: [
+      '10% kans dat je oogst dubbel in je voorraad komt.',
+      '20% kans dat je oogst dubbel in je voorraad komt.',
+      '30% kans dat je oogst dubbel in je voorraad komt.',
+    ],
+  },
 ];
 const PER_ID = Object.fromEntries(UPGRADES.map((u) => [u.id, u]));
 
@@ -57,6 +70,10 @@ const PER_ID = Object.fromEntries(UPGRADES.map((u) => [u.id, u]));
 export const COMPOST_GROEI = [1, 0.93, 0.86, 0.79]; // groeitijd keer dit
 export const COMPOST_RIJP = [1, 1.12, 1.24, 1.36]; // zo lang rijp blijven keer dit
 export const VERSCHRIKKER = [1, 1.2, 1.4, 1.65]; // tijd tussen twee luizen/slakken keer dit
+export const GELUK_KANS = [0, 0.1, 0.2, 0.3]; // kans per oogst dat hij dubbel in je voorraad komt
+
+/** Gooit het klavertje vier: true = deze oogst telt dubbel. */
+export const geluk = (n) => Math.random() < (GELUK_KANS[n] ?? 0);
 
 // Testvlag: ?upgrades=3 of ?upgrades=gieter:2,compost:1. Alleen in het geheugen, er wordt niks bewaard.
 const TEST = (() => {
