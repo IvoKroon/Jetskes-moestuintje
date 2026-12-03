@@ -18,7 +18,7 @@
   --wit: #ffffff;
   --rand: 4px;
   --schaduw: 4px 4px 0 var(--inkt);
-  --menu-hoogte: 64px;
+  --menu-hoogte: 0px; /* er is geen menu onderin meer; terug gaat via knoppen op de pagina zelf */
 }
 
 * { box-sizing: border-box; }
@@ -81,36 +81,17 @@ p { margin: 0 0 12px; }
 .knop.rood { background: var(--rood); color: var(--wit); }
 .knop.breed { width: 100%; }
 
-/* Menu onderin, binnen bereik van de duim */
-.menu {
-  position: fixed;
-  left: 0; right: 0; bottom: 0;
-  height: calc(var(--menu-hoogte) + env(safe-area-inset-bottom));
-  padding-bottom: env(safe-area-inset-bottom);
-  display: flex;
-  background: var(--grond-donker);
-  border-top: var(--rand) solid var(--inkt);
-  z-index: 10;
+/* "Terug" linksboven op de markt en in de bakkerij: altijd naar het hoofdscherm */
+.terug-knop {
+  position: absolute;
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 36px; padding: 0 10px;
+  font-family: var(--font); font-size: 9px; line-height: 1;
+  color: var(--inkt); text-decoration: none; white-space: nowrap;
+  background: var(--papier); border: 3px solid var(--inkt); box-shadow: 3px 3px 0 var(--inkt);
+  touch-action: manipulation;
 }
-.menu a {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--papier);
-  text-decoration: none;
-  /* Altijd het pixellettertype, ook in de planner (die heeft zelf een ander lettertype) */
-  font-family: var(--font);
-  font-size: 10px;
-  line-height: 1.4;
-  -webkit-font-smoothing: none;
-  white-space: nowrap;
-}
-/* Vier knoppen: op een smalle telefoon (oude iPhone SE) iets kleinere letters zodat Tuinieren past */
-@media (max-width: 400px) { .menu a { font-size: 9px; } }
-@media (max-width: 350px) { .menu a { font-size: 8px; } }
-.menu a.actief { background: var(--grond); color: var(--geel); }
+.terug-knop:active { transform: translate(3px, 3px); box-shadow: none; }
 
 /* Homepage */
 .home-kop { text-align: center; margin: 8px 0 20px; }

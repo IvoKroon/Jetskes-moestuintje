@@ -55,8 +55,10 @@
               <li><img data-sprite="tomaat" class="sprite" alt="" />Rijp? Tik om te oogsten voordat het rot</li>
               <li><img data-sprite="luis" class="sprite" alt="" />Tik luizen en slakken weg</li>
               <li><img data-sprite="lieveheersbeestje" class="sprite" alt="" />Lieveheersbeestjes niet tikken!</li>
+              <li id="gereedschap" hidden></li>
             </ul>
             <button id="startKnop" class="knop groen breed">Start</button>
+            <a class="knop breed naar-huis" href="../">Naar huis</a>
             <div class="records" hidden>
               <h3 id="record">Record 0</h3>
               <ol id="startScores"></ol>
@@ -89,7 +91,12 @@
               <p id="naamMelding" class="naam-melding" role="status"></p>
             </form>
             <button id="opnieuwKnop" class="knop groen breed">Nog een keer</button>
+            <div id="volgendeUnlock" class="volgende-unlock" hidden>
+              <p id="volgendeTekst"></p>
+              <div class="unlock-balk"><i id="volgendeBalk"></i></div>
+            </div>
             <a id="marktKnop" class="knop breed" href="../markt/"><img data-sprite="muntje" class="sprite" alt="" />Verkoop je oogst</a>
+            <a class="knop breed naar-huis" href="../">Naar huis</a>
             <div class="records online" id="onlineRecords" hidden>
               <h3>Top 10 online</h3>
               <ol id="onlineScores"></ol>
@@ -104,8 +111,6 @@
       </main>
     </div>
 
-    <nav class="menu" aria-label="Menu" data-actief="spel" data-root="../"></nav>
-    <script type="module" src="../shared/menu.js"></script>
     <script type="module" src="./spel.js"></script>
   </body>
 </html>

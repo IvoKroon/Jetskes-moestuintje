@@ -33,13 +33,16 @@ export const KLEUR = {
   P: '#5e2f80', // vlierbes
   q: '#b787dc', // lichtpaars glimmertje
   n: '#5a6988', // stormwolk
+  m: '#d9417f', // radijsroze
+  M: '#8f2457', // donker radijsroze
+  e: '#b8e05a', // appelgroen
 };
 
 // Hoe een rijpe groente verkleurt als hij rot.
 // Hoe een plantje kleurt na te veel water: bruin blad.
 const BRUIN = { g: 'a', G: 'X', y: 'a' };
 
-const ROT = { r: 'x', R: 'X', o: 'x', O: 'X', y: 'X', a: 'x', h: 'x', g: 'v', G: 'V', w: 's', p: 'x' };
+const ROT = { r: 'x', R: 'X', o: 'x', O: 'X', y: 'X', a: 'x', h: 'x', g: 'v', G: 'V', w: 's', p: 'x', m: 'x', M: 'X', e: 'v' };
 
 const EIGEN = {
   jong: [
@@ -66,12 +69,91 @@ const EIGEN = {
     '.krrkkrrk.',
     '..kkkkkk..',
   ],
+  // gereedschap van de markt (spel-upgrades.js)
+  gieterGroot: [
+    '............',
+    '....kkkk....',
+    '...k....k...',
+    '..k......k..',
+    'k.kggggggk..',
+    'kkkgGggggkkk',
+    '.kkggguggk.k',
+    '..kgggggGk.k',
+    '..kggGgggkk.',
+    '..kggggggk..',
+    '...kkkkkk...',
+  ],
+  compost: [
+    '....g.....',
+    '...gGg....',
+    '..g.G.g...',
+    '....G.....',
+    '...kbk....',
+    '..kbBbbk..',
+    '.kbBbxbBk.',
+    'kbbxbBbbBk',
+    'kBbbBbbxbk',
+    'kkkkkkkkkk',
+  ],
+  // vogelverschrikker per niveau: 1 gewoon, 2 grote hoed met lapjes, 3 met een kraai op zijn arm
+  vogelverschrikker: [
+    '...kkk...',
+    '..kbbbk..',
+    '.kkkkkkk.',
+    '..kccck..',
+    '..kkckk..',
+    '..kccck..',
+    'h.kkrkk.h',
+    'hbbrrrbbh',
+    '..krRrk..',
+    '..krrrk..',
+    '..kkhkk..',
+    '....b....',
+    '....b....',
+    '...kbk...',
+  ],
+  vogelverschrikker2: [
+    '...kkk...',
+    '..kbbbk..',
+    '..kbbbk..',
+    '.krrrrrk.',
+    'kkkkkkkkk',
+    '..kccck..',
+    '..kkckk..',
+    '..kcRck..',
+    'h.kkrkk.h',
+    'hbbrurbbh',
+    '..krrRk..',
+    '..kurrk..',
+    '..kkhkk..',
+    '....b....',
+    '...kbk...',
+  ],
+  vogelverschrikker3: [
+    '...kkk.......',
+    '..kbbbk......',
+    '..kbbbk......',
+    '.krrrrrk.....',
+    'kkkkkkkkk....',
+    '..kccck....ko',
+    '..kkckk..kkk.',
+    '..kcRck..kk..',
+    'h.kkrkk.h.o..',
+    'hbbrurbbhbbh.',
+    '..krrRk......',
+    '..kurrk......',
+    '..kkhkk......',
+    '....b........',
+    '...kbk.......',
+  ],
   muntje: ['.kkk.', 'kyyyk', 'kywyk', 'kyyyk', '.kkk.'],
   slot: ['..kkk..', '.ks.sk.', '.k...k.', 'kkkkkkk', 'kyyyyyk', 'kyykyyk', 'kyykyyk', 'kyyyyyk', 'kkkkkkk'],
   botje: ['ww...ww', 'wswwwsw', 'ww...ww'],
   druppel: ['..k..', '.kuk.', 'kuulk', 'kuuuk', '.kkk.'],
   glinster: ['..y..', '.yyy.', 'yywyy', '.yyy.', '..y..'],
   glinsterKlein: ['.....', '..y..', '.ywy.', '..y..', '.....'],
+  // Willems aureooltje, boven je laatste hartje als hij je redt
+  halo: ['.yywyy.', 'y.....y', '.yyyyy.'],
   // het weer, voor het icoontje bovenin en de meldingen
   weerZon: ['....y....', '.y.....y.', '...ooo...', '..oyyyo..', 'yyoywyoyy', '..oyyyo..', '...ooo...', '.y.....y.', '....y....'],
   weerRegen: ['...kkk...', '..kwwsk..', '.kkwsssk.', 'kwwsssssk', 'ksssssssk', '.kkkkkkk.', '..u..u..u', '.u..u..u.', 'u..u..u..'],
@@ -498,6 +580,17 @@ const KAT_VORM = {
     '.kAAAAAAAWk.',
     'kWk.....kW..',
   ],
+  // zit tevreden te spinnen na een aai: oogjes dicht
+  spin: [
+    '.........k.k',
+    '........kHHk',
+    'Z.kkkkkkHkHk',
+    'ZkAZZZZZHMMN',
+    'ZkDAZZDAWMWk',
+    '.kAAAAAAWWk.',
+    '.kW......kW.',
+    '.kk......kk.',
+  ],
   // kop omlaag, voorpootjes graven
   graaf1: [
     'Z...........',
@@ -518,6 +611,27 @@ const KAT_VORM = {
     '.kAAAAAAHMMN',
     '.kW.kW..WMWk',
     '.kk.kk...kWk',
+  ],
+  // opgerold in zijn mandje aan het slapen, oogjes dicht; de staart wiebelt
+  slaap1: [
+    '............',
+    '............',
+    '.........k.k',
+    '........kHHk',
+    '..kkkkkkHkHk',
+    '.kAZZZZAHMMN',
+    'kAAZZAAAWMWk',
+    'kAAAAAAAWWWk',
+  ],
+  slaap2: [
+    '............',
+    '............',
+    '.........k.k',
+    '........kHHk',
+    'Z.kkkkkkHkHk',
+    'ZkAZZZZAHMMN',
+    'kAAZZAAAWMWk',
+    'kAAAAAAAWWWk',
   ],
 };
 
@@ -545,8 +659,8 @@ export function katPlaatje(soort, houding) {
     const ctx = c.getContext('2d');
     ctx.drawImage(lijf, 0, 2);
     if (soort === 'zwartwit') {
-      // de halo volgt de kop: bij graven zit die twee rijen lager
-      const y = houding.startsWith('graaf') ? 2 : 0;
+      // de halo volgt de kop: bij graven zit die twee rijen lager, bij slapen ook
+      const y = houding.startsWith('graaf') ? 2 : houding.startsWith('slaap') ? 2 : 0;
       ctx.fillStyle = KLEUR.y;
       HALO.forEach((rij, dy) => [...rij].forEach((t, dx) => t === 'y' && ctx.fillRect(7 + dx, y + dy, 1, 1)));
     }
