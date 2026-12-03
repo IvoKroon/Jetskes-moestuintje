@@ -80,7 +80,7 @@ function weggeefRij(g, n) {
     toonAlles();
   });
   vak.append(knop);
-  return rij({ klasse: 'weggeven', foto: img(plaatjeUrl(g)), naam: `${n} ${meervoud(g, n)}`, bij: el('small', '', 'niet te koop'), uitleg: 'Deze geef je weg. Of kook er jam van in de bakkerij.', rechts: vak });
+  return rij({ klasse: 'weggeven', foto: img(plaatjeUrl(g)), naam: `${n} ${meervoud(g, n)}`, bij: el('small', '', 'niet te koop'), rechts: vak });
 }
 
 function toonKraam() {
