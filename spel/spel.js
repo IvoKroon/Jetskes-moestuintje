@@ -6,6 +6,7 @@ import { GYM, TEST_GYM, heeftGym, maakKlap, werkKlapBij, tekenKlap, vulKnop, too
 import { bewaarOogst, eigenKatten, KATTEN, KAT_PUNTEN, GEWAS_NAMEN } from './spel-markt.js';
 import { FRENZY, maakFrenzy, werkFrenzyBij, tekenFrenzy, pluk, plukOver } from './spel-frenzy.js';
 import { maakAchtergrond } from './spel-achtergrond.js';
+import { maakBuiten } from './spel-buiten.js';
 import { WEER_SOORTEN, maakWeer, wisselWeer, werkWeerBij, slaInBij, windKracht, tekenWeerVeld, tekenLucht } from './spel-weer.js';
 import { maakLucht, werkVogelsBij, tekenVogels } from './spel-vogel.js';
 import { maakMol, werkMolBij, tekenMol, tikMol } from './spel-mol.js';
@@ -490,13 +491,19 @@ function tekenBui() {
 
 // ---------- Beestjes ----------
 
+// Beestjes komen van de rand van het scherm (links, rechts of onder), of van onder de schutting door.
 function randPunt() {
+  const r = buiten.rand();
   const kant = Math.floor(Math.random() * 4);
-  if (kant === 0) return { x: -6, y: rnd(0, H) };
-  if (kant === 1) return { x: W + 6, y: rnd(0, H) };
-  if (kant === 2) return { x: rnd(0, W), y: -6 };
-  return { x: rnd(0, W), y: H + 6 };
+  if (kant === 0) return { x: r.links, y: rnd(0, H), kant };
+  if (kant === 1) return { x: r.rechts, y: rnd(0, H), kant };
+  if (kant === 2) return { x: rnd(0, W), y: -6, kant };
+  return { x: rnd(0, W), y: r.onder, kant };
 }
+
+// Buiten de tuin lopen beestjes een stuk sneller, zodat je niet lang op ze hoeft te wachten (op desktop is dat een heel eind)
+const BUITEN_SNEL = 2.5;
+const buitenTuin = (b) => b.x < 0 || b.x > W || b.y < 0 || b.y > H;
 
 const heeftGewas = (v) => v.fase === 'groeit' || v.fase === 'rijp';
 
@@ -510,8 +517,8 @@ function nieuwBeestje() {
   const doel = vrijDoel();
   if (doel === null) return false;
   const soort = S.level >= 2 && Math.random() < (regent() ? WEER.regenSlak : WEER.slak) ? 'slak' : 'luis';
-  const p = randPunt();
-  S.beestjes.push({ soort, ...p, doel, fase: 'loop', leven: BEESTJES[soort].leven, eet: 0, kant: 1, anim: 0, raak: 0, zij: Math.random() < 0.5 ? -1 : 1 });
+  const { x, y } = randPunt();
+  S.beestjes.push({ soort, x, y, doel, fase: 'loop', leven: BEESTJES[soort].leven, eet: 0, kant: 1, anim: 0, raak: 0, zij: Math.random() < 0.5 ? -1 : 1 });
   return true;
 }
 
@@ -520,8 +527,9 @@ function nieuwMuis() {
   if (doel === null) return false;
   // een muis komt altijd van links of rechts uit het gras
   const links = Math.random() < 0.5;
+  const r = buiten.rand();
   const muis = {
-    soort: 'muis', x: links ? -6 : W + 6, y: rnd(10, H - 6), doel, fase: 'loop',
+    soort: 'muis', x: links ? r.links : r.rechts, y: rnd(10, H - 6), doel, fase: 'loop',
     leven: BEESTJES.muis.leven, eet: 0, kant: links ? 1 : -1, anim: 0, raak: 0, schrik: 0, zij: Math.random() < 0.5 ? -1 : 1,
   };
   S.beestjes.push(muis);
@@ -573,20 +581,28 @@ function werkMuizenBij(dt) {
 }
 
 function nieuwLieveheersbeestje() {
-  const van = randPunt();
-  const naar = { x: W - van.x, y: H - van.y };
+  // het lieveheersbeestje wandelt dwars door de tuin naar de overkant
+  const { kant, ...van } = randPunt();
+  const r = buiten.rand();
+  const naar = [
+    { x: r.rechts, y: H - van.y },
+    { x: r.links, y: H - van.y },
+    { x: W - van.x, y: r.onder },
+    { x: W - van.x, y: -6 },
+  ][kant];
   S.beestjes.push({ soort: 'lieveheersbeestje', ...van, naar, fase: 'wandel', leven: 1, kant: 1, anim: 0, raak: 0 });
 }
 
 function vlucht(b) {
   b.fase = 'vlucht';
   b.doel = null;
-  // wegrennen naar de dichtstbijzijnde rand
+  // wegrennen naar de dichtstbijzijnde rand, en dan helemaal het scherm uit (of onder de schutting door)
+  const r = buiten.rand();
   const opties = [
-    { x: -10, y: b.y, d: b.x },
-    { x: W + 10, y: b.y, d: W - b.x },
+    { x: r.links - 4, y: b.y, d: b.x },
+    { x: r.rechts + 4, y: b.y, d: W - b.x },
     { x: b.x, y: -10, d: b.y },
-    { x: b.x, y: H + 10, d: H - b.y },
+    { x: b.x, y: r.onder + 4, d: H - b.y },
   ].sort((a, c) => a.d - c.d);
   b.naar = opties[0];
 }
@@ -666,7 +682,8 @@ function werkBeestjesBij(dt) {
         continue;
       }
       if (b.fase === 'loop') {
-        if (beweeg(b, v.x + 8 + b.zij * 4, v.y + 10, info.snelheid * m.snel, dt)) b.fase = 'eet';
+        const buitenSnel = buitenTuin(b) ? BUITEN_SNEL : 1;
+        if (beweeg(b, v.x + 8 + b.zij * 4, v.y + 10, info.snelheid * m.snel * buitenSnel, dt)) b.fase = 'eet';
       } else {
         b.eet += dt;
         if (Math.random() < dt * 3) stof(v.x + 8, v.y + 7, KLEUR.g, 1);
@@ -680,7 +697,7 @@ function werkBeestjesBij(dt) {
         }
       }
     } else {
-      const snel = b.fase === 'vlucht' ? info.snelheid * 3 : info.snelheid;
+      const snel = (b.fase === 'vlucht' ? info.snelheid * 3 : info.snelheid) * (buitenTuin(b) ? BUITEN_SNEL : 1);
       if (beweeg(b, b.naar.x, b.naar.y, snel * m.snel, dt)) b.weg = true;
     }
   }
@@ -908,21 +925,8 @@ function teken() {
   if (!S.frenzy) tekenMol(ctx, S.mol);
 
   for (const b of S.beestjes) {
-    if (b.soort === 'muis') {
-      tekenMuis(ctx, b, knipper);
-      if (b.fase === 'eet') eetBalk(b);
-      continue;
-    }
-    const img = plaatje(b.soort);
-    const stapje = b.fase === 'eet' ? 0 : Math.floor(b.anim * 8) % 2;
-    ctx.save();
-    ctx.translate(Math.round(b.x), Math.round(b.y - stapje));
-    if (b.raak > 0) ctx.translate(knipper ? 1 : -1, 0);
-    if (b.kant < 0 && b.soort !== 'lieveheersbeestje') ctx.scale(-1, 1);
-    ctx.drawImage(img, -5, -5);
-    ctx.restore();
+    tekenBeestje(ctx, b, knipper);
     if (b.fase === 'eet') eetBalk(b);
-    if (b.fase === 'vlucht' && b.soort !== 'lieveheersbeestje') tekenTekst(ctx, '!', b.x, b.y - 12, KLEUR.y);
   }
 
   if (!S.frenzy) tekenKip(ctx, S.kip);
@@ -944,6 +948,27 @@ function teken() {
     // een plaatje links van de tekst (het klavertje bij Geluk x2)
     if (z.sprite) ctx.drawImage(plaatje(z.sprite), Math.round(z.x - z.tekst.length * 2 - 8), Math.round(z.y - z.t * 10 - 1));
   }
+}
+
+function tekenBeestje(c, b, knipper) {
+  if (b.soort === 'muis') return tekenMuis(c, b, knipper);
+  const img = plaatje(b.soort);
+  const stapje = b.fase === 'eet' ? 0 : Math.floor(b.anim * 8) % 2;
+  c.save();
+  c.translate(Math.round(b.x), Math.round(b.y - stapje));
+  if (b.raak > 0) c.translate(knipper ? 1 : -1, 0);
+  if (b.kant < 0 && b.soort !== 'lieveheersbeestje') c.scale(-1, 1);
+  c.drawImage(img, -5, -5);
+  c.restore();
+  if (b.fase === 'vlucht' && b.soort !== 'lieveheersbeestje') tekenTekst(c, '!', b.x, b.y - 12, KLEUR.y);
+}
+
+/** De beestjes die nog (of weer) buiten de tuin over het gras lopen; het veld tekent er de tuin overheen. */
+function tekenBuiten() {
+  const knipper = Math.floor(S.tijd * 6) % 2 === 0;
+  buiten.teken((c) => {
+    for (const b of S.beestjes) if (b.x < 6 || b.x > W - 6 || b.y > H - 6 || b.y < 6) tekenBeestje(c, b, knipper);
+  });
 }
 
 /** Het rode balkje boven een vakje dat wordt opgegeten. */
@@ -995,6 +1020,14 @@ canvas.addEventListener('pointermove', (e) => {
   for (const ev of e.getCoalescedEvents?.() ?? [e]) plukBij(...veldPunt(ev), FRENZY.straalVeeg);
 });
 for (const soort of ['pointerup', 'pointercancel', 'pointerleave']) canvas.addEventListener(soort, () => (veegt = false));
+// Een beestje dat nog buiten de tuin over het gras loopt, kun je ook al wegtikken
+document.addEventListener('pointerdown', (e) => {
+  if (toestand !== 'spelen' || S.frenzy || e.target.closest?.('button, a, input, .scherm, #bord, #kattenpad, .balk')) return;
+  const [x, y] = veldPunt(e);
+  if (x >= 0 && x < W && y >= 0 && y < H) return;
+  const raak = S.beestjes.some((b) => Math.hypot(b.x - x, b.y - y) < BEESTJES[b.soort].straal);
+  if (raak) tik(x, y);
+});
 
 // ---------- Vlierbes frenzy ----------
 
@@ -1151,6 +1184,7 @@ const kctx = kattenpad.getContext('2d');
 kattenpad.width = W;
 kattenpad.height = KAT_H;
 const tekenAchtergrond = maakAchtergrond(kattenpad, W, KAT_H, SCHUTTING_Y); // lucht, schutting en gras lopen door tot de randen van het scherm
+const buiten = maakBuiten(canvas, W, H); // beestjes lopen buiten de tuin over het gras het scherm in en uit
 const schutting = (() => {
   const c = document.createElement('canvas');
   c.width = W;
@@ -1357,6 +1391,7 @@ function lus(nu) {
   }
   tekenAchtergrond(S?.weer, S?.frenzy);
   if (S) {
+    tekenBuiten();
     teken();
     tekenKat();
   }
