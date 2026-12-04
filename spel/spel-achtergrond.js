@@ -1,11 +1,9 @@
-// De achtergrond achter het spel op een breed scherm (desktop): lucht, schutting en gras lopen
-// links en rechts door over het hele scherm, zodat de tuin niet als los vlak in een groene leegte staat.
-// Op een telefoon vult het spel al de hele breedte; daar blijft de achtergrond zoals hij was.
+// De achtergrond achter het spel: lucht, schutting en gras lopen door tot de randen van het scherm,
+// zodat de tuin niet als los vlak in een groene leegte staat. Op desktop naast het spel, op de telefoon
+// lopen de lucht omhoog achter de balk (tot onder de notch) en het gras omlaag tot onderin door.
 // De pixels zijn even groot als die van het kattenpad, en de schutting ligt precies in lijn met die erboven.
 import { KLEUR } from './spel-sprites.js';
 import { WEER_SOORTEN } from './spel-weer.js';
-
-const BREED = '(min-width: 600px)'; // vanaf deze breedte is er naast het spel ruimte over
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -26,7 +24,6 @@ export function maakAchtergrond(kattenpad, W, KAT_H, SCHUTTING_Y) {
   c.setAttribute('aria-hidden', 'true');
   document.body.prepend(c);
   const ctx = c.getContext('2d');
-  const breed = matchMedia(BREED);
 
   let maat = null; // schaal en waar het kattenpad in de achtergrond ligt (in pixels van het spel)
   let stil = null; // gras en schutting, alleen opnieuw getekend als het scherm verandert
@@ -36,7 +33,7 @@ export function maakAchtergrond(kattenpad, W, KAT_H, SCHUTTING_Y) {
 
   function meet() {
     const r = kattenpad.getBoundingClientRect();
-    if (!breed.matches || r.width === 0) return null;
+    if (r.width === 0) return null;
     const sx = r.width / W;
     const sy = r.height / KAT_H;
     const links = Math.ceil(r.left / sx) + 1; // zoveel pixels van de achtergrond liggen links van het kattenpad

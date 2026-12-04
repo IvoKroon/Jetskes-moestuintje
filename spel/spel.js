@@ -1150,7 +1150,7 @@ const kattenpad = $('kattenpad');
 const kctx = kattenpad.getContext('2d');
 kattenpad.width = W;
 kattenpad.height = KAT_H;
-const tekenAchtergrond = maakAchtergrond(kattenpad, W, KAT_H, SCHUTTING_Y); // lucht, schutting en gras naast het spel op een breed scherm
+const tekenAchtergrond = maakAchtergrond(kattenpad, W, KAT_H, SCHUTTING_Y); // lucht, schutting en gras lopen door tot de randen van het scherm
 const schutting = (() => {
   const c = document.createElement('canvas');
   c.width = W;
