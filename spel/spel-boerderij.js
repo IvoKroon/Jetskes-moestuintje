@@ -188,6 +188,18 @@ const RASTERS = {
     'ws.w....w.s.',
     'k..k....k..k',
   ],
+  // geitje dat bokt (na een tik op het hoofdscherm): kop omlaag, hoorntjes naar voren
+  geitBok: [
+    '............',
+    '............',
+    'k...........',
+    'kwwwwwwww...',
+    '.wwswwwwwwkk',
+    '.wwwwwswwwwk',
+    '.wwwwwwwwws.',
+    'ws.w...w.s..',
+    'k..k...k..k.',
+  ],
   bad: [
     'k..........',
     'kss........',
@@ -791,10 +803,15 @@ let haanKraaitTot = 0;
 export const SPIN_MS = 2400;
 const spintVan = { dexter: 0, willem: 0 };
 const spint = (kat, nu = performance.now()) => nu - spintVan[kat] < SPIN_MS;
+// Een geitje waar je op tikt valt je vinger aan: 3 keer achteruit, aanloopje en BOK, met een sterretje waar je vinger zit.
+export const BOK_MS = 3 * 560 + 400;
+const geitStaat = [0, 1].map(() => ({ aanval: null })); // aanval = { start, kant, vx, vy }
+const bokt = (g, nu = performance.now()) => g.aanval && nu - g.aanval.start < BOK_MS;
 
 /** Of er nu een kip vliegt, de haan kraait of een kat spint: dan moet het doek vaker opnieuw getekend worden. */
 export const dierBeweegt = () =>
-  kipStaat.some((k) => k.vlucht) || performance.now() < haanKraaitTot || spint('dexter') || spint('willem');
+  kipStaat.some((k) => k.vlucht) || performance.now() < haanKraaitTot || spint('dexter') || spint('willem') ||
+  geitStaat.some((g) => bokt(g));
 
 /**
  * Tik op (x, y) in doekpixels. Raakt hij een kip, dan fladdert die 9-15 pixels naar links of rechts
@@ -817,6 +834,15 @@ export function tikDier(x, y, zicht = Infinity) {
   }
   if (beste.soort === 'kat') {
     spintVan[beste.kat] = performance.now();
+    return beste;
+  }
+  if (beste.soort === 'geit') {
+    // ze draait naar de kant van je vinger en gaat er vol op af (nog een tik tijdens het bokken = gewoon doorgaan)
+    const g = geitStaat[beste.i];
+    if (!bokt(g)) {
+      const kant = x < beste.x + beste.b / 2 ? -1 : 1;
+      g.aanval = { start: performance.now(), kant, vx: x, vy: y - dyTek };
+    }
     return beste;
   }
   const k = kipStaat[beste.i];
@@ -881,6 +907,8 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   const hokX = rechts + 4 + Math.round(extra * 0.1);
   if (b.has('kippen') || b.has('haan')) kippenhok(ctx, hokX);
 
+  const nu = performance.now();
+  dieren.length = 0;
   // geitjes in hun wei rechtsonder
   const weiX = W - 36 - Math.round(extra * 0.05);
   if (b.has('geitjes')) {
@@ -888,14 +916,22 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
     const g = boerderijPlaatje('geit');
     const sprong = boerderijPlaatje('geitSpring');
     const springt = t % 14 < 3;
-    teken(ctx, springt ? sprong : g, weiX + 18, GRAS_Y + 5 - (springt ? (t % 14 === 1 ? 4 : 2) : 0));
     const wandel = Math.round(Math.sin(t / 9) * 2);
-    teken(ctx, g, weiX + 6 + wandel, GRAS_Y + 14, true);
+    // [x, y, spiegel] van de twee geitjes als ze gewoon rondhuppelen
+    const rust = [
+      [weiX + 18, GRAS_Y + 5 - (springt ? (t % 14 === 1 ? 4 : 2) : 0), false, springt ? sprong : g],
+      [weiX + 6 + wandel, GRAS_Y + 14, true, g],
+    ];
+    rust.forEach(([x, y, spiegel, pl], i) => {
+      const st = geitStaat[i];
+      if (bokt(st, nu)) [x, y, spiegel, pl] = bokGeit(ctx, x, y, st.aanval, nu);
+      teken(ctx, pl, x, y, spiegel);
+      dieren.push({ soort: 'geit', i, x: Math.round(x), y: Math.round(y) + dyTek, b: 12, h: 9 });
+      if (bokt(st, nu)) bokSter(ctx, st.aanval, nu);
+    });
   }
 
   // kippen scharrelen voor het hok; na een tik fladderen ze een stukje opzij (zie tikDier)
-  const nu = performance.now();
-  dieren.length = 0;
   dieren.erf = [rechts + 1, b.has('geitjes') ? weiX - 9 : W - 9];
   if (b.has('kippen')) {
     const kip = boerderijPlaatje('kip');
@@ -954,6 +990,42 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
     willemInHuis(ctx, hx, t, nu);
     dieren.push({ soort: 'kat', kat: 'willem', x: hx + 30, y: HUIS.beneden[1] - 10 + dyTek, b: 14, h: 10 });
   }
+}
+
+// Eén bok duurt 560 ms: achteruit (op de achterpootjes), aanloop, BOK met de kop precies tegen je vinger, en een stapje
+// terug. Na drie bokken loopt ze weer naar haar plekje. Geeft [x, y, spiegel, plaatje] terug.
+const BOK_EEN = 560;
+function bokGeit(ctx, x, y, a, nu) {
+  const tijd = nu - a.start;
+  const spiegel = a.kant < 0;
+  // waar ze staat als haar kop je vinger raakt (de kop zit rechts in het plaatje, gespiegeld links); niet te ver weg
+  const raak = Math.max(x - 8, Math.min(x + 8, a.kant > 0 ? a.vx - 12 : a.vx));
+  a.kopY = y + 5;
+  a.raakX = a.kant > 0 ? raak + 12 : raak;
+  const mix = (van, naar, p) => Math.round(van + (naar - van) * Math.min(1, Math.max(0, p)));
+  if (tijd >= 3 * BOK_EEN) return [mix(raak - a.kant * 2, x, (tijd - 3 * BOK_EEN) / (BOK_MS - 3 * BOK_EEN)), y, spiegel, boerderijPlaatje('geit')];
+  const ms = tijd % BOK_EEN;
+  const vanaf = tijd < BOK_EEN ? x : raak - a.kant * 2; // de eerste keer vanaf haar plekje
+  const terug = raak - a.kant * 5;
+  if (ms < 220) return [mix(vanaf, terug, ms / 220), y - (ms > 110 ? 2 : 1), spiegel, boerderijPlaatje('geitSpring')];
+  if (ms < 300) return [mix(terug, raak, (ms - 220) / 80), y, spiegel, boerderijPlaatje('geitBok')];
+  if (ms < 420) return [raak, y, spiegel, boerderijPlaatje('geitBok')];
+  return [mix(raak, raak - a.kant * 2, (ms - 420) / 140), y, spiegel, boerderijPlaatje('geit')];
+}
+
+// Een sterretje tegen de hoorntjes aan, net op het moment van de bok.
+function bokSter(ctx, a, nu) {
+  const tijd = nu - a.start;
+  const ms = tijd % BOK_EEN;
+  if (tijd >= 3 * BOK_EEN || ms < 290 || ms > 440 || a.raakX === undefined) return;
+  const x = a.raakX + a.kant * 2;
+  const y = a.kopY;
+  const groot = ms < 370;
+  rect(ctx, 'y', x - 1, y - 1, 3, 3);
+  rect(ctx, 'w', x, y, 1, 1);
+  const r = groot ? 4 : 3;
+  for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) rect(ctx, 'y', x + dx * r, y + dy * r, 1, 1);
+  if (groot) for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) rect(ctx, 'w', x + dx * 3, y + dy * 3, 1, 1);
 }
 
 // Een spinnende kat trilt een heel klein beetje heen en weer.
