@@ -168,6 +168,18 @@ const EIGEN = {
   // hartje op de weggeef-knop (vlierbessen geef je weg, die verkoop je niet)
   hartje: ['.kk.kk.', 'krrkrrk', 'krwrrrk', 'krrrrrk', '.krrrk.', '..krk..', '...k...'],
   // bekertje voor de achievements
+  // het ruimteschipje van de aliens (spel-aliens.js), voor de geheime achievement
+  ufo: [
+    '......kkkkk......',
+    '.....klgggwk.....',
+    '....klgkgkglk....',
+    '..kkkkkkkkkkkkk..',
+    '.ksssssssssssssk.',
+    'knyrnynrnynrnyrnk',
+    '.knnnnnnnnnnnnnk.',
+    '..kkkkkkkkkkkkk..',
+    '......kgggk......',
+  ],
   beker: [
     '..kkkkkkkkk..',
     'kkkyywyyyykkk',

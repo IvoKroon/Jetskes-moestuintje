@@ -6,7 +6,7 @@
 // Testen met alles erop: open de homepage met ?boerderij=alles
 import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, SPIN_MS, BOK_MS, ROOK_MS, zetOmlaag, huisX, startMuisjacht, startMol, startAliens } from '../spel/spel-boerderij.js';
 import { lees } from '../shared/opslag.js';
-import { telSpin } from '../spel/spel-achievements.js';
+import { telSpin, telAliens } from '../spel/spel-achievements.js';
 import { vierAchievements } from '../spel/spel-unlock.js';
 
 // Hoe groot een spritepixel op het scherm is: groot, zodat het huis het scherm vult; de menukaarten
@@ -72,7 +72,12 @@ function opTik(e) {
     const tekst = d.appels ? `+${d.appels} ${d.appels === 1 ? 'appel' : 'appels'}!` : `Nog geen appel. Over ${d.wacht} min!`;
     zeg(tekst, bx, r.top + (d.y - 4) * S, 1800);
   }
-  if (d.soort === 'ufo') zeg('Kip gered!', bx, r.top + (d.y - 2) * S, 1800);
+  if (d.soort === 'ufo') {
+    zeg('Kip gered!', bx, r.top + (d.y - 2) * S, 1800);
+    // de geheime achievement, even wachten zodat je het schip nog ziet wegvliegen
+    const nieuw = telAliens();
+    if (nieuw.length) setTimeout(() => vierAchievements(nieuw, () => dispatchEvent(new Event('achievement'))), 1600);
+  }
   if (d.soort === 'vogel') zeg('Tjiep!', bx, r.top + (d.y - 3) * S, 900);
   if (d.soort === 'trekker') zeg('Tuf tuf tuf!', bx, r.top + (d.y - 18) * S, ROOK_MS);
   if (d.soort === 'haan') zeg('Kukeleku!', bx, r.top + d.y * S, HAAN_KRAAI_MS);

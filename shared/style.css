@@ -261,6 +261,11 @@ body.boerderij-gescrold .veeg-pijl, body.boerderij-gescrold .veeg-pijl svg { opa
   image-rendering: crisp-edges;
 }
 .unlock-kader h2 { font-size: 15px; color: var(--inkt); }
+/* alienschrift van een geheime achievement (alienTekst in spel/spel-unlock.js) */
+.alien-letter img { height: 1em; width: auto; vertical-align: -0.05em; image-rendering: pixelated; image-rendering: crisp-edges; }
+.alien-letter { display: inline-block; margin-right: 0.15em; }
+.vertaald { animation: vertaal 0.3s steps(3); }
+@keyframes vertaal { from { color: #63c74d; } }
 .unlock-tekst { font-size: 10px; }
 .unlock-icoon {
   display: block;

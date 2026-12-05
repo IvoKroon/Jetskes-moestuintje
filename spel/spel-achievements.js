@@ -11,6 +11,7 @@
 // Dingen die je al had (munten, boerderij, gereedschap, record) tellen meteen mee via controleer().
 //
 // Testen: achievements/?achievements=alle (alles behaald, niks bewaard) en ?feest=vijfVlaaien (de melding).
+// Een geheime achievement (geheim: true) staat in alienschrift tot je hem haalt; ?feest=aliens laat het vertalen zien.
 import { lees, bewaar } from '../shared/opslag.js';
 import { munten, record, RECEPTEN } from './spel-markt.js';
 import { aantalUnlocks, totaalUnlocks } from './spel-boerderij.js';
@@ -130,6 +131,17 @@ export const ACHIEVEMENTS = [
     doel: totaalUnlocks,
     nu: () => aantalUnlocks(),
   },
+  {
+    // geheim: tot je hem haalt staat hij in alienschrift op de pagina (zie alienTekst in spel-unlock.js)
+    id: 'aliens',
+    naam: 'Niet aan mijn kippen!',
+    tekst: 'Jaag een ruimteschip weg voordat het je kip meeneemt.',
+    munten: 50,
+    icoon: 'ufo',
+    geheim: true,
+    doel: 1,
+    nu: (t) => t.aliens ?? 0,
+  },
 ];
 const PER_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
 export const achievement = (id) => PER_ID[id];
@@ -199,6 +211,12 @@ export const telPotje = ({ geoogst = {}, weggejaagd = 0 }) =>
     t.beestjes = (t.beestjes ?? 0) + weggejaagd;
     t.pompoenen = Math.max(t.pompoenen ?? 0, geoogst.pompoen ?? 0);
     t.bessen = Math.max(t.bessen ?? 0, geoogst.vlierbes ?? 0);
+  });
+
+/** Een ruimteschip weggejaagd (in het spel of op de boerderij). */
+export const telAliens = () =>
+  tel((t) => {
+    t.aliens = (t.aliens ?? 0) + 1;
   });
 
 /** Een kat spint op de boerderij ('dexter' of 'willem'). */
