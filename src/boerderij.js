@@ -4,7 +4,7 @@
 // De lucht ligt op een eigen laag erachter. De wolkjes daarin zijn losse plaatjes die de browser zelf
 // vloeiend laat drijven (Web Animations, op de grafische kaart), zodat ze niet per hele pixel verspringen.
 // Testen met alles erop: open de homepage met ?boerderij=alles
-import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, SPIN_MS, zetOmlaag } from '../spel/spel-boerderij.js';
+import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, SPIN_MS, BOK_MS, zetOmlaag } from '../spel/spel-boerderij.js';
 import { lees } from '../shared/opslag.js';
 import { telSpin } from '../spel/spel-achievements.js';
 import { vierAchievements } from '../spel/spel-unlock.js';
@@ -43,7 +43,7 @@ let tekenNu = null; // tekent het doek meteen opnieuw (gezet door startBoerderij
 let ballon = null;
 let ballonKlok = null;
 
-// Tikken op de dieren: een kip fladdert een stukje opzij, de haan kraait, een kat spint. Alleen als de tik niet op een
+// Tikken op de dieren: een kip fladdert een stukje opzij, de haan kraait, een kat spint, een geitje valt je vinger aan. Alleen als de tik niet op een
 // menukaart, knop of link valt: die blijven gewoon werken.
 const NIET_OP = 'a, button, input, select, textarea, label, nav, .kader, .kijk-terug, .dexter-bezoek';
 // Met pointer-events, want iOS stuurt geen click voor een tik op een gewone achtergrond.
@@ -69,6 +69,10 @@ function opTik(e) {
     zeg(tekst, bx, r.top + (d.y - 4) * S, 1800);
   }
   if (d.soort === 'haan') zeg('Kukeleku!', bx, r.top + d.y * S, HAAN_KRAAI_MS);
+  if (d.soort === 'geit') {
+    zeg('Mèèèh!', bx, r.top + (d.y - 4) * S, BOK_MS);
+    bokTrilling();
+  }
   if (d.soort === 'kat') {
     // hoog genoeg dat de hartjes eronder te zien zijn
     zeg('Prrr...', bx, r.top + (d.y - 14) * S, SPIN_MS);
@@ -84,6 +88,16 @@ function spinTrilling() {
   if (lees('spel.geluidUit', false) === true) return;
   try {
     navigator.vibrate?.([12, 60, 12, 60, 12, 60, 12]);
+  } catch {
+    // geen trilling, ook goed
+  }
+}
+
+// Bij elke bok een klein tikje in je vinger (Android); niet als het geluid in het spel uit staat.
+function bokTrilling() {
+  if (lees('spel.geluidUit', false) === true) return;
+  try {
+    navigator.vibrate?.([0, 260, 25, 535, 25, 535, 25]); // precies op de 3 bokken
   } catch {
     // geen trilling, ook goed
   }
