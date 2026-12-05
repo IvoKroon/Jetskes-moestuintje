@@ -4,6 +4,7 @@
 // De pixels zijn even groot als die van het kattenpad, en de schutting ligt precies in lijn met die erboven.
 import { KLEUR } from './spel-sprites.js';
 import { WEER_SOORTEN } from './spel-weer.js';
+import { tekenAlienLucht } from './spel-aliens.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -16,7 +17,8 @@ const hash = (x, y) => {
 
 /**
  * Maakt de achtergrond. `kattenpad` is het canvas met de schutting; W, KAT_H en SCHUTTING_Y zijn zijn maten.
- * Geeft een functie terug die je elke beeldje aanroept met het weer (of null) en of de frenzy bezig is.
+ * Geeft een functie terug die je elke beeldje aanroept met het weer (of null), of de frenzy bezig is
+ * en hoe paars de lucht is omdat de aliens er zijn (0 tot 1, spel-aliens.js).
  */
 export function maakAchtergrond(kattenpad, W, KAT_H, SCHUTTING_Y) {
   const c = document.createElement('canvas');
@@ -99,7 +101,7 @@ export function maakAchtergrond(kattenpad, W, KAT_H, SCHUTTING_Y) {
   const meng = (w, eig) => (w ? WEER_SOORTEN[w.vorige][eig] + (WEER_SOORTEN[w.nu][eig] - WEER_SOORTEN[w.vorige][eig]) * w.mix : 0);
 
   let vorige = 0;
-  return function tekenAchtergrond(weer, frenzy) {
+  return function tekenAchtergrond(weer, frenzy, aliens = 0) {
     const nu = performance.now();
     const dt = Math.min(0.05, (nu - vorige) / 1000 || 0);
     vorige = nu;
@@ -132,6 +134,7 @@ export function maakAchtergrond(kattenpad, W, KAT_H, SCHUTTING_Y) {
       ctx.fillRect(x + 1, wolk.y + 5, wolk.breed - 2, 1);
     }
     ctx.globalAlpha = 1;
+    tekenAlienLucht(ctx, aliens, m.links, m.boven, m.kolommen, schutting, nu / 1000);
 
     ctx.drawImage(stil, 0, 0);
     if (donker > 0) {

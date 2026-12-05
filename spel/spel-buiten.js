@@ -3,13 +3,17 @@
 // (net boven de achtergrond), met precies dezelfde pixels als het veld. Wat in de tuin zelf loopt,
 // tekent het veld er gewoon overheen, dus een beestje dat de rand over loopt, loopt naadloos door.
 
-/** `veld` is het canvas van de tuin, W en H zijn zijn maten in pixels van het spel. */
-export function maakBuiten(veld, W, H) {
+/**
+ * `veld` is het canvas van de tuin, W en H zijn zijn maten in pixels van het spel.
+ * Met `voor` ligt het canvas juist bovenop het spel (voor de aliens, die van de lucht tot in de tuin komen).
+ */
+export function maakBuiten(veld, W, H, voor = false) {
   const c = document.createElement('canvas');
-  c.className = 'buiten';
+  c.className = voor ? 'buiten voor' : 'buiten';
   c.setAttribute('aria-hidden', 'true');
   const achtergrond = document.querySelector('.achtergrond');
-  if (achtergrond) achtergrond.after(c);
+  if (voor) document.body.append(c);
+  else if (achtergrond) achtergrond.after(c);
   else document.body.prepend(c);
   const ctx = c.getContext('2d');
   let maat = null;

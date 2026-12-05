@@ -74,5 +74,12 @@ export const geluid = {
     toon(1200, 0.08, { type: 'square', naar: 200, vol: 0.05 });
     toon(90, 0.7, { type: 'sawtooth', naar: 30, vol: 0.1, wacht: 0.04 });
   },
+  // de aliens: een wiebelend ufo-deuntje als ze komen, een fluit omhoog als ze wegvliegen, en een vrolijk 'gered!'
+  ufo: () => reeks([660, 990, 660, 990, 660, 990, 660, 990], 0.09, { type: 'sine', vol: 0.05 }),
+  ufoWeg: () => toon(300, 0.7, { type: 'square', naar: 1800, vol: 0.035 }),
+  gered: () => {
+    toon(500, 0.4, { type: 'square', naar: 2000, vol: 0.03 });
+    reeks([523, 659, 784, 1047], 0.07, { type: 'triangle', vol: 0.07 });
+  },
   einde: () => reeks([392, 330, 262, 196], 0.18, { type: 'triangle', vol: 0.1 }),
 };

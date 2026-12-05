@@ -20,6 +20,8 @@ body { background: var(--gras-donker); user-select: none; -webkit-user-select: n
   pointer-events: none;
 }
 .buiten[hidden] { display: none; }
+/* de aliens (spel-aliens.js): bovenop het spel, maar tikken gaat er dwars doorheen */
+.buiten.voor { z-index: 1; }
 /* de score staat nu op de lucht (soms op een wolk), dus met een donker randje eromheen */
 body.doorlopend .score small { text-shadow: 1px 1px 0 var(--inkt), -1px -1px 0 var(--inkt), 1px -1px 0 var(--inkt), -1px 1px 0 var(--inkt), 2px 2px 0 var(--inkt); }
 body.doorlopend #score { text-shadow: 2px 0 0 var(--inkt), -2px 0 0 var(--inkt), 0 2px 0 var(--inkt), 0 -2px 0 var(--inkt), 3px 3px 0 var(--inkt); }
