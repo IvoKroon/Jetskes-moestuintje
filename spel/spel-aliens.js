@@ -148,18 +148,7 @@ export function tekenAliens(c, a, tijd) {
   const sx = Math.round(s.x);
   const sy = Math.round(s.y);
 
-  if (s.fase === 'trek') {
-    // de bundel: smal bij het schip, breder bij de kip, met lichte strepen die omhoog lopen
-    const onder = Math.round(Math.max(kip.y, s.kipVan) + 1);
-    const aan = Math.min(1, s.t * 3);
-    for (let y = sy + 7; y < onder; y++) {
-      const deel = (y - sy - 7) / Math.max(1, s.kipVan + 1 - sy - 7);
-      const half = Math.round(2 + deel * 5);
-      const streep = (((y + Math.floor(tijd * 14)) % 4) + 4) % 4 === 0;
-      c.fillStyle = `rgb(150 255 180 / ${(streep ? 0.45 : 0.25) * aan})`;
-      c.fillRect(sx - half, y, half * 2 + 1, 1);
-    }
-  }
+  if (s.fase === 'trek') tekenBundel(c, sx, sy, Math.round(s.kipVan + 1), tijd, Math.min(1, s.t * 3));
 
   // de kip die omhoog zweeft of terugvalt, fladderend
   if (kip.ontvoerd && (s.fase === 'trek' || s.fase === 'kom' || s.kipVal)) {
@@ -176,8 +165,22 @@ export function tekenAliens(c, a, tijd) {
   tekenSchip(c, sx, sy, tijd, s);
 }
 
-// Het schipje: een glazen koepel met een groen alientje erin op een zilveren schotel met knipperlampjes.
-function tekenSchip(c, x, y, tijd, s) {
+/** De lichtbundel: smal bij het schip (x = midden, y = bovenkant), breder naar onder, met lichte strepen die omhoog lopen. */
+export function tekenBundel(c, sx, sy, onder, tijd, aan = 1) {
+  for (let y = sy + 7; y < onder; y++) {
+    const deel = (y - sy - 7) / Math.max(1, onder - sy - 7);
+    const half = Math.round(2 + deel * 5);
+    const streep = (((y + Math.floor(tijd * 14)) % 4) + 4) % 4 === 0;
+    c.fillStyle = `rgb(150 255 180 / ${(streep ? 0.45 : 0.25) * aan})`;
+    c.fillRect(sx - half, y, half * 2 + 1, 1);
+  }
+}
+
+/**
+ * Het schipje: een glazen koepel met een groen alientje erin op een zilveren schotel met knipperlampjes.
+ * x = midden, y = bovenkant; s.fase 'trek' = straler aan, 'gered' (eerste halve seconde, s.t) = alientje schrikt.
+ */
+export function tekenSchip(c, x, y, tijd, s) {
   const l = x - 8; // links; het schip is 17 breed en x is het midden
   const rij = (dx, dy, breed, kleur) => {
     c.fillStyle = kleur;

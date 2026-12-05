@@ -7,6 +7,7 @@ import { munten, heeftBakkerij, koopBakkerij, eigenKatten, record, BAKKERIJ_PRIJ
 import { KLEUR, katPlaatje, plaatje, tekenTekst } from './spel-sprites.js';
 import { muisPlaatje } from './spel-muis.js';
 import { maakMol, werkMolBij, tekenMol, tikMol, molBezig, molKomt } from './spel-mol.js';
+import { tekenSchip, tekenBundel, tekenAlienLucht } from './spel-aliens.js';
 import { KAMERS, MAX_UPGRADES, GROEI, kamerUpgrades, volgendeKamerPrijs, gekochteUpgrades } from './spel-kamers.js';
 
 // De appelboom: om de APPEL_MINUTEN groeit er een appel aan, tot er APPEL_MAX hangen. Plukken = tikken op de boom.
@@ -1080,7 +1081,8 @@ const bokt = (g, nu = performance.now()) => g.aanval && nu - g.aanval.start < BO
 /** Of er nu een kip vliegt, de haan kraait of een kat spint: dan moet het doek vaker opnieuw getekend worden. */
 export const dierBeweegt = () =>
   kipStaat.some((k) => k.vlucht) || performance.now() < haanKraaitTot || spint('dexter') || spint('willem') || boomBeweegt() ||
-  performance.now() - trekkerTik < ROOK_MS || geitStaat.some((g) => bokt(g)) || !!jacht || vogelVliegt() || molBezig(mol);
+  performance.now() - trekkerTik < ROOK_MS || geitStaat.some((g) => bokt(g)) || !!jacht || vogelVliegt() || molBezig(mol) ||
+  (!!ufo && ufo.fase !== 'reis');
 
 // Na een tik schudt de boom even, en de geplukte appels vallen naar beneden.
 const SCHUD_MS = 500;
@@ -1095,6 +1097,8 @@ const boomBeweegt = (nu = performance.now()) => nu - boom.tik < Math.max(SCHUD_M
  * Geeft het geraakte dier terug ({ soort, x, y, b, h }) of null.
  */
 export function tikDier(x, y, zicht = Infinity) {
+  // het ruimteschip van de aliens: op tijd tikken en de kip is gered
+  if (tikUfo(x, y - dyTek)) return { soort: 'ufo', x: ufo.x - 8, y: ufo.y + dyTek, b: 17, h: 7 };
   // de mol eerst: die zit vooraan in het gras
   if (molBezig(mol) && mol.plek && tikMol(mol, x, y - dyTek)) {
     return { soort: 'mol', x: mol.plek.x - 3, y: mol.plek.y - 7 + dyTek, b: 7, h: 7 };
@@ -1182,6 +1186,9 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
       rect(ctx, r() < 0.08 ? ['w', 'y', 'p'][i % 3] : 'G', x, y, 1, 1);
     }
   }
+  // komen de aliens, dan kleurt de lucht een beetje paars met twinkelende sterretjes (de lucht zelf ligt erachter)
+  const nuL = performance.now();
+  tekenAlienLucht(ctx, ufoLucht(nuL), 0, 0, W, dy + GRAS_Y - 1, nuL / 1000);
   ctx.translate(0, dy);
   dyTek = dy;
   gras(ctx, W);
@@ -1268,6 +1275,7 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
     const pik = boerderijPlaatje('kipPik');
     [[0, 0], [8, 7], [15, 2]].forEach(([dx, dy], i) => {
       const k = kipStaat[i];
+      kipPlekken[i] = null;
       const fase = (t + i * 5) % 16;
       const loop = Math.round(Math.sin((t + i * 13) / 7) * 3);
       let x = hokX + dx + loop + k.x;
@@ -1286,10 +1294,18 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
           k.vlucht = null;
         }
       }
+      // bij de aliens? Dan tekent tekenUfo haar (in de lichtbundel, of ze is even weg)
+      if (ufo?.i === i && ufoHeeftKip()) {
+        ufo.kx ??= Math.round(x);
+        ufo.ky ??= Math.round(y);
+        ufo.spiegel ??= spiegel;
+        return;
+      }
+      kipPlekken[i] = { x: Math.round(x), y: Math.round(y) };
       teken(ctx, plaatje, x, y, spiegel);
       dieren.push({ soort: 'kip', i, x: Math.round(x), y: Math.round(y) + dyTek, b: 8, h: 8, basis: hokX + dx + loop });
     });
-  }
+  } else kipPlekken.fill(null);
 
   // de haan op het dak van het hok, kraait af en toe (en altijd even na een tik)
   if (b.has('haan')) {
@@ -1330,12 +1346,146 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
 
   // af en toe landt er een vogeltje op het dak (zie tekenVogels); tik erop en hij vliegt weg
   tekenVogels(ctx, hx, nu);
+  // heel soms komen er aliens een kip halen (zie startAliens)
+  tekenUfo(ctx, nu);
 
   // de mol, vooraan in het gras (zie startMol)
   molGras = { links: hx + 18, rechts: hx + 32, boven: GRAS_Y + 24, onder: Math.max(GRAS_Y + 24, H - dy - onder - 2) };
   werkMolBij(mol, Math.min(0.05, (nu - molVorige) / 1000));
   molVorige = nu;
   tekenMol(ctx, mol);
+}
+
+// ---------- De aliens ----------
+// Heel soms (src/boerderij.js zegt wanneer) kleurt de lucht paars en zweeft er een ruimteschipje boven een van de kippen.
+// Een groene lichtbundel trekt haar langzaam omhoog. Tik op tijd op het schip, dan schrikt het alientje, vliegt het
+// weg en valt de kip fladderend terug. Te laat? Dan gaat ze mee op ruimtereis, maar na een poosje brengen de aliens
+// haar netjes terug: ze zakt in de lichtbundel weer op het gras. Je raakt nooit een kip kwijt.
+// Hetzelfde schip en dezelfde lucht als in het spel (spel/spel-aliens.js). Testen: /?aliens=1 samen met ?boerderij=alles.
+const ALIENS_TEST = new URLSearchParams(location.search).get('aliens') === '1';
+const UFO_MS = { kom: 1600, trek: 9000, weg: 2500, reis: ALIENS_TEST ? 6000 : 45000, breng: 3500, val: 900 };
+let ufo = null; // { fase, start, i, van, kx, ky, ... }
+const kipPlekken = [null, null, null]; // waar de kippen nu staan (in doekpixels, zonder dyTek), voor startAliens
+const zet = (fase, extra = {}) => Object.assign(ufo, { fase, start: performance.now(), ...extra });
+// Of de kip nu bij de aliens is (in de bundel, in het schip of terugvallend). Anders scharrelt ze gewoon.
+const ufoHeeftKip = () => ufo && !(ufo.fase === 'gered' && ufo.geland) && ufo.fase !== 'tot ziens';
+
+/**
+ * Laat de aliens nu een kip halen die in beeld staat (zichtLinks tot zichtRechts, in doekpixels).
+ * vrij(x, y) zegt of dat punt van het doek te zien is (niet onder een menukaart): de kip en het schip moeten te zien zijn.
+ */
+export function startAliens(zichtLinks, zichtRechts, vrij = () => true) {
+  if (ufo) return false;
+  const tezien = (p) => [[4, 4], [-4, -38], [12, -38], [4, -34]].every(([dx, dy]) => vrij(p.x + dx, p.y + dy + dyTek));
+  const kandidaten = kipPlekken.map((p, i) => p && !kipStaat[i].vlucht && p.x > zichtLinks + 10 && p.x < zichtRechts - 18 && tezien(p) ? i : -1).filter((i) => i >= 0);
+  if (!kandidaten.length) return false;
+  ufo = { i: kandidaten[Math.floor(Math.random() * kandidaten.length)], van: Math.random() < 0.5 ? -1 : 1 };
+  zet('kom');
+  return true;
+}
+
+// Hoe paars de lucht is (0 tot 1): erbij als het schip komt, weer weg als het vertrekt.
+function ufoLucht(nu) {
+  if (!ufo) return 0;
+  const el = nu - ufo.start;
+  if (ufo.fase === 'kom' || ufo.fase === 'terugKom') return Math.min(1, el / 1500);
+  if (ufo.fase === 'trek' || ufo.fase === 'breng') return 1;
+  if (ufo.fase === 'reis') return 0;
+  return Math.max(0, 1 - el / 1500);
+}
+
+// Tik op het schip, alleen zolang de kip nog te redden is.
+function tikUfo(x, y) {
+  if (!ufo || (ufo.fase !== 'kom' && ufo.fase !== 'trek') || ufo.x === undefined) return false;
+  if (Math.hypot(x - ufo.x, (y - (ufo.y + 4)) * 0.8) > 13) return false;
+  zet('gered', { x0: ufo.x, y0: ufo.y, valVan: ufo.kipY ?? ufo.ky, geland: false });
+  return true;
+}
+
+function tekenUfo(ctx, nu) {
+  if (!ufo || ufo.kx === undefined) return;
+  const u = ufo;
+  const el = nu - u.start;
+  const tijd = nu / 1000;
+  const hx = u.kx + 4; // midden van het schip, boven de kip
+  const hy = u.ky - 42; // bovenkant van het schip, hoog in de lucht
+  const kipBoven = hy + 7 + 7; // haar pootjes net onder het schip
+  const kip = (y, vliegt) => {
+    const naam = vliegt ? (Math.floor(nu / 90) % 2 ? 'kipVliegNeer' : 'kipVliegOp') : 'kip';
+    teken(ctx, boerderijPlaatje(naam), u.kx + (vliegt ? Math.round(Math.sin(nu / 300)) : 0), y, u.spiegel);
+  };
+  // aankomen (ook als ze haar terugbrengen): van schuin boven buiten beeld, afremmend
+  const aankomst = () => {
+    const p = Math.min(1, el / UFO_MS.kom);
+    const e = 1 - (1 - p) ** 3;
+    u.x = hx + u.van * 90 * (1 - e);
+    u.y = hy - 45 * (1 - e);
+    return p >= 1;
+  };
+  // wegvliegen: steeds sneller, schuin omhoog
+  const vertrek = () => {
+    const s = el / 1000;
+    u.x = u.x0 + u.van * -1 * (12 * s + 40 * s * s);
+    u.y = u.y0 - (6 * s + 35 * s * s);
+  };
+  const schip = (fase) => tekenSchip(ctx, Math.round(u.x), Math.round(u.y), tijd, { fase, t: el / 1000 });
+
+  if (u.fase === 'kom') {
+    const klaar = aankomst();
+    kip(u.ky, false);
+    schip('kom');
+    if (klaar) zet('trek');
+    return;
+  }
+  if (u.fase === 'trek') {
+    const p = Math.min(1, el / UFO_MS.trek);
+    u.x = hx;
+    u.y = hy + Math.round(Math.sin(el / 400));
+    u.kipY = u.ky + (kipBoven - u.ky) * p ** 1.6; // eerst heel langzaam, dan steeds een beetje sneller
+    tekenBundel(ctx, u.x, u.y, u.ky + 9, tijd, Math.min(1, el / 300));
+    kip(u.kipY, true);
+    schip('trek');
+    if (p >= 1) zet('weg', { x0: u.x, y0: u.y });
+    return;
+  }
+  if (u.fase === 'weg') {
+    // te laat: ze vliegen weg met de kip erin
+    vertrek();
+    schip('weg');
+    if (el > UFO_MS.weg) zet('reis');
+    return;
+  }
+  if (u.fase === 'reis') {
+    if (el > UFO_MS.reis) zet('terugKom');
+    return;
+  }
+  if (u.fase === 'terugKom') {
+    const klaar = aankomst();
+    schip('kom');
+    if (klaar) zet('breng');
+    return;
+  }
+  if (u.fase === 'breng') {
+    // de kip zakt in de lichtbundel terug op het gras
+    const p = Math.min(1, el / UFO_MS.breng);
+    u.x = hx;
+    u.y = hy + Math.round(Math.sin(el / 400));
+    tekenBundel(ctx, u.x, u.y, u.ky + 9, tijd);
+    kip(kipBoven + (u.ky - kipBoven) * (1 - (1 - p) ** 2), true);
+    schip('trek');
+    if (p >= 1) zet('tot ziens', { x0: u.x, y0: u.y });
+    return;
+  }
+  // gered of tot ziens: het schip vertrekt; bij gered valt de kip nog even fladderend terug
+  if (u.fase === 'gered' && !u.geland) {
+    const p = Math.min(1, el / UFO_MS.val);
+    const y = u.valVan + (u.ky - u.valVan) * p * p;
+    kip(y, p < 1);
+    if (p >= 1) u.geland = true;
+  }
+  vertrek();
+  schip(u.fase);
+  if (el > UFO_MS.weg && (u.fase !== 'gered' || u.geland)) ufo = null;
 }
 
 // ---------- De mol ----------

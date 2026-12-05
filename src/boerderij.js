@@ -4,7 +4,7 @@
 // De lucht ligt op een eigen laag erachter. De wolkjes daarin zijn losse plaatjes die de browser zelf
 // vloeiend laat drijven (Web Animations, op de grafische kaart), zodat ze niet per hele pixel verspringen.
 // Testen met alles erop: open de homepage met ?boerderij=alles
-import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, SPIN_MS, BOK_MS, ROOK_MS, zetOmlaag, huisX, startMuisjacht, startMol } from '../spel/spel-boerderij.js';
+import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, SPIN_MS, BOK_MS, ROOK_MS, zetOmlaag, huisX, startMuisjacht, startMol, startAliens } from '../spel/spel-boerderij.js';
 import { lees } from '../shared/opslag.js';
 import { telSpin } from '../spel/spel-achievements.js';
 import { vierAchievements } from '../spel/spel-unlock.js';
@@ -29,6 +29,7 @@ function welkeUnlocks() {
 let klok = null;
 let muisKlok = null;
 let molKlok = null;
+let alienKlok = null;
 let opMaat = null;
 let veld = null; // vaste laag over het hele scherm; scrollt opzij als de boerderij breder is dan het scherm
 let binnen = null; // daarin lucht + doek, onderaan vastgezet
@@ -71,6 +72,7 @@ function opTik(e) {
     const tekst = d.appels ? `+${d.appels} ${d.appels === 1 ? 'appel' : 'appels'}!` : `Nog geen appel. Over ${d.wacht} min!`;
     zeg(tekst, bx, r.top + (d.y - 4) * S, 1800);
   }
+  if (d.soort === 'ufo') zeg('Kip gered!', bx, r.top + (d.y - 2) * S, 1800);
   if (d.soort === 'vogel') zeg('Tjiep!', bx, r.top + (d.y - 3) * S, 900);
   if (d.soort === 'trekker') zeg('Tuf tuf tuf!', bx, r.top + (d.y - 18) * S, ROOK_MS);
   if (d.soort === 'haan') zeg('Kukeleku!', bx, r.top + d.y * S, HAAN_KRAAI_MS);
@@ -193,6 +195,7 @@ export function startBoerderij() {
   clearInterval(klok);
   clearTimeout(muisKlok);
   clearTimeout(molKlok);
+  clearTimeout(alienKlok);
   if (!doek) {
     veld = document.createElement('div');
     veld.className = 'boerderij-veld';
@@ -306,6 +309,27 @@ export function startBoerderij() {
     planMol(molTest ? 4 : 30 + Math.random() * 40);
   };
   if (!rustig) planMol(molTest ? 2 : 10 + Math.random() * 15);
+
+  // Heel soms komen er aliens een kip halen (zie startAliens), alleen als er kippen zijn en er een in beeld staat.
+  // Testen: /?aliens=1&boerderij=alles (na 2 seconden, en dan om de 30 seconden).
+  const alienTest = new URLSearchParams(location.search).get('aliens') === '1';
+  const planAliens = (s) => { alienKlok = setTimeout(aliensKomen, s * 1000); };
+  const aliensKomen = () => {
+    if (document.hidden) return planAliens(5);
+    const r = doek.getBoundingClientRect();
+    const S = r.width / doek.width;
+    // de kip en het schip moeten te zien zijn, niet onder een menukaart
+    const vrij = (x, y) => {
+      const px = r.left + x * S;
+      const py = r.top + y * S;
+      if (px < 0 || py < 0 || px > innerWidth || py > innerHeight) return false;
+      return !document.elementFromPoint(px, py)?.closest(NIET_OP);
+    };
+    if (!startAliens(Math.max(0, -r.left / S), Math.min(W, (innerWidth - r.left) / S), vrij)) return planAliens(10); // geen kip te zien
+    tekenNu();
+    planAliens(alienTest ? 30 : 240 + Math.random() * 180);
+  };
+  if (!rustig && b.has('kippen')) planAliens(alienTest ? 2 : 60 + Math.random() * 60);
 
   if (!rustig) {
     klok = setInterval(() => {
