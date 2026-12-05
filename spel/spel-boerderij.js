@@ -14,7 +14,7 @@ import { KAMERS, MAX_UPGRADES, GROEI, kamerUpgrades, volgendeKamerPrijs, gekocht
 export const APPEL_MINUTEN = 10;
 export const APPEL_MAX = 6;
 const APPEL_MS = APPEL_MINUTEN * 60 * 1000;
-// De koe: elke minuut een fles koemelk, tot er KOE_MAX naast haar in het gras staan. Pakken = tikken op de koe.
+// De koe: elke minuut een fles koemelk, tot er KOE_MAX klaarstaan. Pakken = tikken op de koe.
 export const KOE_MAX = 3;
 const KOE_MS = 60 * 1000;
 
@@ -316,18 +316,6 @@ const RASTERS = {
     '..ww.ww.ppp.ww.ww...',
     '..ww.ww..p..ww.ww...',
     '..kk.kk.....kk.kk...',
-  ],
-  // klein melkflesje dat naast de koe in het gras staat (rood dopje)
-  flesje: [
-    '.rrr.',
-    '.RrR.',
-    '.nwn.',
-    'nwwwn',
-    'nwwsn',
-    'nuuun',
-    'nwwsn',
-    'nwwsn',
-    '.nnn.',
   ],
   bad: [
     'k..........',
@@ -1170,9 +1158,9 @@ const VAL_MS = 700;
 const boom = { tik: -Infinity, vallen: 0 };
 let trekkerTik = -Infinity;
 const boomBeweegt = (nu = performance.now()) => nu - boom.tik < Math.max(SCHUD_MS, VAL_MS);
-// Na een tik op de koe zwiept ze met haar staart en vliegen de flesjes omhoog (naar je voorraad).
+// Na een tik op de koe zwiept ze even met haar staart.
 export const KOE_TIK_MS = 900;
-const koe = { tik: -Infinity, weg: 0 };
+const koe = { tik: -Infinity };
 const koeBeweegt = (nu = performance.now()) => nu - koe.tik < KOE_TIK_MS;
 
 /**
@@ -1224,7 +1212,6 @@ export function tikDier(x, y, zicht = Infinity) {
   if (beste.soort === 'koe') {
     const n = pakMelk();
     koe.tik = performance.now();
-    koe.weg = n; // deze flesjes vliegen weg
     return { ...beste, melk: n, wacht: secondenTotMelk() };
   }
   if (beste.soort === 'boom') {
@@ -1397,26 +1384,14 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
     });
   } else kipPlekken.fill(null);
 
-  // de koe in het gras onder de appelboom, met haar flesjes melk links naast haar (zie pakMelk)
+  // de koe in het gras onder de appelboom; tik erop om de melk te pakken (zie pakMelk)
   if (b.has('koe')) {
     const kx = bx + 2;
     const ky = GRAS_Y + 12;
     const sinds = nu - koe.tik;
     const zwiep = sinds < KOE_TIK_MS ? Math.floor(sinds / 150) % 2 === 0 : t % 18 < 2;
     teken(ctx, boerderijPlaatje(zwiep ? 'koeStaart' : 'koe'), kx, ky);
-    const fles = boerderijPlaatje('flesje');
-    const plek = (i) => [kx - 6 - i * 6, ky + 4];
-    if (sinds < KOE_TIK_MS) {
-      // de gepakte flesjes springen omhoog en knipperen weg
-      const p = sinds / KOE_TIK_MS;
-      for (let i = 0; i < koe.weg; i++) {
-        if (p > 0.6 && Math.floor(sinds / 70) % 2) continue;
-        const [fx, fy] = plek(i);
-        teken(ctx, fles, fx, fy - Math.round(Math.sin(Math.min(1, p * 1.3) * Math.PI * 0.5) * 14));
-      }
-    } else for (let i = 0; i < melkBijKoe(); i++) teken(ctx, fles, ...plek(i));
-    // tikken mag op de koe én op de flesjes
-    dieren.push({ soort: 'koe', x: kx - 6 * KOE_MAX, y: ky + dyTek, b: 20 + 6 * KOE_MAX, h: 13 });
+    dieren.push({ soort: 'koe', x: kx, y: ky + dyTek, b: 20, h: 13 });
   }
 
   // de haan op het dak van het hok, kraait af en toe (en altijd even na een tik)
