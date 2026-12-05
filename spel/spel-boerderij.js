@@ -317,6 +317,49 @@ const RASTERS = {
     '..ww.ww..p..ww.ww...',
     '..kk.kk.....kk.kk...',
   ],
+  // koe die graast: kop omlaag in het gras
+  koeGraas: [
+    '....................',
+    '....................',
+    '....................',
+    'k...................',
+    'kzwwwwwzzwwwwwwww...',
+    '.wwwzzwwzzzwwwwww...',
+    '.wwzzzwwwwwwzzwwwc.c',
+    '.wwzzwwwwwwzzzwwzwwz',
+    '.wwwwwwwwwwwzzwwwkwk',
+    '.swwwwwwwwwwwwwswwww',
+    '..ww.ww.ppp.ww..pppp',
+    '..ww.ww..p..ww..pkkp',
+    '..kk.kk.....kk..pppp',
+  ],
+  // koe die loopt: poten uit elkaar
+  koeLoop: [
+    '...............c..c.',
+    '..............zwwwwz',
+    '...............kwwk.',
+    'k..............wwww.',
+    'kzwwwwwzzwwwwwwwwww.',
+    '.wwwzzwwzzzwwwwpppp.',
+    '.wwzzzwwwwwwzzwpkkp.',
+    '.wwzzwwwwwwzzzwpppp.',
+    '.wwwwwwwwwwwzzww....',
+    '.swwwwwwwwwwwwws....',
+    '.ww..ww.ppp.ww..ww..',
+    'ww....ww.p.ww....ww.',
+    'kk.....kk..kk.....kk',
+  ],
+  // boven de koe als er melk klaarstaat
+  melkdruppel: [
+    '.kkkkkkk.',
+    'kwwwuwwwk',
+    'kwwujuwwk',
+    'kwujjjuwk',
+    'kwujjjuwk',
+    'kwwuuuwwk',
+    '.kkkwkkk.',
+    '....k....',
+  ],
   bad: [
     'k..........',
     'kss........',
@@ -1149,7 +1192,7 @@ const bokt = (g, nu = performance.now()) => g.aanval && nu - g.aanval.start < BO
 /** Of er nu een kip vliegt, de haan kraait of een kat spint: dan moet het doek vaker opnieuw getekend worden. */
 export const dierBeweegt = () =>
   kipStaat.some((k) => k.vlucht) || performance.now() < haanKraaitTot || spint('dexter') || spint('willem') || boomBeweegt() ||
-  performance.now() - trekkerTik < ROOK_MS || koeBeweegt() || geitStaat.some((g) => bokt(g)) || !!jacht || vogelVliegt() || molBezig(mol) ||
+  performance.now() - trekkerTik < ROOK_MS || koeBeweegt() || (koeDaar && koeLoopt(performance.now())) || geitStaat.some((g) => bokt(g)) || !!jacht || vogelVliegt() || molBezig(mol) ||
   (!!ufo && ufo.fase !== 'reis');
 
 // Na een tik schudt de boom even, en de geplukte appels vallen naar beneden.
@@ -1158,6 +1201,25 @@ const VAL_MS = 700;
 const boom = { tik: -Infinity, vallen: 0 };
 let trekkerTik = -Infinity;
 const boomBeweegt = (nu = performance.now()) => nu - boom.tik < Math.max(SCHUD_MS, VAL_MS);
+// De koe doet steeds hetzelfde rondje van 30 s: staan, grazen, een stukje naar rechts lopen, grazen, terug lopen.
+// Geeft { dx (pixels opzij), plaatje, spiegel (kijkt naar links) }.
+const KOE_LOOP = 8; // zo ver loopt ze heen en weer
+function koeHouding(nu) {
+  const s = (nu / 1000) % 30;
+  const stap = (van, tot) => Math.round(((s - van) / (tot - van)) * KOE_LOOP);
+  const loop = Math.floor(nu / 250) % 2 ? 'koeLoop' : 'koe';
+  if (s < 6) return { dx: 0, plaatje: 'koe', spiegel: false };
+  if (s < 12) return { dx: 0, plaatje: 'koeGraas', spiegel: false };
+  if (s < 15) return { dx: stap(12, 15), plaatje: loop, spiegel: false };
+  if (s < 21) return { dx: KOE_LOOP, plaatje: s < 17 ? 'koe' : 'koeGraas', spiegel: false };
+  if (s < 24) return { dx: KOE_LOOP - stap(21, 24), plaatje: loop, spiegel: true };
+  return { dx: 0, plaatje: s < 27 ? 'koe' : 'koeGraas', spiegel: true };
+}
+const koeLoopt = (nu) => {
+  const s = (nu / 1000) % 30;
+  return (s >= 12 && s < 15) || (s >= 21 && s < 24);
+};
+let koeDaar = false; // staat er een koe op de boerderij (gezet door tekenBoerderij)
 // Na een tik op de koe zwiept ze even met haar staart.
 export const KOE_TIK_MS = 900;
 const koe = { tik: -Infinity };
@@ -1385,14 +1447,26 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   } else kipPlekken.fill(null);
 
   // de koe in het gras onder de appelboom; tik erop om de melk te pakken (zie pakMelk)
-  if (b.has('koe')) {
-    const kx = bx + 2;
+  koeDaar = b.has('koe');
+  if (koeDaar) {
+    const { dx, plaatje: houding, spiegel } = koeHouding(nu);
+    const kx = bx + 2 + dx;
     const ky = GRAS_Y + 12;
+    // x van iets op de koe (dx vanaf links, breedte w), ook als ze de andere kant op kijkt
+    const op = (x, w = 1) => (spiegel ? kx + 20 - x - w : kx + x);
     const sinds = nu - koe.tik;
     const zwiep = sinds < KOE_TIK_MS ? Math.floor(sinds / 150) % 2 === 0 : t % 18 < 2;
-    teken(ctx, boerderijPlaatje(zwiep ? 'koeStaart' : 'koe'), kx, ky);
+    teken(ctx, boerderijPlaatje(houding === 'koe' && zwiep ? 'koeStaart' : houding), kx, ky, spiegel);
+    // staat er melk klaar? Dan een volle uier en een wolkje met een druppel dat boven haar kop op en neer dobbert
+    if (sinds >= KOE_TIK_MS && melkBijKoe() > 0) {
+      rect(ctx, 'p', op(7, 5), ky + 10, 5, 1);
+      rect(ctx, 'p', op(8, 3), ky + 11, 3, 1);
+      rect(ctx, '#d9417f', op(9), ky + 12, 1, 1);
+      teken(ctx, boerderijPlaatje('melkdruppel'), op(13, 9), ky - 9 - (Math.floor(nu / 400) % 2));
+    }
     dieren.push({ soort: 'koe', x: kx, y: ky + dyTek, b: 20, h: 13 });
   }
+
 
   // de haan op het dak van het hok, kraait af en toe (en altijd even na een tik)
   if (b.has('haan')) {
