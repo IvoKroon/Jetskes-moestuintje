@@ -1190,20 +1190,22 @@ const VAL_MS = 700;
 const boom = { tik: -Infinity, vallen: 0 };
 let trekkerTik = -Infinity;
 const boomBeweegt = (nu = performance.now()) => nu - boom.tik < Math.max(SCHUD_MS, VAL_MS);
-// Lichtblauw wolkje met n witte melkdruppels (één per fles die klaarstaat); midden = mx, bovenkant = y.
-const DRUPPEL = ['..n..', '.nwn.', '.nwn.', 'nwwwn', 'nwwsn', '.nnn.'];
+// Lichtblauw wolkje (altijd even groot) met witte melkdruppels: één grote bij 1 fles,
+// bij 2 of 3 flessen kleinere druppels dicht bij elkaar. Midden = mx, bovenkant = y.
+const DRUPPEL = ['..w..', '..w..', '.www.', 'wwwww', 'wwwws', '.wss.'];
+const DRUPPELTJE = ['.w.', 'www', 'wws', '.s.'];
+const DRUPPEL_PLEK = { 1: [[1, 1, DRUPPEL]], 2: [[0, 2, DRUPPELTJE], [4, 2, DRUPPELTJE]], 3: [[2, 0, DRUPPELTJE], [0, 4, DRUPPELTJE], [4, 4, DRUPPELTJE]] };
 function melkWolk(ctx, mx, y, n) {
-  const b = n * 6 + 3; // 5 per druppel + 1 tussenruimte, plus de randjes
-  const x = mx - Math.floor(b / 2);
-  rect(ctx, 'k', x + 1, y, b - 2, 1);
-  rect(ctx, 'k', x + 1, y + 9, b - 2, 1);
+  const x = mx - 4;
+  rect(ctx, 'k', x + 1, y, 7, 1);
+  rect(ctx, 'k', x + 1, y + 9, 7, 1);
   rect(ctx, 'k', x, y + 1, 1, 8);
-  rect(ctx, 'k', x + b - 1, y + 1, 1, 8);
-  rect(ctx, 'j', x + 1, y + 1, b - 2, 8);
+  rect(ctx, 'k', x + 8, y + 1, 1, 8);
+  rect(ctx, 'j', x + 1, y + 1, 7, 8);
   rect(ctx, 'j', mx, y + 9, 1, 1); // puntje naar de koe
   rect(ctx, 'k', mx, y + 10, 1, 1);
-  for (let i = 0; i < n; i++)
-    DRUPPEL.forEach((rij, dy) => [...rij].forEach((c, dx) => c !== '.' && rect(ctx, c, x + 2 + i * 6 + dx, y + 2 + dy, 1, 1)));
+  for (const [dx, dy, vorm] of DRUPPEL_PLEK[Math.min(3, n)] ?? [])
+    vorm.forEach((rij, ry) => [...rij].forEach((c, rx) => c !== '.' && rect(ctx, c, x + 1 + dx + rx, y + 1 + dy + ry, 1, 1)));
 }
 
 // De koe doet steeds hetzelfde rondje van 30 s: staan, grazen, een stukje naar rechts lopen, grazen, terug lopen.
