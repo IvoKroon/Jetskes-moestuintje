@@ -6,7 +6,7 @@
 // Testen met alles erop: open de homepage met ?boerderij=alles
 import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, SPIN_MS, BOK_MS, ROOK_MS, MOLEN_MS, GYM_MS, JOB_IN, JOB_MS, zetOmlaag, huisX, startMuisjacht, startMol, startAliens } from '../spel/spel-boerderij.js';
 import { lees } from '../shared/opslag.js';
-import { telSpin, telAliens, telJob } from '../spel/spel-achievements.js';
+import { telSpin, telAliens, telJob, telMaarten } from '../spel/spel-achievements.js';
 import { vierAchievements } from '../spel/spel-unlock.js';
 
 // Hoe groot een spritepixel op het scherm is: groot, zodat het huis het scherm vult; de menukaarten
@@ -94,6 +94,12 @@ function opTik(e) {
     // de geheime achievement, even wachten zodat je het schip nog ziet wegvliegen
     const nieuw = telAliens();
     if (nieuw.length) setTimeout(() => vierAchievements(nieuw, () => dispatchEvent(new Event('achievement'))), 1600);
+  }
+  if (d.soort === 'boer') {
+    zeg('Hoi Jetske!', bx, r.top + (d.y - 4) * S, 1600);
+    // Achievement Hoi Maarten!: de eerste keer dat je hem begroet. Even wachten, dan zie je hem nog zwaaien.
+    const nieuw = telMaarten();
+    if (nieuw.length) setTimeout(() => vierAchievements(nieuw, () => dispatchEvent(new Event('achievement'))), 900);
   }
   if (d.soort === 'vogel') zeg('Tjiep!', bx, r.top + (d.y - 3) * S, 900);
   if (d.soort === 'gym') zeg('Hup, hup!', bx, r.top + (d.y - 2) * S, GYM_MS);

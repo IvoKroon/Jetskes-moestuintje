@@ -8,6 +8,7 @@
 import { katPlaatje, plaatjeUrl } from './spel-sprites.js';
 import { geluid } from './spel-geluid.js';
 import { KATTEN } from './spel-markt.js';
+import { maartenPlaatje } from './spel-maarten.js';
 import { boerderijPlaatje } from './spel-boerderij.js';
 
 const TEST = { dexter: ['cyperse'], willem: ['zwartwit'], beide: ['cyperse', 'zwartwit'] };
@@ -103,7 +104,8 @@ export const geheimPlaatje = (a) => alienTeken(a.naam[0] ?? '?', '#63c74d');
 
 /** Icoontje van een achievement als url (sprite, kat of iets van de boerderij). */
 export const achievementPlaatje = (a) =>
-  a.icoon.startsWith('kat:') ? katPlaatje(a.icoon.slice(4), 'zit').toDataURL()
+  a.icoon === 'maarten' ? maartenPlaatje('juich').toDataURL()
+  : a.icoon.startsWith('kat:') ? katPlaatje(a.icoon.slice(4), 'zit').toDataURL()
   : a.icoon.startsWith('boer:') ? boerderijPlaatje(a.icoon.slice(5)).toDataURL()
   : plaatjeUrl(a.icoon);
 
