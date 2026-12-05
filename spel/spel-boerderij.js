@@ -349,17 +349,6 @@ const RASTERS = {
     'ww....ww.p.ww....ww.',
     'kk.....kk..kk.....kk',
   ],
-  // boven de koe als er melk klaarstaat
-  melkdruppel: [
-    '.kkkkkkk.',
-    'kjjjnjjjk',
-    'kjjnwnjjk',
-    'kjnwwwnjk',
-    'kjnwwsnjk',
-    'kjjnnnjjk',
-    '.kkkjkkk.',
-    '....k....',
-  ],
   bad: [
     'k..........',
     'kss........',
@@ -1201,6 +1190,22 @@ const VAL_MS = 700;
 const boom = { tik: -Infinity, vallen: 0 };
 let trekkerTik = -Infinity;
 const boomBeweegt = (nu = performance.now()) => nu - boom.tik < Math.max(SCHUD_MS, VAL_MS);
+// Lichtblauw wolkje met n witte melkdruppels (één per fles die klaarstaat); midden = mx, bovenkant = y.
+const DRUPPEL = ['..n..', '.nwn.', '.nwn.', 'nwwwn', 'nwwsn', '.nnn.'];
+function melkWolk(ctx, mx, y, n) {
+  const b = n * 6 + 3; // 5 per druppel + 1 tussenruimte, plus de randjes
+  const x = mx - Math.floor(b / 2);
+  rect(ctx, 'k', x + 1, y, b - 2, 1);
+  rect(ctx, 'k', x + 1, y + 9, b - 2, 1);
+  rect(ctx, 'k', x, y + 1, 1, 8);
+  rect(ctx, 'k', x + b - 1, y + 1, 1, 8);
+  rect(ctx, 'j', x + 1, y + 1, b - 2, 8);
+  rect(ctx, 'j', mx, y + 9, 1, 1); // puntje naar de koe
+  rect(ctx, 'k', mx, y + 10, 1, 1);
+  for (let i = 0; i < n; i++)
+    DRUPPEL.forEach((rij, dy) => [...rij].forEach((c, dx) => c !== '.' && rect(ctx, c, x + 2 + i * 6 + dx, y + 2 + dy, 1, 1)));
+}
+
 // De koe doet steeds hetzelfde rondje van 30 s: staan, grazen, een stukje naar rechts lopen, grazen, terug lopen.
 // Geeft { dx (pixels opzij), plaatje, spiegel (kijkt naar links) }.
 const KOE_LOOP = 8; // zo ver loopt ze heen en weer
@@ -1457,12 +1462,12 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
     const sinds = nu - koe.tik;
     const zwiep = sinds < KOE_TIK_MS ? Math.floor(sinds / 150) % 2 === 0 : t % 18 < 2;
     teken(ctx, boerderijPlaatje(houding === 'koe' && zwiep ? 'koeStaart' : houding), kx, ky, spiegel);
-    // staat er melk klaar? Dan een volle uier en een wolkje met een druppel dat boven haar kop op en neer dobbert
+    // staat er melk klaar? Dan een volle uier en een wolkje met een druppel per fles dat boven haar kop op en neer dobbert
     if (sinds >= KOE_TIK_MS && melkBijKoe() > 0) {
       rect(ctx, 'p', op(7, 5), ky + 10, 5, 1);
       rect(ctx, 'p', op(8, 3), ky + 11, 3, 1);
       rect(ctx, '#d9417f', op(9), ky + 12, 1, 1);
-      teken(ctx, boerderijPlaatje('melkdruppel'), op(13, 9), ky - 9 - (Math.floor(nu / 400) % 2));
+      melkWolk(ctx, spiegel ? kx + 3 : kx + 17, ky - 10 - (Math.floor(nu / 400) % 2), melkBijKoe());
     }
     dieren.push({ soort: 'koe', x: kx, y: ky + dyTek, b: 20, h: 13 });
   }
