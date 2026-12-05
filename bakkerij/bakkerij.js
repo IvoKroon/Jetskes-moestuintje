@@ -65,12 +65,12 @@ function tekenOogst(v) {
 // Elk dier staat er groot bij, de knop zegt wat je geeft ("Geef 2 graan"), en na het voeren
 // zie je het graan bij de kip vallen, pikt ze het op en rolt er een ei uit.
 const DIER = {
-  kippen: { titel: 'Je kippen', plaatje: 'kip', bezig: 'kipPik', geluid: 'Tok tok!', eet: 'aten', geeft: 'legden' },
-  geitjes: { titel: 'Je geitjes', plaatje: 'geit', bezig: 'geitSpring', geluid: 'Mèèh!', eet: 'aten', geeft: 'gaven' },
+  kippen: { titel: 'Je kippen', plaatje: 'kip', bezig: 'kipPik', geluid: 'Tok tok!' },
+  geitjes: { titel: 'Je geitjes', plaatje: 'geit', bezig: 'geitSpring', geluid: 'Mèèh!' },
 };
 const dierUrl = (naam) => boerderijPlaatje(naam).toDataURL();
 const lijstje = (delen) => (delen.length > 1 ? `${delen.slice(0, -1).join(', ')} en ${delen.at(-1)}` : delen[0]);
-/** Wat je net gevoerd hebt, per ruil; blijft staan tot je weggaat. */
+/** Welke dieren je net gevoerd hebt; dan geen tip "nog niet genoeg" eronder. */
 const gevoerd = {};
 
 function tekenRuilen(v) {
@@ -121,7 +121,6 @@ function tekenRuilen(v) {
       knoppen.append(een, alles);
       li.append(knoppen);
       if (!x && !gevoerd[wat]) li.append(el('p', 'klein voer-tip', `Nog geen ${voerNamen} genoeg. Oogst ${voerNamen} in Tuinieren!`));
-      if (gevoerd[wat]) li.append(el('p', 'klein gevoerd', gevoerd[wat]));
     }
     lijst.append(li);
   }
@@ -175,8 +174,7 @@ async function voerDier(wat, aantal, li) {
   uit.setAttribute('aria-hidden', 'true');
   plek.append(uit);
   geluid.level?.();
-  const gegeten = lijstje(voer.map(([g, n]) => hoeveel(n * x, g)));
-  gevoerd[wat] = `${d.geluid} Je ${r.dierNaam} ${d.eet} ${gegeten} en ${d.geeft} ${hoeveel(x, wat)}.`;
+  gevoerd[wat] = true;
   await wacht(800);
   voeren = false;
   teken();
