@@ -249,7 +249,7 @@ function houding(fase, t) {
 }
 
 // x, y = waar zijn voeten staan (midden onder)
-function tekenMan(ctx, x, y, kant, fase, t, mand) {
+export function tekenMan(ctx, x, y, kant, fase, t, mand) {
   const img = PLAATJES[houding(fase, t)];
   const links = Math.round(x) - 5;
   const top = Math.round(y) - MAARTEN_HOOG;
@@ -269,7 +269,7 @@ function tekenMan(ctx, x, y, kant, fase, t, mand) {
 }
 
 // Een wit ballonnetje met een roze hartje, rechtsboven (of linksboven) van zijn hoofd.
-function tekenBallon(ctx, x, y, kant) {
+export function tekenBallon(ctx, x, y, kant) {
   const b = PLAATJES.ballon;
   ctx.save();
   if (kant < 0) {

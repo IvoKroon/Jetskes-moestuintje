@@ -7,6 +7,7 @@ import { munten, heeftBakkerij, koopBakkerij, eigenKatten, record, BAKKERIJ_PRIJ
 import { KLEUR, katPlaatje, plaatje, tekenTekst } from './spel-sprites.js';
 import { muisPlaatje } from './spel-muis.js';
 import { maakMol, werkMolBij, tekenMol, tikMol, molBezig, molKomt } from './spel-mol.js';
+import { tekenMan, tekenBallon, MAARTEN_HOOG } from './spel-maarten.js';
 import { tekenSchip, tekenBundel, tekenAlienLucht } from './spel-aliens.js';
 import { KAMERS, MAX_UPGRADES, GROEI, kamerUpgrades, volgendeKamerPrijs, gekochteUpgrades } from './spel-kamers.js';
 
@@ -1259,7 +1260,7 @@ const bokt = (g, nu = performance.now()) => g.aanval && nu - g.aanval.start < BO
 /** Of er nu een kip vliegt, de haan kraait of een kat spint: dan moet het doek vaker opnieuw getekend worden. */
 export const dierBeweegt = () =>
   kipStaat.some((k) => k.vlucht) || performance.now() < haanKraaitTot || spint('dexter') || spint('willem') || boomBeweegt() ||
-  performance.now() - trekkerTik < ROOK_MS || molenDraaitSnel() || koeBeweegt() || (koeDaar && koeLoopt(performance.now())) || geitStaat.some((g) => bokt(g)) || !!jacht || vogelVliegt() || molBezig(mol) ||
+  performance.now() - trekkerTik < ROOK_MS || molenDraaitSnel() || koeBeweegt() || (koeDaar && koeLoopt(performance.now())) || geitStaat.some((g) => bokt(g)) || !!jacht || !!boer || vogelVliegt() || molBezig(mol) ||
   (!!ufo && ufo.fase !== 'reis');
 
 // Na een tik schudt de boom even, en de geplukte appels vallen naar beneden.
@@ -1318,6 +1319,12 @@ const koeBeweegt = (nu = performance.now()) => nu - koe.tik < KOE_TIK_MS;
 export function tikDier(x, y, zicht = Infinity) {
   // het ruimteschip van de aliens: op tijd tikken en de kip is gered
   if (tikUfo(x, y - dyTek)) return { soort: 'ufo', x: ufo.x - 8, y: ufo.y + dyTek, b: 17, h: 7 };
+  // Boer Maarten loopt vooraan langs: tik = hij zwaait
+  const bo = boer?.plek;
+  if (bo && x > bo.x - 7 && x < bo.x + 7 && y - dyTek > bo.y - MAARTEN_HOOG - 1 && y - dyTek < bo.y + 1) {
+    Object.assign(boer, { fase: 'zwaai', van: performance.now(), hoi: true });
+    return { soort: 'boer', x: bo.x - 5, y: bo.y - MAARTEN_HOOG + dyTek, b: 11, h: MAARTEN_HOOG };
+  }
   // de mol eerst: die zit vooraan in het gras
   if (molBezig(mol) && mol.plek && tikMol(mol, x, y - dyTek)) {
     return { soort: 'mol', x: mol.plek.x - 3, y: mol.plek.y - 7 + dyTek, b: 7, h: 7 };
@@ -1605,6 +1612,9 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   // heel soms komen er aliens een kip halen (zie startAliens)
   tekenUfo(ctx, nu);
 
+  // Boer Maarten wandelt af en toe vooraan langs (zie startBoer)
+  tekenBoer(ctx, Math.min(GRAS_Y + 25, H - dy - onder - 1), nu);
+
   // de mol, vooraan in het gras (zie startMol)
   molGras = { links: hx + 18, rechts: hx + 32, boven: GRAS_Y + 24, onder: Math.max(GRAS_Y + 24, H - dy - onder - 2) };
   werkMolBij(mol, Math.min(0.05, (nu - molVorige) / 1000));
@@ -1742,6 +1752,53 @@ function tekenUfo(ctx, nu) {
   vertrek();
   schip(u.fase);
   if (el > UFO_MS.weg && (u.fase !== 'gered' || u.geland)) ufo = null;
+}
+
+// ---------- Boer Maarten ----------
+// Af en toe (src/boerderij.js zegt wanneer) wandelt Boer Maarten vooraan door het gras over de boerderij, van de ene
+// kant van het beeld naar de andere, met zijn mandje. Ergens halverwege blijft hij even staan en zwaait (met een hartje).
+// Tik op hem en hij zwaait terug. Hetzelfde poppetje als in het spel (spel/spel-maarten.js). Het levert niets op.
+const BOER_V = 0.012; // pixels per ms: een rustig wandeltempo
+const BOER_ZWAAI_MS = 1600;
+let boer = null; // { x, kant, eind, zwaaiOp, fase: 'loop' | 'zwaai', van, vorige, plek, hoi }
+
+/** Laat Maarten nu over het stuk lopen dat in beeld is (zichtLinks tot zichtRechts, in doekpixels). */
+export function startBoer(zichtLinks, zichtRechts) {
+  if (boer || zichtRechts - zichtLinks < 40) return false;
+  const kant = Math.random() < 0.5 ? 1 : -1;
+  const nu = performance.now();
+  boer = {
+    x: kant > 0 ? zichtLinks - 8 : zichtRechts + 8,
+    eind: kant > 0 ? zichtRechts + 8 : zichtLinks - 8,
+    kant,
+    zwaaiOp: zichtLinks + 20 + Math.random() * (zichtRechts - zichtLinks - 40),
+    fase: 'loop',
+    van: nu,
+    vorige: nu,
+    hoi: false,
+  };
+  return true;
+}
+
+function tekenBoer(ctx, voetY, nu) {
+  if (!boer) return;
+  const dt = Math.min(100, nu - boer.vorige);
+  boer.vorige = nu;
+  if (boer.fase === 'zwaai') {
+    if (nu - boer.van >= BOER_ZWAAI_MS) Object.assign(boer, { fase: 'loop', van: nu, zwaaiOp: null, hoi: false });
+  } else {
+    boer.x += boer.kant * BOER_V * dt;
+    if (boer.zwaaiOp != null && (boer.x - boer.zwaaiOp) * boer.kant >= 0) Object.assign(boer, { fase: 'zwaai', van: nu, zwaaiOp: null });
+    if ((boer.x - boer.eind) * boer.kant > 0) {
+      boer = null;
+      return;
+    }
+  }
+  boer.plek = { x: Math.round(boer.x), y: voetY };
+  const t = (nu - boer.van) / 1000;
+  tekenMan(ctx, boer.x, voetY, boer.kant, boer.fase, t, true);
+  // het hartje als hij uit zichzelf zwaait; na een tik zegt hij hoi in het tekstballonnetje (src/boerderij.js)
+  if (boer.fase === 'zwaai' && !boer.hoi) tekenBallon(ctx, boer.x + 4 * boer.kant, voetY - MAARTEN_HOOG - 2, boer.kant);
 }
 
 // ---------- De mol ----------

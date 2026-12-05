@@ -4,7 +4,7 @@
 // De lucht ligt op een eigen laag erachter. De wolkjes daarin zijn losse plaatjes die de browser zelf
 // vloeiend laat drijven (Web Animations, op de grafische kaart), zodat ze niet per hele pixel verspringen.
 // Testen met alles erop: open de homepage met ?boerderij=alles
-import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, SPIN_MS, BOK_MS, ROOK_MS, MOLEN_MS, zetOmlaag, huisX, startMuisjacht, startMol, startAliens } from '../spel/spel-boerderij.js';
+import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, SPIN_MS, BOK_MS, ROOK_MS, MOLEN_MS, zetOmlaag, huisX, startMuisjacht, startMol, startAliens, startBoer } from '../spel/spel-boerderij.js';
 import { lees } from '../shared/opslag.js';
 import { telSpin, telAliens } from '../spel/spel-achievements.js';
 import { vierAchievements } from '../spel/spel-unlock.js';
@@ -29,6 +29,7 @@ function welkeUnlocks() {
 let klok = null;
 let muisKlok = null;
 let molKlok = null;
+let boerKlok = null;
 let alienKlok = null;
 let opMaat = null;
 let veld = null; // vaste laag over het hele scherm; scrollt opzij als de boerderij breder is dan het scherm
@@ -82,6 +83,7 @@ function opTik(e) {
     const nieuw = telAliens();
     if (nieuw.length) setTimeout(() => vierAchievements(nieuw, () => dispatchEvent(new Event('achievement'))), 1600);
   }
+  if (d.soort === 'boer') zeg('Hoi Jetske!', bx, r.top + (d.y - 4) * S, 1600);
   if (d.soort === 'vogel') zeg('Tjiep!', bx, r.top + (d.y - 3) * S, 900);
   if (d.soort === 'molen') zeg('Zoef zoef!', bx, r.top + (d.y - 2) * S, MOLEN_MS);
   if (d.soort === 'trekker') zeg('Tuf tuf tuf!', bx, r.top + (d.y - 18) * S, ROOK_MS);
@@ -205,6 +207,7 @@ export function startBoerderij() {
   clearInterval(klok);
   clearTimeout(muisKlok);
   clearTimeout(molKlok);
+  clearTimeout(boerKlok);
   clearTimeout(alienKlok);
   if (!doek) {
     veld = document.createElement('div');
@@ -319,6 +322,19 @@ export function startBoerderij() {
     planMol(molTest ? 4 : 30 + Math.random() * 40);
   };
   if (!rustig) planMol(molTest ? 2 : 10 + Math.random() * 15);
+
+  // Af en toe wandelt Boer Maarten vooraan over de boerderij (zie startBoer), over het stuk dat in beeld is.
+  // Testen: /?maarten=1 (na 2 seconden, en dan om de 15 seconden).
+  const boerTest = new URLSearchParams(location.search).get('maarten') === '1';
+  const planBoer = (s) => { boerKlok = setTimeout(boerKomt, s * 1000); };
+  const boerKomt = () => {
+    if (document.hidden) return planBoer(5);
+    const r = doek.getBoundingClientRect();
+    const S = r.width / doek.width;
+    if (startBoer(Math.max(0, -r.left / S), Math.min(W, (innerWidth - r.left) / S))) tekenNu();
+    planBoer(boerTest ? 15 : 45 + Math.random() * 45);
+  };
+  if (!rustig) planBoer(boerTest ? 2 : 8 + Math.random() * 12);
 
   // Heel soms komen er aliens een kip halen (zie startAliens), alleen als er kippen zijn en er een in beeld staat.
   // Testen: /?aliens=1&boerderij=alles (na 2 seconden, en dan om de 30 seconden).
