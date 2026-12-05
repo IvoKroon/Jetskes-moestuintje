@@ -17,7 +17,7 @@ import { maakMaarten, werkMaartenBij, tekenMaarten, tekenMaartenAchter, tikMaart
 import { TEST_ALIENS, GERED_PUNTEN, maakAliens, werkAliensBij, tikSchip, tekenAliens, tekenAlienLucht } from './spel-aliens.js';
 import { heeft } from './spel-boerderij.js';
 import { vierUnlocks, vierAchievements, TEST_UNLOCK } from './spel-unlock.js';
-import { telPotje, telAliens } from './spel-achievements.js';
+import { telPotje, telAliens, telMaarten } from './spel-achievements.js';
 import { niveau, eigenUpgrades, upgradeSprite, UPGRADES, COMPOST_GROEI, COMPOST_RIJP, VERSCHRIKKER, geluk } from './spel-upgrades.js';
 import { haalTop, stuurScore, vulLijst, vulLeeg, laatsteNaam, bewaarNaam } from '../shared/highscore.js';
 
@@ -1472,7 +1472,12 @@ kattenpad.addEventListener('pointerdown', (e) => {
     punt(SCHAT_PUNTEN);
     return;
   }
-  if (tikMaarten(S.maarten, x)) return geluid.hoi();
+  if (tikMaarten(S.maarten, x)) {
+    geluid.hoi();
+    // Achievement Hoi Maarten!: niet midden in het spel vieren, maar op het eindscherm (zoals de aliens)
+    S.alienAchievements.push(...telMaarten());
+    return;
+  }
   const kat = S.kat;
   if (kat && Math.abs(x - (kat.x + 6)) < 10) {
     geluid.miauw();

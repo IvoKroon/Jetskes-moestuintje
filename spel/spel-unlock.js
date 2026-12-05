@@ -8,6 +8,7 @@
 import { katPlaatje, plaatjeUrl } from './spel-sprites.js';
 import { geluid } from './spel-geluid.js';
 import { KATTEN } from './spel-markt.js';
+import { maartenPlaatje } from './spel-maarten.js';
 
 const TEST = { dexter: ['cyperse'], willem: ['zwartwit'], beide: ['cyperse', 'zwartwit'] };
 export const TEST_UNLOCK = TEST[new URLSearchParams(location.search).get('unlock')] ?? null;
@@ -102,7 +103,8 @@ export const geheimPlaatje = (a) => alienTeken(a.naam[0] ?? '?', '#63c74d');
 
 /** Icoontje van een achievement als url (sprite of kat). */
 export const achievementPlaatje = (a) =>
-  a.icoon.startsWith('kat:') ? katPlaatje(a.icoon.slice(4), 'zit').toDataURL() : plaatjeUrl(a.icoon);
+  a.icoon === 'maarten' ? maartenPlaatje('juich').toDataURL()
+    : a.icoon.startsWith('kat:') ? katPlaatje(a.icoon.slice(4), 'zit').toDataURL() : plaatjeUrl(a.icoon);
 
 /**
  * Een feestmelding per nieuw achievement (uit controleer/telBak/... in spel-achievements.js).

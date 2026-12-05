@@ -105,6 +105,15 @@ export const ACHIEVEMENTS = [
     nu: (t) => (t.spin ?? []).length,
   },
   {
+    id: 'maarten',
+    naam: 'Hoi Maarten!',
+    tekst: 'Zeg hoi tegen Boer Maarten: tik op hem op je boerderij of in het spel.',
+    munten: 20,
+    icoon: 'maarten',
+    doel: 1,
+    nu: (t) => t.maarten ?? 0,
+  },
+  {
     id: 'gereedschap',
     naam: 'Klusvrouw',
     tekst: 'Maak al je gereedschap op de markt helemaal af.',
@@ -217,6 +226,12 @@ export const telPotje = ({ geoogst = {}, weggejaagd = 0 }) =>
 export const telAliens = () =>
   tel((t) => {
     t.aliens = (t.aliens ?? 0) + 1;
+  });
+
+/** Boer Maarten begroet (getikt op de boerderij of in het spel). */
+export const telMaarten = () =>
+  tel((t) => {
+    t.maarten = (t.maarten ?? 0) + 1;
   });
 
 /** Een kat spint op de boerderij ('dexter' of 'willem'). */
