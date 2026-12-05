@@ -4,7 +4,7 @@
 // De lucht ligt op een eigen laag erachter. De wolkjes daarin zijn losse plaatjes die de browser zelf
 // vloeiend laat drijven (Web Animations, op de grafische kaart), zodat ze niet per hele pixel verspringen.
 // Testen met alles erop: open de homepage met ?boerderij=alles
-import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, SPIN_MS, BOK_MS, ROOK_MS, MOLEN_MS, zetOmlaag, huisX, startMuisjacht, startMol, startAliens } from '../spel/spel-boerderij.js';
+import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, SPIN_MS, BOK_MS, ROOK_MS, MOLEN_MS, GYM_MS, zetOmlaag, huisX, startMuisjacht, startMol, startAliens } from '../spel/spel-boerderij.js';
 import { lees } from '../shared/opslag.js';
 import { telSpin, telAliens } from '../spel/spel-achievements.js';
 import { vierAchievements } from '../spel/spel-unlock.js';
@@ -47,7 +47,7 @@ let ballon = null;
 let ballonKlok = null;
 
 // Tikken op de dieren: een kip fladdert een stukje opzij, de haan kraait, een kat spint, een geitje valt je vinger aan,
-// een vogeltje op het dak vliegt weg. Alleen als de tik niet op een
+// een vogeltje op het dak vliegt weg, in de sportschool gaan de gewichten bewegen. Alleen als de tik niet op een
 // menukaart, knop of link valt: die blijven gewoon werken.
 const NIET_OP = 'a, button, input, select, textarea, label, nav, .kader, .kijk-terug, .dexter-bezoek';
 // Met pointer-events, want iOS stuurt geen click voor een tik op een gewone achtergrond.
@@ -83,6 +83,7 @@ function opTik(e) {
     if (nieuw.length) setTimeout(() => vierAchievements(nieuw, () => dispatchEvent(new Event('achievement'))), 1600);
   }
   if (d.soort === 'vogel') zeg('Tjiep!', bx, r.top + (d.y - 3) * S, 900);
+  if (d.soort === 'gym') zeg('Hup, hup!', bx, r.top + (d.y - 2) * S, GYM_MS);
   if (d.soort === 'molen') zeg('Zoef zoef!', bx, r.top + (d.y - 2) * S, MOLEN_MS);
   if (d.soort === 'trekker') zeg('Tuf tuf tuf!', bx, r.top + (d.y - 18) * S, ROOK_MS);
   if (d.soort === 'haan') zeg('Kukeleku!', bx, r.top + d.y * S, HAAN_KRAAI_MS);

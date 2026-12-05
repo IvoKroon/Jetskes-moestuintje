@@ -706,6 +706,15 @@ function badkamer(ctx, x, y, w, h, t, n = 0) {
   }
 }
 
+// Na een tik op de sportschool gaan de gewichten een paar seconden flink aan de slag: de halter op het bankje wordt
+// steeds omhoog gedrukt en trilt bovenin, de kettlebells hupsen op en neer, de halters in het rekje rammelen,
+// de bokszak zwiept en er spatten zweetdruppeltjes af. Daarna weer rustig. Geen geluid.
+export const GYM_MS = 2800;
+let gymTik = -Infinity;
+const gymBezig = (nu = performance.now()) => nu - gymTik < GYM_MS;
+// Hoe hoog (0 tot 1) iets is dat steeds opgetild wordt, `fase` schuift het ritme een beetje op.
+const tillen = (p, fase = 0) => Math.abs(Math.sin((p / 1000) * Math.PI * 2.5 + fase));
+
 // Gym: 0 alleen een yogamat en een kettlebell, 1 bankje met halter, 2 rekje met halters en een spiegel,
 // 3 bokszak, gouden beker en een gouden kettlebell.
 // De zolder is een driehoek: hoog in de kamer is alleen in het midden ruimte.
@@ -717,6 +726,8 @@ function gym(ctx, x0, y, w, h, t, inZolder, n = 0) {
   }
   lamp(ctx, x0 + w / 2, y);
   const vloer = y + h;
+  const p = performance.now() - gymTik;
+  const bezig = p < GYM_MS;
   if (n >= 2) {
     // grote spiegel aan de muur boven het bankje
     rect(ctx, 'b', x0 + 13, vloer - 19, 14, 7);
@@ -730,7 +741,7 @@ function gym(ctx, x0, y, w, h, t, inZolder, n = 0) {
     let top = vloer - 19;
     while (top > y && inZolder(top - 1)[1] > kx + 1) top--;
     rect(ctx, 'F', kx, top, 1, vloer - 18 - top);
-    const bx = kx - 2 + (t % 6 < 3 ? 0 : 1);
+    const bx = kx - 2 + (bezig ? Math.round(Math.sin(p / 130) * 2) : t % 6 < 3 ? 0 : 1);
     rect(ctx, 'R', bx, vloer - 18, 5, 1);
     rect(ctx, 'r', bx, vloer - 17, 5, 7);
     rect(ctx, 'R', bx + 4, vloer - 17, 1, 7);
@@ -755,10 +766,14 @@ function gym(ctx, x0, y, w, h, t, inZolder, n = 0) {
     rect(ctx, 'F', x0 + 16, vloer - 4, 10, 2);
     rect(ctx, 'F', x0 + 17, vloer - 2, 1, 2);
     rect(ctx, 'F', x0 + 24, vloer - 2, 1, 2);
-    const hoog = t % 4 < 2 ? 0 : 2;
-    rect(ctx, 'F', x0 + 15, vloer - 9 + hoog, 12, 1);
-    rect(ctx, 'k', x0 + 14, vloer - 11 + hoog, 2, 5);
-    rect(ctx, 'k', x0 + 26, vloer - 11 + hoog, 2, 5);
+    // (na een tik wordt hij steeds helemaal omhoog gedrukt, en bovenin trilt hij even)
+    const op = bezig ? Math.round(tillen(p) * 6) : 0;
+    const hoog = bezig ? -op : t % 4 < 2 ? 0 : 2;
+    const tr = bezig && op >= 5 && Math.floor(p / 60) % 2 ? 1 : 0;
+    rect(ctx, 'F', x0 + 15 + tr, vloer - 9 + hoog, 12, 1);
+    rect(ctx, 'k', x0 + 14 + tr, vloer - 11 + hoog, 2, 5);
+    rect(ctx, 'k', x0 + 26 + tr, vloer - 11 + hoog, 2, 5);
+    if (bezig) zweet(ctx, x0 + 21, vloer - 11 + hoog, p, inZolder);
   }
   if (n >= 2) {
     // rekje met halters
@@ -766,7 +781,9 @@ function gym(ctx, x0, y, w, h, t, inZolder, n = 0) {
     rect(ctx, 'b', x0 + 30, vloer - 1, 8, 1);
     rect(ctx, 'b', x0 + 30, vloer - 7, 1, 7);
     rect(ctx, 'b', x0 + 37, vloer - 7, 1, 7);
-    for (const hy of [vloer - 10, vloer - 4]) {
+    // na een tik rammelen de halters in het rekje (om en om een pixeltje omhoog)
+    for (const [j, hy0] of [vloer - 10, vloer - 4].entries()) {
+      const hy = hy0 - (bezig && Math.floor(p / 90 + j) % 2 ? 1 : 0);
       rect(ctx, 'k', x0 + 31, hy, 2, 3);
       rect(ctx, 'F', x0 + 33, hy + 1, 2, 1);
       rect(ctx, 'k', x0 + 35, hy, 2, 3);
@@ -774,11 +791,32 @@ function gym(ctx, x0, y, w, h, t, inZolder, n = 0) {
   }
   // kettlebell (op niveau 3 komt er een gouden naast)
   const bellen = n >= 3 ? [['k', 6], ['h', 10]] : [['k', 6]];
-  for (const [kl, bx] of bellen) {
-    rect(ctx, kl, x0 + bx, vloer - 5, 4, 4);
-    rect(ctx, kl, x0 + bx + 1, vloer - 7, 2, 1);
-    rect(ctx, kl, x0 + bx, vloer - 6, 1, 1);
-    rect(ctx, kl, x0 + bx + 3, vloer - 6, 1, 1);
+  // (na een tik hupsen ze op en neer, de gouden een beetje na de zwarte)
+  for (const [j, [kl, b0]] of bellen.entries()) {
+    // een kettlebell zwaai je: hij gaat omhoog én een stukje naar het midden van de zolder.
+    // Niet hoger dan de schuine kap: op de kale zolder staat hij vlak bij het dak.
+    const til = bezig ? tillen(p, 1 + j * 1.2) : 0;
+    const bx = b0 + Math.round(til * 3);
+    let ky = vloer - Math.round(til * 5);
+    while (ky < vloer && inZolder(ky - 7)[0] > x0 + bx) ky++;
+    rect(ctx, kl, x0 + bx, ky - 5, 4, 4);
+    rect(ctx, kl, x0 + bx + 1, ky - 7, 2, 1);
+    rect(ctx, kl, x0 + bx, ky - 6, 1, 1);
+    rect(ctx, kl, x0 + bx + 3, ky - 6, 1, 1);
+  }
+  if (bezig && n === 0) zweet(ctx, x0 + 10, vloer - 9, p, inZolder);
+}
+
+// Zweetdruppeltjes die links en rechts van (x, y) wegspatten en vallen.
+// Alleen binnen de zolder (inZolder geeft per rij de linker- en rechterkant).
+function zweet(ctx, x, y, p, inZolder) {
+  for (let i = 0; i < 3; i++) {
+    const q = ((p + i * 300) % 900) / 900; // elke druppel doet er 0,9 s over
+    const kant = i % 2 ? 1 : -1;
+    const dx = Math.round(kant * (3 + q * 5));
+    const dy = Math.round(-3 + q * q * 10 - q * 4);
+    const [l, r] = inZolder(y + dy);
+    if (x + dx >= l && x + dx < r) rect(ctx, '#7fd3ff', x + dx, y + dy, 1, 1);
   }
 }
 
@@ -1259,7 +1297,7 @@ const bokt = (g, nu = performance.now()) => g.aanval && nu - g.aanval.start < BO
 /** Of er nu een kip vliegt, de haan kraait of een kat spint: dan moet het doek vaker opnieuw getekend worden. */
 export const dierBeweegt = () =>
   kipStaat.some((k) => k.vlucht) || performance.now() < haanKraaitTot || spint('dexter') || spint('willem') || boomBeweegt() ||
-  performance.now() - trekkerTik < ROOK_MS || molenDraaitSnel() || koeBeweegt() || (koeDaar && koeLoopt(performance.now())) || geitStaat.some((g) => bokt(g)) || !!jacht || vogelVliegt() || molBezig(mol) ||
+  performance.now() - trekkerTik < ROOK_MS || molenDraaitSnel() || gymBezig() || koeBeweegt() || (koeDaar && koeLoopt(performance.now())) || geitStaat.some((g) => bokt(g)) || !!jacht || vogelVliegt() || molBezig(mol) ||
   (!!ufo && ufo.fase !== 'reis');
 
 // Na een tik schudt de boom even, en de geplukte appels vallen naar beneden.
@@ -1326,11 +1364,17 @@ export function tikDier(x, y, zicht = Infinity) {
   let beste = null;
   let afstand = Infinity;
   for (const d of dieren) {
+    if (d.soort === 'gym') continue; // de sportschool is groot: eerst kijken of er een dier (of vogel) geraakt is
     if (x < d.x - marge || x > d.x + d.b + marge || y < d.y - marge || y > d.y + d.h + marge) continue;
     const a = Math.hypot(x - (d.x + d.b / 2), y - (d.y + d.h / 2));
     if (a < afstand) [beste, afstand] = [d, a];
   }
-  if (!beste) return null;
+  if (!beste) {
+    const g = dieren.find((d) => d.soort === 'gym' && x >= d.x && x <= d.x + d.b && y >= d.y && y <= d.y + d.h);
+    if (!g) return null;
+    gymTik = performance.now();
+    return g;
+  }
   if (beste.soort === 'haan') {
     haanKraaitTot = performance.now() + HAAN_KRAAI_MS;
     return beste;
@@ -1461,6 +1505,11 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   dieren.length = 0;
   dieren.push({ soort: 'trekker', x: tx, y: ty + dyTek, b: trekker.width, h: trekker.height - 2 });
   // tikken op de romp of de wieken (de hele cirkel van de wieken telt mee)
+  // de sportschool op zolder: tik erin en de gewichten gaan bewegen (alleen het rechthoekige stuk binnen de kap)
+  if (b.has('gym')) {
+    const [zt, zb] = huisMaten().zolder;
+    dieren.push({ soort: 'gym', x: hx + 6, y: zt + 4 + dyTek, b: HUIS.b - 12, h: zb - zt - 4 });
+  }
   dieren.push({ soort: 'molen', x: mx - 10, y: ay - WIEK + dyTek, b: 21, h: GRAS_Y - ay + WIEK });
   // geitjes rechtsonder, los in het gras (geen hekje)
   if (b.has('geitjes')) {
