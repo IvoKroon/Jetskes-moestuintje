@@ -124,6 +124,11 @@ const K = {
   C: '#ffd28a', // warm licht / gym muur
   L: '#6a4c93', // paars (yogamat)
   F: '#4a4a52', // ijzer
+  Q: '#a8452a', // roestige trekkerverf
+  S: '#6e2c1c', // donkere roest
+  U: '#c9703e', // roest licht
+  W: '#2e2a2a', // band
+  Y: '#8a8a90', // velg
 };
 
 function maak(raster) {
@@ -252,6 +257,31 @@ const RASTERS = {
     '..k.....k..',
   ],
   halter: ['k.....k', 'kk...kk', 'kkFFFkk', 'kk...kk', 'k.....k'],
+  // De oude roestige trekker: motorkap links, grote achterband rechts, pollen gras tegen de banden.
+  trekker: [
+    '.....kk....................',
+    '.....kF....................',
+    '.....kF.........kk.........',
+    '.....kF........kFFk........',
+    '.....kF.........kk.kkk.....',
+    '..kkkkFkkkkkkkk..k.kSSk....',
+    '.kUUUUUUUUUUUUUk.k.kSSk....',
+    '.kQQUQQQQSQQQQQkkkkkkkkkk..',
+    '.kQQQQQQSQQQSQQQQQQQQQQQQk.',
+    '.kQkQkQkQQQQQQQSSkkkkkkkQk.',
+    '.kQkQkQkQQSQQQSkFFFFFFFkQk.',
+    '.kQQQQQQQQQQQQkFWWWWWWWFkk.',
+    '..kkkkkkkkkkkkFWWWWWWWWWFk.',
+    '..kWWWWWk...kFWWWYYYYYWWWFk',
+    '.kWWWYWWWk..kFWWYYFFFYYWWFk',
+    '.kWWYsYWWk..kFWWYFsssFYWWFk',
+    '.kWWWYWWWk..kFWWYFsSsFYWWFk',
+    '.kWWWWWWWk..kFWWYFsssFYWWFk',
+    '..kWWWWWk...kFWWYYFFFYYWWFk',
+    '..gkkkkkG.G..kFWWWYYYWWWFk.',
+    '.gGg.G.gG.Gg.gkFWWWWWWWFkGg',
+    'GgG...........GkkkkkkkkkGgG',
+  ],
   slot: ['..kkk..', '.ks.sk.', '.k...k.', 'kkkkkkk', 'kyyyyyk', 'kyykyyk', 'kyykyyk', 'kyyyyyk', 'kkkkkkk'],
 };
 
@@ -873,6 +903,33 @@ function appelboom(ctx, x, y, appels, schud = 0) {
   APPEL_PLEK.slice(0, appels).forEach(([dx, dy]) => appeltje(ctx, x + dx + schud, y + dy));
 }
 
+// Rookwolkjes uit de uitlaat van de trekker (x, y = bovenkant van de uitlaat). De eerste puf is zwart (oude motor),
+// daarna grijs; elk wolkje stijgt op, waait een beetje naar rechts, wordt groter en lost op.
+export const ROOK_MS = 2400;
+const PUF_ELKE = 130;
+const PUF_DUUR = 1100;
+function rook(ctx, x, y, ms) {
+  for (let i = 0; i * PUF_ELKE < ROOK_MS - PUF_DUUR; i++) {
+    const leeft = ms - i * PUF_ELKE;
+    if (leeft < 0 || leeft > PUF_DUUR) continue;
+    const p = leeft / PUF_DUUR;
+    if (p > 0.8 && (i + Math.floor(leeft / 60)) % 2) continue; // flikkert weg
+    const r = 1.2 + p * 2.8; // groeit van een klein pufje tot een flinke wolk
+    const cx = x + 1 + p * (6 + (i % 3) * 3) + Math.sin(i * 2.1 + p * 5);
+    const cy = y - 1 - p * 15;
+    const zwart = i < 3; // de eerste pufjes zijn zwart: koude oude motor
+    const kleur = zwart ? (p < 0.5 ? '#3a3436' : '#5e5a58') : p < 0.4 ? '#a9a9b0' : p < 0.7 ? '#c8c8cc' : '#e4e4e8';
+    // een rond wolkje van pixels, met een lichter randje linksboven
+    for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++)
+      for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) {
+        if (dx * dx + dy * dy > r * r) continue;
+        const rand = (dx - 1) * (dx - 1) + (dy - 1) * (dy - 1) > r * r;
+        ctx.fillStyle = rand && !zwart ? '#f4f4f8' : kleur;
+        ctx.fillRect(Math.round(cx + dx), Math.round(cy + dy), 1, 1);
+      }
+  }
+}
+
 // ---------- Tikken op de dieren (hoofdscherm) ----------
 // tekenBoerderij onthoudt waar de dieren staan (in doekpixels), zodat een tik erop te vinden is.
 const dieren = [];
@@ -893,12 +950,13 @@ const bokt = (g, nu = performance.now()) => g.aanval && nu - g.aanval.start < BO
 /** Of er nu een kip vliegt, de haan kraait of een kat spint: dan moet het doek vaker opnieuw getekend worden. */
 export const dierBeweegt = () =>
   kipStaat.some((k) => k.vlucht) || performance.now() < haanKraaitTot || spint('dexter') || spint('willem') || boomBeweegt() ||
-  geitStaat.some((g) => bokt(g));
+  performance.now() - trekkerTik < ROOK_MS || geitStaat.some((g) => bokt(g));
 
 // Na een tik schudt de boom even, en de geplukte appels vallen naar beneden.
 const SCHUD_MS = 500;
 const VAL_MS = 700;
 const boom = { tik: -Infinity, vallen: 0 };
+let trekkerTik = -Infinity;
 const boomBeweegt = (nu = performance.now()) => nu - boom.tik < Math.max(SCHUD_MS, VAL_MS);
 
 /**
@@ -931,6 +989,10 @@ export function tikDier(x, y, zicht = Infinity) {
       const kant = x < beste.x + beste.b / 2 ? -1 : 1;
       g.aanval = { start: performance.now(), kant, vx: x, vy: y - dyTek };
     }
+    return beste;
+  }
+  if (beste.soort === 'trekker') {
+    trekkerTik = performance.now();
     return beste;
   }
   if (beste.soort === 'boom') {
@@ -989,6 +1051,15 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   const extra = Math.max(0, W - 130);
   const hx = huisX(W);
   const rechts = hx + HUIS.b + 6; // begin van het erf rechts van het huis
+  // de oude trekker staat altijd achter het hek, helemaal rechts (zo blijft hij uit de buurt van huis en dieren)
+  // na een tik pruttelt hij even: hij schudt en er komen rookwolkjes uit de uitlaat (zie tikDier)
+  const trekker = boerderijPlaatje('trekker');
+  const tx = W - trekker.width - 3;
+  const ty = GRAS_Y + 3 - trekker.height;
+  const tuf = performance.now() - trekkerTik;
+  const schok = tuf < ROOK_MS - 600 && Math.floor(tuf / 70) % 2 ? -1 : 0; // motor sputtert
+  teken(ctx, trekker, tx, ty + schok);
+  if (tuf < ROOK_MS) rook(ctx, tx + 5, ty + schok, tuf);
   hek(ctx, rechts, W);
   huis(ctx, hx, b, t);
 
@@ -1004,6 +1075,7 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
 
   const nu = performance.now();
   dieren.length = 0;
+  dieren.push({ soort: 'trekker', x: tx, y: ty + dyTek, b: trekker.width, h: trekker.height - 2 });
   // geitjes rechtsonder, los in het gras (geen hekje)
   const weiX = W - 36 - Math.round(extra * 0.05);
   if (b.has('geitjes')) {
