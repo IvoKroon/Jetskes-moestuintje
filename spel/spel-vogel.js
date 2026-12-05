@@ -7,7 +7,7 @@ const TEST_VOGEL = new URLSearchParams(location.search).get('vogel') === '1';
 export const VOGEL = {
   eerste: TEST_VOGEL ? [1, 1] : [8, 15], // seconden spelen tot de eerste vogel (tussen ... en ...)
   tussen: TEST_VOGEL ? [3, 5] : [15, 30], // daarna weer na zoveel seconden
-  snelheid: [10, 15], // pixels per seconde; het veld is 60 breed, dus ongeveer 5 seconden in beeld
+  snelheid: [10, 15], // pixels per seconde; het veld is 68 breed, dus ongeveer 5 seconden boven de tuin
   groepje: 0.25, // kans dat er twee of drie samen vliegen
   hoogte: [1, 4], // bovenkant van de vogel in de lucht (de schutting begint op 14)
 };
@@ -27,13 +27,14 @@ export function maakLucht() {
   return { vogels: [], klok: rnd(...VOGEL.eerste) };
 }
 
-// dt: verstreken seconden; breed: breedte van de lucht; magVliegen: false bij bijvoorbeeld storm
-export function werkVogelsBij(lucht, dt, breed, magVliegen = true) {
+// dt: verstreken seconden; rand: { links, rechts }, de randen van het scherm in pixels van het spel
+// (zie spel-buiten.js), zodat ze buiten beeld beginnen en het scherm in vliegen; magVliegen: false bij bijvoorbeeld storm
+export function werkVogelsBij(lucht, dt, rand, magVliegen = true) {
   for (const v of lucht.vogels) {
     v.t += dt;
     v.x += v.kant * v.snel * dt;
   }
-  lucht.vogels = lucht.vogels.filter((v) => (v.kant > 0 ? v.x < breed + 2 : v.x > -BREED - 2));
+  lucht.vogels = lucht.vogels.filter((v) => (v.kant > 0 ? v.x < rand.rechts + 2 : v.x > rand.links - BREED - 2));
   if (lucht.vogels.length) return;
 
   lucht.klok -= dt;
@@ -46,7 +47,7 @@ export function werkVogelsBij(lucht, dt, breed, magVliegen = true) {
   for (let i = 0; i < aantal; i++) {
     lucht.vogels.push({
       // de volgers vliegen er een stukje achter en iets lager, in een schuin rijtje
-      x: (kant > 0 ? -BREED : breed) - kant * i * 9,
+      x: (kant > 0 ? rand.links - BREED : rand.rechts) - kant * i * 9,
       y: hoogte + i * 2,
       kant,
       snel,
