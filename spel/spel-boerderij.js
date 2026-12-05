@@ -836,8 +836,8 @@ function wei(ctx, x0, x1) {
   const y = GRAS_Y + 4;
   rect(ctx, 'b', x0, y, x1 - x0, 1);
   rect(ctx, 'b', x0, y + 4, x1 - x0, 1);
-  for (let x = x0; x <= x1; x += 8) rect(ctx, 'B', x, y - 2, 2, 8);
-  rect(ctx, 'B', x1, y - 2, 2, 8);
+  // de planken lopen door tot de schermrand; geen extra paal aan het eind
+  for (let x = x0; x < x1 - 1; x += 8) rect(ctx, 'B', x, y - 2, 2, 8);
 }
 
 // De appelboom: ronde kruin met schaduw, stam eronder; appels hangen op vaste plekjes in de kruin.
@@ -1015,7 +1015,7 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   // geitjes in hun wei rechtsonder
   const weiX = W - 36 - Math.round(extra * 0.05);
   if (b.has('geitjes')) {
-    wei(ctx, weiX, W - 2);
+    wei(ctx, weiX, W);
     const g = boerderijPlaatje('geit');
     const sprong = boerderijPlaatje('geitSpring');
     const springt = t % 14 < 3;
