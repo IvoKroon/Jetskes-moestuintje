@@ -24,8 +24,8 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 // Waar de besjes van een trosje zitten t.o.v. het midden; een tros heeft er 4 tot 9.
 const BESJES = [[0, 0], [-1, 1], [1, 1], [-2, 0], [2, 0], [0, 2], [-1, -1], [1, -1], [2, 2]];
 
-/** Een rank: een kronkelend pad van pixels vanaf de rand het veld in, met blaadjes. */
-function maakRank(W, H, start, hoek, lengte, wacht) {
+/** Een rank: een kronkelend pad van pixels vanaf de rand het veld in, met blaadjes. `g` is het gebied waarin hij groeit. */
+function maakRank(g, start, hoek, lengte, wacht) {
   const punten = [];
   const blaadjes = [];
   let x = start.x;
@@ -37,8 +37,8 @@ function maakRank(W, H, start, hoek, lengte, wacht) {
     x += Math.cos(hoek) * 0.8;
     y += Math.sin(hoek) * 0.8;
     // tegen de rand: terugbuigen het veld in
-    if (x < 1 || x > W - 2) { hoek = Math.PI - hoek; x = Math.max(1, Math.min(W - 2, x)); }
-    if (y < 1 || y > H - 2) { hoek = -hoek; y = Math.max(1, Math.min(H - 2, y)); }
+    if (x < g.links + 1 || x > g.rechts - 2) { hoek = Math.PI - hoek; x = Math.max(g.links + 1, Math.min(g.rechts - 2, x)); }
+    if (y < g.boven + 1 || y > g.onder - 2) { hoek = -hoek; y = Math.max(g.boven + 1, Math.min(g.onder - 2, y)); }
     const p = { x: Math.round(x), y: Math.round(y) };
     const vorige = punten[punten.length - 1];
     if (vorige && vorige.x === p.x && vorige.y === p.y) continue;
@@ -51,32 +51,56 @@ function maakRank(W, H, start, hoek, lengte, wacht) {
   return { punten, blaadjes, wacht };
 }
 
-export function maakFrenzy(W, H, keer = 1) {
+/**
+ * Maakt een nieuwe frenzy. `gebied` is het stuk scherm waarover de ranken groeien, in pixels van het veld
+ * (links/boven/rechts/onder; het veld zelf is 0..W en 0..H). Zonder gebied is dat alleen het veld.
+ * Hoe groter het scherm, hoe meer ranken en trosjes, zodat het overal even vol staat.
+ */
+export function maakFrenzy(W, H, keer = 1, gebied = null) {
+  const g = gebied ?? { links: 0, boven: 0, rechts: W, onder: H };
+  const breed = g.rechts - g.links;
+  const hoog = g.onder - g.boven;
+  const groot = Math.max(1, Math.min(5, (breed * hoog) / (W * H))); // zoveel keer het veld
   const ranken = [];
-  // vanuit elke hoek en rand een rank, de hoofdranken eerst
+  // vanuit elke hoek en langs alle randen ranken, de hoofdranken eerst
   const starts = [
-    { x: 0, y: 0, hoek: Math.PI / 4 },
-    { x: W - 1, y: 0, hoek: (3 * Math.PI) / 4 },
-    { x: 0, y: H - 1, hoek: -Math.PI / 4 },
-    { x: W - 1, y: H - 1, hoek: (-3 * Math.PI) / 4 },
-    { x: W / 2, y: 0, hoek: Math.PI / 2 },
-    { x: W / 2, y: H - 1, hoek: -Math.PI / 2 },
-    { x: 0, y: H / 2, hoek: 0 },
-    { x: W - 1, y: H / 2, hoek: Math.PI },
+    { x: g.links, y: g.boven, hoek: Math.PI / 4 },
+    { x: g.rechts - 1, y: g.boven, hoek: (3 * Math.PI) / 4 },
+    { x: g.links, y: g.onder - 1, hoek: -Math.PI / 4 },
+    { x: g.rechts - 1, y: g.onder - 1, hoek: (-3 * Math.PI) / 4 },
   ];
+  const langs = (lengte) => Math.max(1, Math.round(lengte / (W / 2)) - 1); // ongeveer om het half veld een rank
+  for (let i = 1, n = langs(breed); i <= n; i++) {
+    const x = g.links + (breed * i) / (n + 1);
+    starts.push({ x, y: g.boven, hoek: Math.PI / 2 }, { x, y: g.onder - 1, hoek: -Math.PI / 2 });
+  }
+  for (let i = 1, n = langs(hoog); i <= n; i++) {
+    const y = g.boven + (hoog * i) / (n + 1);
+    starts.push({ x: g.links, y, hoek: 0 }, { x: g.rechts - 1, y, hoek: Math.PI });
+  }
+  // is het scherm groter dan de tuin, dan groeien er ook ranken vanaf de randen van de tuin zelf, zodat die net zo vol staat
+  if (groot > 1.2) {
+    starts.push(
+      { x: W / 2, y: 0, hoek: Math.PI / 2 },
+      { x: 0, y: H / 2, hoek: 0 },
+      { x: W - 1, y: H / 2, hoek: Math.PI },
+      { x: W / 2, y: H - 1, hoek: -Math.PI / 2 },
+    );
+  }
+  const lang = Math.sqrt(Math.max(breed, hoog) / Math.max(W, H)); // op een groot scherm reiken ze verder
   starts.forEach((s, n) => {
-    const hoofd = maakRank(W, H, s, s.hoek + rnd(-0.3, 0.3), Math.round(rnd(55, 85)), n * 0.08);
+    const hoofd = maakRank(g, s, s.hoek + rnd(-0.3, 0.3), Math.round(rnd(55, 85) * lang), Math.min(n * 0.08, 0.9));
     ranken.push(hoofd);
     // zijtakjes
     for (let t = 0; t < 2; t++) {
       const i = Math.floor(rnd(0.25, 0.7) * hoofd.punten.length);
       const p = hoofd.punten[i];
       if (!p) continue;
-      const tak = maakRank(W, H, p, rnd(0, Math.PI * 2), Math.round(rnd(14, 28)), hoofd.wacht + (i / hoofd.punten.length) * 0.9);
+      const tak = maakRank(g, p, rnd(0, Math.PI * 2), Math.round(rnd(14, 28)), hoofd.wacht + (i / hoofd.punten.length) * 0.9);
       ranken.push(tak);
     }
   });
-  return { fase: 'groei', t: 0, ranken, trossen: [], spawn: 0, geplukt: 0, keer };
+  return { fase: 'groei', t: 0, ranken, trossen: [], spawn: 0, geplukt: 0, keer, gebied: g, groot };
 }
 
 /** Hoeveel van een rank er nu staat (0..1), ook tijdens het terugtrekken. */
@@ -92,8 +116,9 @@ function nieuweTros(f) {
     const zicht = Math.floor(rank.punten.length * deelVan(f, rank));
     if (zicht < 4) continue;
     const p = rank.punten[Math.floor(rnd(2, zicht))];
-    const x = p.x + Math.round(rnd(-1, 1));
-    const y = p.y + 2;
+    const g = f.gebied;
+    const x = Math.max(g.links + 3, Math.min(g.rechts - 4, p.x + Math.round(rnd(-1, 1))));
+    const y = Math.min(g.onder - 4, p.y + 2);
     if (f.trossen.some((t) => Math.abs(t.x - x) < 3 && Math.abs(t.y - y) < 3)) continue;
     f.trossen.push({ x, y, steel: p, n: Math.floor(rnd(4, BESJES.length + 1)), t: 0, valt: 0 });
     return;
@@ -114,10 +139,10 @@ export function werkFrenzyBij(f, dt) {
   // Steeds sneller nieuwe trosjes: chaos!
   if (f.fase !== 'krimp' && (f.fase === 'pluk' || f.t > 0.5)) {
     f.spawn -= dt;
-    const tempo = f.fase === 'pluk' ? FRENZY.tussen * (1 - 0.5 * Math.min(1, f.t / FRENZY.pluk)) : FRENZY.tussen * 2;
+    const tempo = (f.fase === 'pluk' ? FRENZY.tussen * (1 - 0.5 * Math.min(1, f.t / FRENZY.pluk)) : FRENZY.tussen * 2) / f.groot;
     while (f.spawn <= 0) {
       f.spawn += tempo;
-      if (f.trossen.filter((t) => !t.valt).length < FRENZY.maxTrossen) nieuweTros(f);
+      if (f.trossen.filter((t) => !t.valt).length < FRENZY.maxTrossen * f.groot) nieuweTros(f);
     }
   }
   for (const t of f.trossen) {
@@ -144,12 +169,17 @@ const PAARS = KLEUR.P;
 const LICHTPAARS = KLEUR.q;
 const DONKER = KLEUR.k;
 
-/** Tekent de ranken en trosjes over het (stilstaande) veld. */
-export function tekenFrenzy(ctx, f, W, H, tijd) {
-  // het gewone spel staat stil: tuin iets donkerder
+/**
+ * Tekent de ranken en trosjes over het (stilstaande) veld. Dat gebeurt twee keer: op het veld zelf en op het
+ * canvas met het gras eromheen (spel-buiten.js); elk canvas laat alleen zijn eigen stuk zien.
+ * `handje` = ook het voordoe-handje tekenen (alleen op het veld).
+ */
+export function tekenFrenzy(ctx, f, W, H, tijd, handje = true) {
+  // het gewone spel staat stil: tuin en gras iets donkerder
   const sterkte = f.fase === 'groei' ? Math.min(1, f.t / 0.6) : f.fase === 'krimp' ? Math.max(0, 1 - f.t / FRENZY.krimp) : 1;
+  const g = f.gebied;
   ctx.fillStyle = `rgba(30, 16, 40, ${0.5 * sterkte})`;
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillRect(g.links, g.boven, g.rechts - g.links, g.onder - g.boven);
 
   for (const rank of f.ranken) {
     const zicht = Math.floor(rank.punten.length * deelVan(f, rank));
@@ -194,7 +224,7 @@ export function tekenFrenzy(ctx, f, W, H, tijd) {
     }
   }
 
-  if (f.fase === 'pluk' && f.t < FRENZY.voordoen) tekenHandje(ctx, f, W, H);
+  if (handje && f.fase === 'pluk' && f.t < FRENZY.voordoen) tekenHandje(ctx, f, W, H);
 }
 
 // Per trosgrootte: welke pixels de tros vult (besjes plus de gaatjes ertussen) en de rand eromheen.

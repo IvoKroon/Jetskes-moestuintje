@@ -938,16 +938,20 @@ function teken() {
   else tekenWeerVeld(ctx, S.weer, H, S.tijd, VAK); // tijdens de frenzy staat het weer stil
   if (S.gym?.klap && !S.frenzy) tekenKlap(ctx, S.gym.klap, W, H);
   tekenBui();
+  tekenEffecten(ctx);
+}
 
+/** Stofjes en zwevende tekst (+punten); tijdens de frenzy ook op het gras buiten de tuin. */
+function tekenEffecten(c) {
   for (const d of S.deeltjes) {
-    ctx.fillStyle = d.kleur;
-    ctx.fillRect(Math.round(d.x), Math.round(d.y), 1, 1);
+    c.fillStyle = d.kleur;
+    c.fillRect(Math.round(d.x), Math.round(d.y), 1, 1);
   }
   for (const z of S.zwevers) {
     if (z.t < 0) continue;
-    tekenTekst(ctx, z.tekst, z.x, z.y - z.t * 10, z.kleur);
+    tekenTekst(c, z.tekst, z.x, z.y - z.t * 10, z.kleur);
     // een plaatje links van de tekst (het klavertje bij Geluk x2)
-    if (z.sprite) ctx.drawImage(plaatje(z.sprite), Math.round(z.x - z.tekst.length * 2 - 8), Math.round(z.y - z.t * 10 - 1));
+    if (z.sprite) c.drawImage(plaatje(z.sprite), Math.round(z.x - z.tekst.length * 2 - 8), Math.round(z.y - z.t * 10 - 1));
   }
 }
 
@@ -969,6 +973,11 @@ function tekenBuiten() {
   const knipper = Math.floor(S.tijd * 6) % 2 === 0;
   buiten.teken((c) => {
     for (const b of S.beestjes) if (b.x < 6 || b.x > W - 6 || b.y > H - 6 || b.y < 6) tekenBeestje(c, b, knipper);
+    // de frenzy groeit over het hele scherm: het veld tekent het stuk in de tuin, dit canvas het gras eromheen
+    if (S.frenzy) {
+      tekenFrenzy(c, S.frenzy, W, H, S.tijd + S.frenzyTijd, false);
+      tekenEffecten(c);
+    }
   });
 }
 
@@ -1015,15 +1024,25 @@ canvas.addEventListener('pointerdown', (e) => {
   veegt = true;
   tik(...veldPunt(e));
 });
-// Tijdens de frenzy pluk je ook door over de trosjes te vegen
-canvas.addEventListener('pointermove', (e) => {
-  if (!veegt || !S.frenzy || toestand !== 'spelen') return;
+// Tijdens de frenzy pluk je ook door over de trosjes te vegen, over het hele scherm (dus ook op het gras naast de tuin)
+document.addEventListener('pointermove', (e) => {
+  if (!veegt || !S?.frenzy || toestand !== 'spelen') return;
   for (const ev of e.getCoalescedEvents?.() ?? [e]) plukBij(...veldPunt(ev), FRENZY.straalVeeg);
 });
-for (const soort of ['pointerup', 'pointercancel', 'pointerleave']) canvas.addEventListener(soort, () => (veegt = false));
+for (const soort of ['pointerup', 'pointercancel']) document.addEventListener(soort, () => (veegt = false));
+// met de muis: wie buiten het venster loslaat, veegt niet meer door als hij terugkomt
+document.documentElement.addEventListener('pointerleave', () => (veegt = false));
+const buitenTik = (e) => e.target.closest?.('button, a, input, .scherm, #bord, #kattenpad, .balk');
+// Tijdens de frenzy kun je ook op het gras naast en onder de tuin plukken
+document.addEventListener('pointerdown', (e) => {
+  if (toestand !== 'spelen' || !S.frenzy || buitenTik(e)) return;
+  e.preventDefault();
+  veegt = true;
+  tik(...veldPunt(e));
+});
 // Een beestje dat nog buiten de tuin over het gras loopt, kun je ook al wegtikken
 document.addEventListener('pointerdown', (e) => {
-  if (toestand !== 'spelen' || S.frenzy || e.target.closest?.('button, a, input, .scherm, #bord, #kattenpad, .balk')) return;
+  if (toestand !== 'spelen' || S.frenzy || buitenTik(e)) return;
   const [x, y] = veldPunt(e);
   if (x >= 0 && x < W && y >= 0 && y < H) return;
   const raak = S.beestjes.some((b) => Math.hypot(b.x - x, b.y - y) < BEESTJES[b.soort].straal);
@@ -1036,7 +1055,7 @@ const frenzyBalk = $('frenzyBalk');
 const frenzyKlok = $('frenzyKlok');
 
 function startFrenzy() {
-  S.frenzy = maakFrenzy(W, H);
+  S.frenzy = maakFrenzy(W, H, 1, buiten.gras()); // over het hele scherm, vanaf de schutting tot de randen
   S.plukCombo = 0;
   veegt = false;
   document.body.classList.add('frenzy');
