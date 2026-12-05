@@ -10,7 +10,7 @@ import { maakBuiten } from './spel-buiten.js';
 import { WEER_SOORTEN, maakWeer, wisselWeer, werkWeerBij, slaInBij, windKracht, tekenWeerVeld, tekenLucht } from './spel-weer.js';
 import { maakLucht, werkVogelsBij, tekenVogels } from './spel-vogel.js';
 import { maakMol, werkMolBij, tekenMol, tikMol } from './spel-mol.js';
-import { tekenMuis, maakDexter, werkDexterBij, tekenDexter } from './spel-muis.js';
+import { tekenMuis, maakDexter, werkDexterBij, tekenDexter, tekenDexterOpSchutting, opSchutting } from './spel-muis.js';
 import { maakBadkamer, werkBadkamerBij, tekenBadkamer } from './spel-badkamer.js';
 import { maakKip, werkKipBij, tekenKip } from './spel-kip.js';
 import { heeft } from './spel-boerderij.js';
@@ -562,13 +562,15 @@ function werkMuizenBij(dt) {
   }
   if (!S.dexter) return;
   const d = S.dexter;
-  const wat = werkDexterBij(d, dt, W);
-  if (wat === 'springt') {
-    // zat Dexter net op de schutting, dan springt hij daar vanaf
+  const wat = werkDexterBij(d, dt, W, katBuiten.rand());
+  if (wat === 'komt') {
+    // zat Dexter net op de schutting, dan rent hij vanaf daar; anders komt hij van buiten het scherm aanrennen
     if (S.kat?.soort === 'cyperse') {
+      d.x = S.kat.x + 6;
       S.kat = null;
       S.katKlok = rnd(10, 18);
     }
+  } else if (wat === 'springt') {
     geluid.miauw();
   } else if (wat === 'gevangen') {
     const punten = d.tik ? BEESTJES.muis.punten : MUIS.dexterPunten;
@@ -812,7 +814,7 @@ function werkBij(dt) {
   werkMuizenBij(dt);
   const geholpen = werkBadkamerBij(S.badkamer, dt, S.vakken, regent());
   if (geholpen) badkamerWater(geholpen);
-  const gepikt = werkKipBij(S.kip, dt, S.beestjes, W, H);
+  const gepikt = werkKipBij(S.kip, dt, S.beestjes, W, H, buiten.rand());
   if (gepikt) kipPikt(gepikt);
   werkEffectenBij(dt);
 }
@@ -973,6 +975,9 @@ function tekenBuiten() {
   const knipper = Math.floor(S.tijd * 6) % 2 === 0;
   buiten.teken((c) => {
     for (const b of S.beestjes) if (b.x < 6 || b.x > W - 6 || b.y > H - 6 || b.y < 6) tekenBeestje(c, b, knipper);
+    // ook de kip en Dexter met zijn muis komen van buiten het scherm en gaan er weer heen
+    if (!S.frenzy) tekenKip(c, S.kip);
+    if (S.dexter?.fase === 'draag' && !S.frenzy) tekenDexter(c, S.dexter);
     // de frenzy groeit over het hele scherm: het veld tekent het stuk in de tuin, dit canvas het gras eromheen
     if (S.frenzy) {
       tekenFrenzy(c, S.frenzy, W, H, S.tijd + S.frenzyTijd, false);
@@ -1205,6 +1210,7 @@ kattenpad.width = W;
 kattenpad.height = KAT_H;
 const tekenAchtergrond = maakAchtergrond(kattenpad, W, KAT_H, SCHUTTING_Y); // lucht, schutting en gras lopen door tot de randen van het scherm
 const buiten = maakBuiten(canvas, W, H); // beestjes lopen buiten de tuin over het gras het scherm in en uit
+const katBuiten = maakBuiten(kattenpad, W, KAT_H); // katten en vogels komen over de schutting en door de lucht het scherm in
 const schutting = (() => {
   const c = document.createElement('canvas');
   c.width = W;
@@ -1244,12 +1250,13 @@ function werkKatBij(dt) {
     else if (S.katKlok <= 0 && S.dexter) S.katKlok = 3; // Dexter is in de tuin een muis aan het vangen
     else if (S.katKlok <= 0) {
       const kant = Math.random() < 0.5 ? 1 : -1;
+      const r = katBuiten.rand(); // hij begint buiten het scherm en loopt over de schutting naar binnen
       // de gekochte katten komen om de beurt langs
       const soort = S.katten[S.volgendeKat++ % S.katten.length];
       melding(`${KATTEN[soort].naam} komt langs!`);
       S.kat = {
         soort,
-        x: kant > 0 ? -12 : W,
+        x: kant > 0 ? r.links - 12 : r.rechts,
         y: 0,
         kant,
         fase: 'loop',
@@ -1283,14 +1290,17 @@ function werkKatBij(dt) {
       Object.assign(kat, { fase: 'loop', t: 0, y: 0, actie: null });
     }
   } else {
-    kat.x += kat.kant * 9 * dt;
+    // boven de tuin wandelt hij rustig, ernaast (op een breed scherm) draaft hij wat sneller
+    const bovenTuin = kat.x > -12 && kat.x < W;
+    kat.x += kat.kant * (bovenTuin ? 9 : 22) * dt;
     if (kat.actie && Math.abs(kat.x - kat.actieOp) < 0.6) {
       Object.assign(kat, { fase: 'actie', t: 0 });
       if (kat.actie === 'zit') geluid.miauw();
       if (kat.actie === 'spring') geluid.zaai();
       if (kat.actie === 'plas') S.plasje = { x: Math.round(kat.x + (kat.kant > 0 ? 2 : 9)), t: 0 };
     }
-    if (kat.x < -14 || kat.x > W + 2) {
+    const r = katBuiten.rand();
+    if (kat.x < r.links - 14 || kat.x > r.rechts + 2) {
       S.kat = null;
       S.katKlok = rnd(10, 18);
     }
@@ -1316,6 +1326,8 @@ function katHouding(kat) {
 }
 
 function tekenKat() {
+  // wat naast de tuin over de schutting loopt of door de lucht vliegt; het kattenpad tekent er boven de tuin overheen
+  katBuiten.teken((c) => tekenOpSchutting(c));
   kctx.drawImage(schutting, 0, 0);
   if (!S.frenzy) tekenLucht(kctx, S.weer, SCHUTTING_Y, S.tijd);
   if (S.plasje) {
@@ -1327,14 +1339,9 @@ function tekenKat() {
     else if (p.t < 4) kctx.fillRect(p.x, SCHUTTING_Y + 2, 1, KAT_H - SCHUTTING_Y - 2);
   }
   tekenVogelverschrikker();
-  tekenVogels(kctx, S.lucht, KLEUR); // achter de kat langs
+  tekenOpSchutting(kctx);
   const kat = S.kat;
   if (kat) {
-    kctx.save();
-    kctx.translate(Math.round(kat.x) + (kat.kant < 0 ? 12 : 0), KAT_Y + kat.y - 2); // plaatje heeft 2 rijen ruimte voor de halo
-    if (kat.kant < 0) kctx.scale(-1, 1);
-    kctx.drawImage(katPlaatje(kat.soort, katHouding(kat)), 0, 0);
-    kctx.restore();
     if (kat.hartje > 0) {
       kctx.fillStyle = KLEUR.p;
       const x = Math.round(kat.x) + 5;
@@ -1360,6 +1367,20 @@ function tekenKat() {
       }
     }
   }
+}
+
+/** De vogels, de kat en Dexter op weg naar een muis: boven de tuin op het kattenpad, ernaast op katBuiten. */
+function tekenOpSchutting(c) {
+  tekenVogels(c, S.lucht, KLEUR); // achter de kat langs
+  const kat = S.kat;
+  if (kat) {
+    c.save();
+    c.translate(Math.round(kat.x) + (kat.kant < 0 ? 12 : 0), KAT_Y + kat.y - 2); // plaatje heeft 2 rijen ruimte voor de halo
+    if (kat.kant < 0) c.scale(-1, 1);
+    c.drawImage(katPlaatje(kat.soort, katHouding(kat)), 0, 0);
+    c.restore();
+  }
+  if (S.dexter && opSchutting(S.dexter)) tekenDexterOpSchutting(c, S.dexter, SCHUTTING_Y);
 }
 
 // De vogelverschrikker van de markt staat links voor de schutting (rechts staat het weer), met zijn voet op de onderrand.
@@ -1403,7 +1424,7 @@ function lus(nu) {
     else {
       werkBij(dt);
       werkKatBij(dt);
-      werkVogelsBij(S.lucht, dt, W, S.weer.nu !== 'storm'); // bij storm vliegen er geen vogels
+      werkVogelsBij(S.lucht, dt, katBuiten.rand(), S.weer.nu !== 'storm'); // bij storm vliegen er geen vogels
       werkMolBij(S.mol, dt);
       werkGym(dt);
       if (toestand === 'spelen' && S.tijd >= S.volgendeFrenzy) startFrenzy();

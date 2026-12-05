@@ -36,9 +36,10 @@ function kiesBeestje(beestjes, breed, hoog) {
 
 /**
  * Laat de kip verder doen. Geeft het beestje terug op het moment dat ze het oppikt, anders null.
- * beestjes = S.beestjes, breed en hoog = grootte van de tuin.
+ * beestjes = S.beestjes, breed en hoog = grootte van de tuin,
+ * rand = { links, rechts }: de randen van het scherm (spel-buiten.js), daar komt ze vandaan en gaat ze weer heen.
  */
-export function werkKipBij(k, dt, beestjes, breed, hoog) {
+export function werkKipBij(k, dt, beestjes, breed, hoog, rand) {
   if (!k.aan) return null;
   const kip = k.kip;
   if (!kip) {
@@ -49,9 +50,9 @@ export function werkKipBij(k, dt, beestjes, breed, hoog) {
       k.klok = 1; // niks te pikken: zo meteen nog eens kijken
       return null;
     }
-    // ze komt van de kant die het dichtst bij is
+    // ze komt van de kant die het dichtst bij is, van buiten het scherm
     const links = doel.x < breed / 2;
-    k.kip = { fase: 'ren', t: 0, doel, x: links ? -6 : breed + 6, y: doel.y + 2, kant: links ? 1 : -1, veren: [] };
+    k.kip = { fase: 'ren', t: 0, doel, x: links ? rand.links : rand.rechts, y: doel.y + 2, kant: links ? 1 : -1, veren: [] };
     k.klok = rnd(...TUSSEN);
     return null;
   }
@@ -110,7 +111,7 @@ export function werkKipBij(k, dt, beestjes, breed, hoog) {
 
   // terug naar huis, met een vrolijk huppeltje
   kip.x += kip.kant * TERUG * dt;
-  if (kip.x < -10 || kip.x > breed + 10) k.kip = null;
+  if (kip.x < rand.links - 4 || kip.x > rand.rechts + 4) k.kip = null;
   return null;
 }
 
