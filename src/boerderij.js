@@ -290,9 +290,9 @@ export function startBoerderij() {
   };
   if (!rustig && (b.has('dexter') || muisTest)) planMuis(muisTest ? 2 : 15 + Math.random() * 30);
 
-  // Af en toe komt er een mol langs in het gras vooraan: uit een molshoop kijken of langs wandelen (zie startMol).
-  // Altijd, ook op een lege boerderij. Testen: /?mol=1 (om de paar seconden), /?mol=kijk of /?mol=loop (alleen dat).
-  const molTest = new URLSearchParams(location.search).get('mol');
+  // Af en toe komt er een mol even boven de grond in het gras vooraan (zie startMol).
+  // Altijd, ook op een lege boerderij. Testen: /?mol=1 (om de paar seconden).
+  const molTest = new URLSearchParams(location.search).get('mol') === '1';
   const planMol = (s) => { molKlok = setTimeout(molKomt, s * 1000); };
   const molKomt = () => {
     if (document.hidden) return planMol(5);
@@ -300,8 +300,7 @@ export function startBoerderij() {
     const S = r.width / doek.width;
     const links = Math.max(0, -r.left / S);
     const rechts = Math.min(W, (innerWidth - r.left) / S);
-    const wandelen = molTest === 'loop' ? true : molTest === 'kijk' ? false : undefined;
-    if (startMol(links, rechts, wandelen)) tekenNu();
+    if (startMol(links, rechts)) tekenNu();
     planMol(molTest ? 4 : 30 + Math.random() * 40);
   };
   if (!rustig) planMol(molTest ? 2 : 10 + Math.random() * 15);

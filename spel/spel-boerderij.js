@@ -6,7 +6,7 @@ import { lees, bewaar } from '../shared/opslag.js';
 import { munten, heeftBakkerij, koopBakkerij, eigenKatten, record, BAKKERIJ_PRIJS, KAT_PUNTEN } from './spel-markt.js';
 import { KLEUR, katPlaatje, plaatje, tekenTekst } from './spel-sprites.js';
 import { muisPlaatje } from './spel-muis.js';
-import { maakMol, werkMolBij, tekenMol, tikMol, molBezig, molKomt, molLangs } from './spel-mol.js';
+import { maakMol, werkMolBij, tekenMol, tikMol, molBezig, molKomt } from './spel-mol.js';
 import { KAMERS, MAX_UPGRADES, GROEI, kamerUpgrades, volgendeKamerPrijs, gekochteUpgrades } from './spel-kamers.js';
 
 // De appelboom: om de APPEL_MINUTEN groeit er een appel aan, tot er APPEL_MAX hangen. Plukken = tikken op de boom.
@@ -1331,32 +1331,20 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   tekenMol(ctx, mol);
 }
 
-// Eén bok duurt 560 ms: achteruit (op de achterpootjes), aanloop, BOK met de kop precies tegen je vinger, en een stapje
-// terug. Na drie bokken loopt ze weer naar haar plekje. Geeft [x, y, spiegel, plaatje] terug.
 // ---------- De mol ----------
-// Af en toe komt er een mol langs in het gras vooraan (src/boerderij.js zegt wanneer). De ene keer steekt hij zijn kop
-// uit een molshoop en kijkt even rond, de andere keer wandelt hij op zijn gemakje van de ene kant van het beeld naar de
-// andere. Tik je hem, dan schrikt hij en duikt (of graaft zich) weg. Het levert niets op. Hoe hij eruitziet en
-// beweegt staat in spel/spel-mol.js, dezelfde mol als in het spel.
+// Af en toe komt er een mol even boven de grond in het gras vooraan (src/boerderij.js zegt wanneer): er komt een
+// molshoop omhoog, hij steekt zijn kop eruit en kijkt rond, en duikt weer weg. Tik je hem, dan schrikt hij en duikt
+// meteen weg. Het levert niets op. Hoe hij eruitziet en beweegt staat in spel/spel-mol.js, dezelfde mol als in het spel.
 const mol = maakMol();
 let molVorige = performance.now();
 let molGras = null; // waar hij mag komen: { links, rechts } = het pad (daar niet), { boven, onder } = rijen gras vooraan
 
-/**
- * Laat de mol nu langskomen in het stuk dat in beeld is (zichtLinks tot zichtRechts, in doekpixels).
- * wandelen = of hij langs wandelt in plaats van uit een molshoop te kijken. Geeft false als het nu niet kan.
- */
-export function startMol(zichtLinks, zichtRechts, wandelen = Math.random() < 0.5) {
+/** Laat de mol nu ergens opduiken in het stuk dat in beeld is (zichtLinks tot zichtRechts, in doekpixels). */
+export function startMol(zichtLinks, zichtRechts) {
   if (!molGras || molBezig(mol) || zichtRechts - zichtLinks < 40) return false;
   const r = (a, b) => a + Math.random() * (b - a);
   const y = Math.round(r(molGras.boven, molGras.onder));
-  if (wandelen) {
-    const naarRechts = Math.random() < 0.5;
-    const [van, naar] = naarRechts ? [zichtLinks - 8, zichtRechts + 8] : [zichtRechts + 8, zichtLinks - 8];
-    molLangs(mol, { van, naar, y, stop: Math.round(r(zichtLinks + 20, zichtRechts - 20)) });
-    return true;
-  }
-  // een molshoop, niet op het pad en niet tegen de rand van het beeld
+  // niet op het pad en niet tegen de rand van het beeld
   for (let poging = 0; poging < 20; poging++) {
     const x = Math.round(r(zichtLinks + 10, zichtRechts - 10));
     if (x > molGras.links - 5 && x < molGras.rechts + 5) continue;
@@ -1366,6 +1354,8 @@ export function startMol(zichtLinks, zichtRechts, wandelen = Math.random() < 0.5
   return false;
 }
 
+// Eén bok duurt 560 ms: achteruit (op de achterpootjes), aanloop, BOK met de kop precies tegen je vinger, en een stapje
+// terug. Na drie bokken loopt ze weer naar haar plekje. Geeft [x, y, spiegel, plaatje] terug.
 const BOK_EEN = 560;
 function bokGeit(ctx, x, y, a, nu) {
   const tijd = nu - a.start;
