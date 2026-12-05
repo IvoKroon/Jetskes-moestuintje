@@ -4,7 +4,7 @@
 // De lucht ligt op een eigen laag erachter. De wolkjes daarin zijn losse plaatjes die de browser zelf
 // vloeiend laat drijven (Web Animations, op de grafische kaart), zodat ze niet per hele pixel verspringen.
 // Testen met alles erop: open de homepage met ?boerderij=alles
-import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, SPIN_MS, BOK_MS, ROOK_MS, MOLEN_MS, GYM_MS, zetOmlaag, huisX, startMuisjacht, startMol, startAliens } from '../spel/spel-boerderij.js';
+import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, SPIN_MS, BOK_MS, ROOK_MS, MOLEN_MS, GYM_MS, JOB_IN, JOB_MS, zetOmlaag, huisX, startMuisjacht, startMol, startAliens } from '../spel/spel-boerderij.js';
 import { lees } from '../shared/opslag.js';
 import { telSpin, telAliens } from '../spel/spel-achievements.js';
 import { vierAchievements } from '../spel/spel-unlock.js';
@@ -72,7 +72,15 @@ function opTik(e) {
     const tekst = d.appels ? `+${d.appels} ${d.appels === 1 ? 'appel' : 'appels'}!` : `Nog geen appel. Over ${d.wacht} min!`;
     zeg(tekst, bx, r.top + (d.y - 4) * S, 1800);
   }
-  if (d.soort === 'koe') {
+  if (d.soort === 'koe' && d.job) {
+    // zieke koe: Job komt eraan, en als hij bij haar is zegt hij "Ik zorg!"
+    if (d.job === 'komt') {
+      setTimeout(() => {
+        const r2 = doek.getBoundingClientRect();
+        zeg('Ik zorg!', r2.left + (d.jx + 6) * S, r2.top + (d.jy - 3) * S, JOB_MS - JOB_IN - 1400);
+      }, JOB_IN);
+    }
+  } else if (d.soort === 'koe') {
     const tekst = d.melk ? `Boe! +${d.melk} ${d.melk === 1 ? 'fles' : 'flessen'} melk` : `Boe! Nog geen melk. Over ${d.wacht} sec!`;
     zeg(tekst, bx, r.top + (d.y - 4) * S, 1800);
   }
