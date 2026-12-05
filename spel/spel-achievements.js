@@ -21,7 +21,7 @@ import { UPGRADES, MAX_NIVEAU, niveau } from './spel-upgrades.js';
 const GEWONE_RECEPTEN = Object.keys(RECEPTEN).filter((r) => !RECEPTEN[r].geheim);
 
 // Volgorde = volgorde op de pagina. `nu(t)` = hoe ver je bent (t = de tellers), `doel` = wanneer hij behaald is.
-// `icoon` = naam van een sprite (spel-sprites.js), of 'kat:<soort>' voor een kat.
+// `icoon` = naam van een sprite (spel-sprites.js), 'kat:<soort>' voor een kat, of 'boer:<naam>' voor een plaatje van de boerderij.
 export const ACHIEVEMENTS = [
   {
     id: 'vijfVlaaien',
@@ -141,6 +141,15 @@ export const ACHIEVEMENTS = [
     nu: () => aantalUnlocks(),
   },
   {
+    id: 'job',
+    naam: 'Ik zorg!',
+    tekst: 'Laat Job voor je zieke koe zorgen.',
+    munten: 30,
+    icoon: 'boer:job',
+    doel: 1,
+    nu: (t) => t.job ?? 0,
+  },
+  {
     // geheim: tot je hem haalt staat hij in alienschrift op de pagina (zie alienTekst in spel-unlock.js)
     id: 'aliens',
     naam: 'Niet aan mijn kippen!',
@@ -232,6 +241,12 @@ export const telAliens = () =>
 export const telMaarten = () =>
   tel((t) => {
     t.maarten = (t.maarten ?? 0) + 1;
+  });
+
+/** Job heeft voor de zieke koe gezorgd. */
+export const telJob = () =>
+  tel((t) => {
+    t.job = (t.job ?? 0) + 1;
   });
 
 /** Een kat spint op de boerderij ('dexter' of 'willem'). */

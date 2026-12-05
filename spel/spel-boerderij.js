@@ -101,30 +101,73 @@ export function plukAppels(nu = Date.now()) {
 }
 
 // ---------- Melk van de koe ----------
-// Net als de appelboom: spel.koe = { sinds }, elke KOE_MS een fles erbij, tot KOE_MAX. Zonder opslag
+// Net als de appelboom: spel.koe = { sinds, ziekOm }, elke KOE_MS een fles erbij, tot KOE_MAX. Zonder opslag
 // (testen met ?boerderij=alles) staan er meteen KOE_MAX flessen.
-const koeSinds = () => lees('spel.koe', null)?.sinds ?? null;
+// Heel soms wordt de koe ziek (ziekOm): dan ligt ze in het gras en staat de melk stil. Tik je op haar, dan komt Job
+// haar beter maken. Doe je niks, dan is ze na KOE_ZIEK_MAX vanzelf weer beter. Er gaat nooit melk verloren: de flessen
+// die er al stonden blijven staan, en na het beter worden gaat het tellen verder waar het was gebleven.
+export const KOE_ZIEK_MAX = 15 * 60 * 1000;
+const KOE_GEZOND = [3 * 60 * 1000, 6 * 60 * 1000]; // zo lang geeft ze eerst gewoon melk voor ze (misschien) ziek wordt
+const volgendeZiekte = (vanaf) => vanaf + KOE_GEZOND[0] + Math.random() * (KOE_GEZOND[1] - KOE_GEZOND[0]);
+// Testen: /?boerderij=alles&koe=ziek, dan is ze meteen ziek (alleen in het geheugen).
+let koeTestZiek = typeof location !== 'undefined' && new URLSearchParams(location.search).get('koe') === 'ziek';
 
-/** Hoeveel flessen melk er nu bij de koe staan (0 t/m KOE_MAX). */
+// Ze wordt beter op moment eind: de klok van de melk schuift op met de tijd dat ze ziek was.
+function wordBeter(d, eind, nu) {
+  if (d.ziekOm < eind) d.sinds = (d.sinds ?? d.ziekOm) + (eind - Math.max(d.ziekOm, d.sinds ?? d.ziekOm));
+  d.ziekOm = volgendeZiekte(Math.max(eind, nu));
+}
+
+// Leest spel.koe en werkt hem bij: eerste keer een ziektemoment kiezen, en te lang ziek = vanzelf beter.
+function koeData(nu = Date.now()) {
+  const d = lees('spel.koe', null);
+  if (!d || d.sinds == null) return null;
+  if (d.ziekOm == null) d.ziekOm = volgendeZiekte(Math.max(d.sinds, nu));
+  else if (nu >= d.ziekOm + KOE_ZIEK_MAX) wordBeter(d, d.ziekOm + KOE_ZIEK_MAX, nu);
+  else return d;
+  bewaar('spel.koe', d);
+  return d;
+}
+
+/** Is de koe nu ziek? */
+export function koeZiek(nu = Date.now()) {
+  if (koeTestZiek) return true;
+  const d = koeData(nu);
+  return !!d && nu >= d.ziekOm;
+}
+
+/** Job zorgt voor de koe: ze is meteen weer beter en geeft weer melk. */
+export function genees(nu = Date.now()) {
+  koeTestZiek = false;
+  const d = koeData(nu);
+  if (!d || nu < d.ziekOm) return;
+  wordBeter(d, nu, nu);
+  bewaar('spel.koe', d);
+}
+
+/** Hoeveel flessen melk er nu bij de koe staan (0 t/m KOE_MAX). Als ze ziek is staat dit stil. */
 export function melkBijKoe(nu = Date.now()) {
-  const sinds = koeSinds();
-  if (sinds == null) return KOE_MAX;
-  return Math.max(0, Math.min(KOE_MAX, Math.floor((nu - sinds) / KOE_MS)));
+  const d = koeData(nu);
+  if (!d) return KOE_MAX;
+  const tot = Math.min(nu, d.ziekOm);
+  return Math.max(0, Math.min(KOE_MAX, Math.floor((tot - d.sinds) / KOE_MS)));
 }
 
 /** Seconden tot de volgende fles (0 als er al KOE_MAX staan). */
 export function secondenTotMelk(nu = Date.now()) {
-  const sinds = koeSinds();
-  if (sinds == null || melkBijKoe(nu) >= KOE_MAX) return 0;
-  return Math.max(1, Math.ceil((KOE_MS - ((nu - sinds) % KOE_MS)) / 1000));
+  const d = koeData(nu);
+  if (!d || melkBijKoe(nu) >= KOE_MAX) return 0;
+  return Math.max(1, Math.ceil((KOE_MS - ((nu - d.sinds) % KOE_MS)) / 1000));
 }
 
-/** Pakt de flessen die er staan: ze gaan als koemelk in de voorraad. Geeft het aantal terug. */
+/** Pakt de flessen die er staan: ze gaan als koemelk in de voorraad. Geeft het aantal terug. Niet als ze ziek is. */
 export function pakMelk(nu = Date.now()) {
+  if (koeZiek(nu)) return 0;
   const n = melkBijKoe(nu);
   if (!n || !heeft('koe')) return n;
-  const sinds = koeSinds() ?? nu;
-  bewaar('spel.koe', { sinds: n >= KOE_MAX ? nu : sinds + n * KOE_MS });
+  const d = koeData(nu) ?? { sinds: nu, ziekOm: volgendeZiekte(nu) };
+  d.sinds = n >= KOE_MAX ? nu : d.sinds + n * KOE_MS;
+  bewaar('spel.koe', d);
   const v = lees('spel.voorraad', {}) ?? {};
   v.koemelk = (v.koemelk ?? 0) + n;
   bewaar('spel.voorraad', v);
@@ -169,6 +212,13 @@ const K = {
   U: '#c9703e', // roest licht
   W: '#2e2a2a', // band
   Y: '#8a8a90', // velg
+  1: '#f2bd94', // huid (Job)
+  2: '#7b7d80', // grijze trui
+  3: '#5c5e62', // trui schaduw
+  4: '#7fa7d6', // spijkerbroek
+  5: '#56789f', // spijkerbroek donker
+  6: '#d4e8b0', // zieke koe: bleekgroen
+  7: '#a9c47e', // zieke koe: schaduw
 };
 
 function maak(raster) {
@@ -350,6 +400,91 @@ const RASTERS = {
     'ww....ww.p.ww....ww.',
     'kk.....kk..kk.....kk',
   ],
+  // De zieke koe ligt in het gras, kop omlaag, oogjes half dicht en een bleekgroene vacht.
+  koeZiek: [
+    '....................',
+    '....................',
+    '....................',
+    '....................',
+    '...............c..c.',
+    '..............z6666z',
+    '..............z7667z',
+    'k..............6666.',
+    'kz66666zz666666pppp.',
+    '.666zz66zzz6666pkkp.',
+    '.66zzz666666zz6pppp.',
+    '.76666666666666667..',
+    '..kk.......kk.......',
+  ],
+  // Job: kort bruin haar, grijze trui, spijkerbroek, met een dokterstasje. Kijkt naar rechts (gespiegeld = naar links).
+  job: [
+    '...BBbbB.......',
+    '..Bbbbbbbb.....',
+    '..bbbbbbbbb....',
+    '..b11111bb.....',
+    '..1k111k1......',
+    '..1111111......',
+    '...1kk1........',
+    '....111........',
+    '.222222222.....',
+    '22222222222....',
+    '23222222232....',
+    '23222222232....',
+    '23222222232....',
+    '11333333311....',
+    '..4444444.k.k..',
+    '..4445444rrrrr.',
+    '..444.444rrwrr.',
+    '..444.444rwwwr.',
+    '..555.555rrwrr.',
+    '.kkkk.kkkkrrrr.',
+  ],
+  jobLoop: [
+    '...BBbbB.......',
+    '..Bbbbbbbb.....',
+    '..bbbbbbbbb....',
+    '..b11111bb.....',
+    '..1k111k1......',
+    '..1111111......',
+    '...1kk1........',
+    '....111........',
+    '.222222222.....',
+    '22222222222....',
+    '23222222232....',
+    '23222222232....',
+    '23222222232....',
+    '11333333311....',
+    '..4444444.k.k..',
+    '.4444.4444rrrr.',
+    '.444...44rrwrr.',
+    '.44....44rwwwr.',
+    '.55.....5rrwrr.',
+    'kkk....kkkrrrr.',
+  ],
+  // Job zorgt: arm uitgestoken naar de koe, het tasje staat naast hem in het gras.
+  jobZorg: [
+    '...BBbbB.......',
+    '..Bbbbbbbb.....',
+    '..bbbbbbbbb....',
+    '..b11111bb.....',
+    '..1k111k1......',
+    '..1111111......',
+    '...1kk1........',
+    '....111........',
+    '.222222222.....',
+    '2222222222222..',
+    '232222222223311',
+    '23222222222....',
+    '23222222222....',
+    '1133333333.....',
+    '..4444444......',
+    '..4445444......',
+    '..444.444......',
+    '..444.444......',
+    '..555.555......',
+    '.kkkk.kkkk.....',
+  ],
+  tas: ['.k.k.', 'rrrrr', 'rrwrr', 'rwwwr', 'rrwrr', 'rrrrr'],
   bad: [
     'k..........',
     'kss........',
@@ -707,6 +842,15 @@ function badkamer(ctx, x, y, w, h, t, n = 0) {
   }
 }
 
+// Na een tik op de sportschool gaan de gewichten een paar seconden flink aan de slag: de halter op het bankje wordt
+// steeds omhoog gedrukt en trilt bovenin, de kettlebells hupsen op en neer, de halters in het rekje rammelen,
+// de bokszak zwiept en er spatten zweetdruppeltjes af. Daarna weer rustig. Geen geluid.
+export const GYM_MS = 2800;
+let gymTik = -Infinity;
+const gymBezig = (nu = performance.now()) => nu - gymTik < GYM_MS;
+// Hoe hoog (0 tot 1) iets is dat steeds opgetild wordt, `fase` schuift het ritme een beetje op.
+const tillen = (p, fase = 0) => Math.abs(Math.sin((p / 1000) * Math.PI * 2.5 + fase));
+
 // Gym: 0 alleen een yogamat en een kettlebell, 1 bankje met halter, 2 rekje met halters en een spiegel,
 // 3 bokszak, gouden beker en een gouden kettlebell.
 // De zolder is een driehoek: hoog in de kamer is alleen in het midden ruimte.
@@ -718,6 +862,8 @@ function gym(ctx, x0, y, w, h, t, inZolder, n = 0) {
   }
   lamp(ctx, x0 + w / 2, y);
   const vloer = y + h;
+  const p = performance.now() - gymTik;
+  const bezig = p < GYM_MS;
   if (n >= 2) {
     // grote spiegel aan de muur boven het bankje
     rect(ctx, 'b', x0 + 13, vloer - 19, 14, 7);
@@ -731,7 +877,7 @@ function gym(ctx, x0, y, w, h, t, inZolder, n = 0) {
     let top = vloer - 19;
     while (top > y && inZolder(top - 1)[1] > kx + 1) top--;
     rect(ctx, 'F', kx, top, 1, vloer - 18 - top);
-    const bx = kx - 2 + (t % 6 < 3 ? 0 : 1);
+    const bx = kx - 2 + (bezig ? Math.round(Math.sin(p / 130) * 2) : t % 6 < 3 ? 0 : 1);
     rect(ctx, 'R', bx, vloer - 18, 5, 1);
     rect(ctx, 'r', bx, vloer - 17, 5, 7);
     rect(ctx, 'R', bx + 4, vloer - 17, 1, 7);
@@ -756,10 +902,14 @@ function gym(ctx, x0, y, w, h, t, inZolder, n = 0) {
     rect(ctx, 'F', x0 + 16, vloer - 4, 10, 2);
     rect(ctx, 'F', x0 + 17, vloer - 2, 1, 2);
     rect(ctx, 'F', x0 + 24, vloer - 2, 1, 2);
-    const hoog = t % 4 < 2 ? 0 : 2;
-    rect(ctx, 'F', x0 + 15, vloer - 9 + hoog, 12, 1);
-    rect(ctx, 'k', x0 + 14, vloer - 11 + hoog, 2, 5);
-    rect(ctx, 'k', x0 + 26, vloer - 11 + hoog, 2, 5);
+    // (na een tik wordt hij steeds helemaal omhoog gedrukt, en bovenin trilt hij even)
+    const op = bezig ? Math.round(tillen(p) * 6) : 0;
+    const hoog = bezig ? -op : t % 4 < 2 ? 0 : 2;
+    const tr = bezig && op >= 5 && Math.floor(p / 60) % 2 ? 1 : 0;
+    rect(ctx, 'F', x0 + 15 + tr, vloer - 9 + hoog, 12, 1);
+    rect(ctx, 'k', x0 + 14 + tr, vloer - 11 + hoog, 2, 5);
+    rect(ctx, 'k', x0 + 26 + tr, vloer - 11 + hoog, 2, 5);
+    if (bezig) zweet(ctx, x0 + 21, vloer - 11 + hoog, p, inZolder);
   }
   if (n >= 2) {
     // rekje met halters
@@ -767,7 +917,9 @@ function gym(ctx, x0, y, w, h, t, inZolder, n = 0) {
     rect(ctx, 'b', x0 + 30, vloer - 1, 8, 1);
     rect(ctx, 'b', x0 + 30, vloer - 7, 1, 7);
     rect(ctx, 'b', x0 + 37, vloer - 7, 1, 7);
-    for (const hy of [vloer - 10, vloer - 4]) {
+    // na een tik rammelen de halters in het rekje (om en om een pixeltje omhoog)
+    for (const [j, hy0] of [vloer - 10, vloer - 4].entries()) {
+      const hy = hy0 - (bezig && Math.floor(p / 90 + j) % 2 ? 1 : 0);
       rect(ctx, 'k', x0 + 31, hy, 2, 3);
       rect(ctx, 'F', x0 + 33, hy + 1, 2, 1);
       rect(ctx, 'k', x0 + 35, hy, 2, 3);
@@ -775,11 +927,32 @@ function gym(ctx, x0, y, w, h, t, inZolder, n = 0) {
   }
   // kettlebell (op niveau 3 komt er een gouden naast)
   const bellen = n >= 3 ? [['k', 6], ['h', 10]] : [['k', 6]];
-  for (const [kl, bx] of bellen) {
-    rect(ctx, kl, x0 + bx, vloer - 5, 4, 4);
-    rect(ctx, kl, x0 + bx + 1, vloer - 7, 2, 1);
-    rect(ctx, kl, x0 + bx, vloer - 6, 1, 1);
-    rect(ctx, kl, x0 + bx + 3, vloer - 6, 1, 1);
+  // (na een tik hupsen ze op en neer, de gouden een beetje na de zwarte)
+  for (const [j, [kl, b0]] of bellen.entries()) {
+    // een kettlebell zwaai je: hij gaat omhoog én een stukje naar het midden van de zolder.
+    // Niet hoger dan de schuine kap: op de kale zolder staat hij vlak bij het dak.
+    const til = bezig ? tillen(p, 1 + j * 1.2) : 0;
+    const bx = b0 + Math.round(til * 3);
+    let ky = vloer - Math.round(til * 5);
+    while (ky < vloer && inZolder(ky - 7)[0] > x0 + bx) ky++;
+    rect(ctx, kl, x0 + bx, ky - 5, 4, 4);
+    rect(ctx, kl, x0 + bx + 1, ky - 7, 2, 1);
+    rect(ctx, kl, x0 + bx, ky - 6, 1, 1);
+    rect(ctx, kl, x0 + bx + 3, ky - 6, 1, 1);
+  }
+  if (bezig && n === 0) zweet(ctx, x0 + 10, vloer - 9, p, inZolder);
+}
+
+// Zweetdruppeltjes die links en rechts van (x, y) wegspatten en vallen.
+// Alleen binnen de zolder (inZolder geeft per rij de linker- en rechterkant).
+function zweet(ctx, x, y, p, inZolder) {
+  for (let i = 0; i < 3; i++) {
+    const q = ((p + i * 300) % 900) / 900; // elke druppel doet er 0,9 s over
+    const kant = i % 2 ? 1 : -1;
+    const dx = Math.round(kant * (3 + q * 5));
+    const dy = Math.round(-3 + q * q * 10 - q * 4);
+    const [l, r] = inZolder(y + dy);
+    if (x + dx >= l && x + dx < r) rect(ctx, '#7fd3ff', x + dx, y + dy, 1, 1);
   }
 }
 
@@ -1260,7 +1433,7 @@ const bokt = (g, nu = performance.now()) => g.aanval && nu - g.aanval.start < BO
 /** Of er nu een kip vliegt, de haan kraait of een kat spint: dan moet het doek vaker opnieuw getekend worden. */
 export const dierBeweegt = () =>
   kipStaat.some((k) => k.vlucht) || performance.now() < haanKraaitTot || spint('dexter') || spint('willem') || boomBeweegt() ||
-  performance.now() - trekkerTik < ROOK_MS || molenDraaitSnel() || koeBeweegt() || (koeDaar && koeLoopt(performance.now())) || geitStaat.some((g) => bokt(g)) || !!jacht || boerBeweegt() || vogelVliegt() || molBezig(mol) ||
+  performance.now() - trekkerTik < ROOK_MS || molenDraaitSnel() || gymBezig() || koeBeweegt() || (koeDaar && koeLoopt(performance.now())) || geitStaat.some((g) => bokt(g)) || !!jacht || boerBeweegt() || vogelVliegt() || molBezig(mol) ||
   (!!ufo && ufo.fase !== 'reis');
 
 // Na een tik schudt de boom even, en de geplukte appels vallen naar beneden.
@@ -1308,8 +1481,53 @@ const koeLoopt = (nu) => {
 let koeDaar = false; // staat er een koe op de boerderij (gezet door tekenBoerderij)
 // Na een tik op de koe zwiept ze even met haar staart.
 export const KOE_TIK_MS = 900;
-const koe = { tik: -Infinity };
-const koeBeweegt = (nu = performance.now()) => nu - koe.tik < KOE_TIK_MS;
+const koe = { tik: -Infinity, job: -Infinity };
+const koeBeweegt = (nu = performance.now()) => nu - koe.tik < KOE_TIK_MS || jobBezig(nu);
+// Tik je op de zieke koe, dan komt Job aanlopen (JOB_IN), zorgt voor haar (JOB_ZORG) en loopt weer weg (JOB_UIT).
+// Halverwege het zorgen (JOB_BETER) staat ze weer op.
+export const JOB_IN = 1400;
+const JOB_ZORG = 2200;
+const JOB_UIT = 1400;
+const JOB_BETER = JOB_IN + 1300;
+export const JOB_MS = JOB_IN + JOB_ZORG + JOB_UIT;
+const JOB_AFSTAND = 46; // zo ver rechts van de koe komt hij vandaan
+const jobBezig = (nu = performance.now()) => nu - koe.job < JOB_MS;
+
+// Job naast de koe (kx = links van de koe): aanlopen van rechts, zorgen, weer teruglopen.
+function tekenJob(ctx, kx, ky, nu) {
+  const p = nu - koe.job;
+  if (p < 0 || p >= JOB_MS) return;
+  const plek = kx + 19; // hier staat hij bij de kop van de koe
+  const jy = ky + 13 - 20;
+  const stap = Math.floor(p / 180) % 2 ? 'jobLoop' : 'job';
+  if (p < JOB_IN) {
+    const x = plek + Math.round(JOB_AFSTAND * (1 - p / JOB_IN));
+    teken(ctx, boerderijPlaatje(stap), x, jy, true);
+  } else if (p < JOB_IN + JOB_ZORG) {
+    const z = p - JOB_IN;
+    teken(ctx, boerderijPlaatje('tas'), plek + 10, ky + 7);
+    // hij aait haar: arm een pixeltje op en neer
+    teken(ctx, boerderijPlaatje('jobZorg'), plek - 2, jy + (Math.floor(z / 220) % 2), true);
+    hartjes(ctx, kx + 13, ky + 2, z);
+  } else {
+    const x = plek + Math.round(JOB_AFSTAND * ((p - JOB_IN - JOB_ZORG) / JOB_UIT));
+    teken(ctx, boerderijPlaatje(stap), x, jy, false);
+  }
+}
+
+// Wolkje met een rood kruisje boven de zieke koe: tik maar, dan komt er hulp.
+function ziekWolk(ctx, mx, y) {
+  const x = mx - 4;
+  rect(ctx, 'k', x + 1, y, 7, 1);
+  rect(ctx, 'k', x + 1, y + 9, 7, 1);
+  rect(ctx, 'k', x, y + 1, 1, 8);
+  rect(ctx, 'k', x + 8, y + 1, 1, 8);
+  rect(ctx, 'w', x + 1, y + 1, 7, 8);
+  rect(ctx, 'r', x + 3, y + 2, 3, 6);
+  rect(ctx, 'r', x + 1, y + 4, 7, 2);
+  rect(ctx, 'w', mx, y + 9, 1, 1); // puntje naar de koe
+  rect(ctx, 'k', mx, y + 10, 1, 1);
+}
 
 /**
  * Tik op (x, y) in doekpixels. Raakt hij een kip, dan fladdert die 9-15 pixels naar links of rechts
@@ -1334,11 +1552,17 @@ export function tikDier(x, y, zicht = Infinity) {
   let beste = null;
   let afstand = Infinity;
   for (const d of dieren) {
+    if (d.soort === 'gym') continue; // de sportschool is groot: eerst kijken of er een dier (of vogel) geraakt is
     if (x < d.x - marge || x > d.x + d.b + marge || y < d.y - marge || y > d.y + d.h + marge) continue;
     const a = Math.hypot(x - (d.x + d.b / 2), y - (d.y + d.h / 2));
     if (a < afstand) [beste, afstand] = [d, a];
   }
-  if (!beste) return null;
+  if (!beste) {
+    const g = dieren.find((d) => d.soort === 'gym' && x >= d.x && x <= d.x + d.b && y >= d.y && y <= d.y + d.h);
+    if (!g) return null;
+    gymTik = performance.now();
+    return g;
+  }
   if (beste.soort === 'haan') {
     haanKraaitTot = performance.now() + HAAN_KRAAI_MS;
     return beste;
@@ -1369,6 +1593,13 @@ export function tikDier(x, y, zicht = Infinity) {
     return beste;
   }
   if (beste.soort === 'koe') {
+    // ziek? Dan komt Job (één keer; nog een tik terwijl hij bezig is doet niks)
+    if (jobBezig()) return { ...beste, job: 'bezig' };
+    if (koeZiek()) {
+      koe.job = performance.now();
+      genees();
+      return { ...beste, job: 'komt', jx: beste.x + 19, jy: beste.y + 13 - 20 };
+    }
     const n = pakMelk();
     koe.tik = performance.now();
     return { ...beste, melk: n, wacht: secondenTotMelk() };
@@ -1469,6 +1700,11 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   dieren.length = 0;
   dieren.push({ soort: 'trekker', x: tx, y: ty + dyTek, b: trekker.width, h: trekker.height - 2 });
   // tikken op de romp of de wieken (de hele cirkel van de wieken telt mee)
+  // de sportschool op zolder: tik erin en de gewichten gaan bewegen (alleen het rechthoekige stuk binnen de kap)
+  if (b.has('gym')) {
+    const [zt, zb] = huisMaten().zolder;
+    dieren.push({ soort: 'gym', x: hx + 6, y: zt + 4 + dyTek, b: HUIS.b - 12, h: zb - zt - 4 });
+  }
   dieren.push({ soort: 'molen', x: mx - 10, y: ay - WIEK + dyTek, b: 21, h: GRAS_Y - ay + WIEK });
   // geitjes rechtsonder, los in het gras (geen hekje)
   if (b.has('geitjes')) {
@@ -1552,21 +1788,29 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   // de koe in het gras onder de appelboom; tik erop om de melk te pakken (zie pakMelk)
   koeDaar = b.has('koe');
   if (koeDaar) {
-    const { dx, plaatje: houding, spiegel } = koeHouding(nu);
+    const jp = nu - koe.job;
+    // ziek: ze ligt stil in het gras. Komt Job, dan staat ze halverwege het zorgen weer op.
+    const ligt = jobBezig(nu) ? jp < JOB_BETER : koeZiek();
+    const { dx, plaatje: houding, spiegel } = ligt || jobBezig(nu) ? { dx: 0, plaatje: 'koe', spiegel: false } : koeHouding(nu);
     const kx = bx + 2 + dx;
     const ky = GRAS_Y + 12;
     // x van iets op de koe (dx vanaf links, breedte w), ook als ze de andere kant op kijkt
     const op = (x, w = 1) => (spiegel ? kx + 20 - x - w : kx + x);
     const sinds = nu - koe.tik;
     const zwiep = sinds < KOE_TIK_MS ? Math.floor(sinds / 150) % 2 === 0 : t % 18 < 2;
-    teken(ctx, boerderijPlaatje(houding === 'koe' && zwiep ? 'koeStaart' : houding), kx, ky, spiegel);
+    if (ligt) {
+      teken(ctx, boerderijPlaatje('koeZiek'), kx, ky);
+      // zolang Job nog niet bij haar is: wolkje met een rood kruisje
+      if (!(jp >= 0 && jp < JOB_MS)) ziekWolk(ctx, kx + 17, ky - 6 - (Math.floor(nu / 600) % 2));
+    } else teken(ctx, boerderijPlaatje(houding === 'koe' && zwiep ? 'koeStaart' : houding), kx, ky, spiegel);
     // staat er melk klaar? Dan een volle uier en een wolkje met een druppel per fles dat boven haar kop op en neer dobbert
-    if (sinds >= KOE_TIK_MS && melkBijKoe() > 0) {
+    if (!ligt && !jobBezig(nu) && sinds >= KOE_TIK_MS && melkBijKoe() > 0) {
       rect(ctx, 'p', op(7, 5), ky + 10, 5, 1);
       rect(ctx, 'p', op(8, 3), ky + 11, 3, 1);
       rect(ctx, '#d9417f', op(9), ky + 12, 1, 1);
       melkWolk(ctx, spiegel ? kx + 3 : kx + 17, ky - 10 - (Math.floor(nu / 400) % 2), melkBijKoe());
     }
+    tekenJob(ctx, kx, ky, nu);
     dieren.push({ soort: 'koe', x: kx, y: ky + dyTek, b: 20, h: 13 });
   }
 

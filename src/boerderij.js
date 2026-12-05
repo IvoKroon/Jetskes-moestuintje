@@ -4,9 +4,9 @@
 // De lucht ligt op een eigen laag erachter. De wolkjes daarin zijn losse plaatjes die de browser zelf
 // vloeiend laat drijven (Web Animations, op de grafische kaart), zodat ze niet per hele pixel verspringen.
 // Testen met alles erop: open de homepage met ?boerderij=alles
-import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, SPIN_MS, BOK_MS, ROOK_MS, MOLEN_MS, zetOmlaag, huisX, startMuisjacht, startMol, startAliens } from '../spel/spel-boerderij.js';
+import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, SPIN_MS, BOK_MS, ROOK_MS, MOLEN_MS, GYM_MS, JOB_IN, JOB_MS, zetOmlaag, huisX, startMuisjacht, startMol, startAliens } from '../spel/spel-boerderij.js';
 import { lees } from '../shared/opslag.js';
-import { telSpin, telAliens, telMaarten } from '../spel/spel-achievements.js';
+import { telSpin, telAliens, telJob, telMaarten } from '../spel/spel-achievements.js';
 import { vierAchievements } from '../spel/spel-unlock.js';
 
 // Hoe groot een spritepixel op het scherm is: groot, zodat het huis het scherm vult; de menukaarten
@@ -47,7 +47,7 @@ let ballon = null;
 let ballonKlok = null;
 
 // Tikken op de dieren: een kip fladdert een stukje opzij, de haan kraait, een kat spint, een geitje valt je vinger aan,
-// een vogeltje op het dak vliegt weg. Alleen als de tik niet op een
+// een vogeltje op het dak vliegt weg, in de sportschool gaan de gewichten bewegen. Alleen als de tik niet op een
 // menukaart, knop of link valt: die blijven gewoon werken.
 const NIET_OP = 'a, button, input, select, textarea, label, nav, .kader, .kijk-terug, .dexter-bezoek';
 // Met pointer-events, want iOS stuurt geen click voor een tik op een gewone achtergrond.
@@ -72,7 +72,20 @@ function opTik(e) {
     const tekst = d.appels ? `+${d.appels} ${d.appels === 1 ? 'appel' : 'appels'}!` : `Nog geen appel. Over ${d.wacht} min!`;
     zeg(tekst, bx, r.top + (d.y - 4) * S, 1800);
   }
-  if (d.soort === 'koe') {
+  if (d.soort === 'koe' && d.job) {
+    // zieke koe: Job komt eraan, en als hij bij haar is zegt hij "Ik zorg!"
+    if (d.job === 'komt') {
+      setTimeout(() => {
+        const r2 = doek.getBoundingClientRect();
+        zeg('Ik zorg!', r2.left + (d.jx + 6) * S, r2.top + (d.jy - 3) * S, JOB_MS - JOB_IN - 1400);
+      }, JOB_IN);
+      // achievement "Ik zorg!": pas als Job klaar is en weer wegloopt
+      setTimeout(() => {
+        const nieuw = telJob();
+        if (nieuw.length) vierAchievements(nieuw, () => dispatchEvent(new Event('achievement')));
+      }, JOB_MS - 1400);
+    }
+  } else if (d.soort === 'koe') {
     const tekst = d.melk ? `Boe! +${d.melk} ${d.melk === 1 ? 'fles' : 'flessen'} melk` : `Boe! Nog geen melk. Over ${d.wacht} sec!`;
     zeg(tekst, bx, r.top + (d.y - 4) * S, 1800);
   }
@@ -89,6 +102,7 @@ function opTik(e) {
     if (nieuw.length) setTimeout(() => vierAchievements(nieuw, () => dispatchEvent(new Event('achievement'))), 900);
   }
   if (d.soort === 'vogel') zeg('Tjiep!', bx, r.top + (d.y - 3) * S, 900);
+  if (d.soort === 'gym') zeg('Hup, hup!', bx, r.top + (d.y - 2) * S, GYM_MS);
   if (d.soort === 'molen') zeg('Zoef zoef!', bx, r.top + (d.y - 2) * S, MOLEN_MS);
   if (d.soort === 'trekker') zeg('Tuf tuf tuf!', bx, r.top + (d.y - 18) * S, ROOK_MS);
   if (d.soort === 'haan') zeg('Kukeleku!', bx, r.top + d.y * S, HAAN_KRAAI_MS);
