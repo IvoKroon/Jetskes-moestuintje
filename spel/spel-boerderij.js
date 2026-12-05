@@ -832,13 +832,6 @@ function kippenhok(ctx, x) {
   rect(ctx, 'b', x + 18, y + 15, 4, 1);
 }
 
-function wei(ctx, x0, x1) {
-  const y = GRAS_Y + 4;
-  rect(ctx, 'b', x0, y, x1 - x0, 1);
-  rect(ctx, 'b', x0, y + 4, x1 - x0, 1);
-  // alleen planken, zonder donkere paaltjes; ze lopen door tot de schermrand
-}
-
 // De appelboom: ronde kruin met schaduw, stam eronder; appels hangen op vaste plekjes in de kruin.
 const BOOM_B = 25;
 const BOOM_H = 31;
@@ -1011,10 +1004,9 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
 
   const nu = performance.now();
   dieren.length = 0;
-  // geitjes in hun wei rechtsonder
+  // geitjes rechtsonder, los in het gras (geen hekje)
   const weiX = W - 36 - Math.round(extra * 0.05);
   if (b.has('geitjes')) {
-    wei(ctx, weiX, W);
     const g = boerderijPlaatje('geit');
     const sprong = boerderijPlaatje('geitSpring');
     const springt = t % 14 < 3;
