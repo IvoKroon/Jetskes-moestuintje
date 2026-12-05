@@ -42,6 +42,18 @@ export function maakBuiten(veld, W, H) {
         onder: Math.max(H + 6, (innerHeight - r.top) / s + 6),
       };
     },
+    /** Het gras vanaf de bovenkant van het veld tot de schermranden, in pixels van het spel: links, boven, rechts, onder. */
+    gras() {
+      const r = veld.getBoundingClientRect();
+      if (r.width === 0) return { links: 0, boven: 0, rechts: W, onder: H };
+      const s = r.width / W;
+      return {
+        links: Math.min(0, Math.floor(-r.left / s)),
+        boven: 0,
+        rechts: Math.max(W, Math.ceil((innerWidth - r.left) / s)),
+        onder: Math.max(H, Math.ceil((innerHeight - r.top) / s)),
+      };
+    },
     /** Tekent elk beeldje opnieuw: `tekenFn(ctx)` tekent in dezelfde pixels als het veld. */
     teken(tekenFn) {
       const m = meet();

@@ -197,6 +197,8 @@ body.doorlopend .scherm { box-shadow: 0 0 0 100vmax rgb(43 29 20 / 0.45); }
   pointer-events: none;
 }
 .frenzy-balk[hidden] { display: none; }
+/* tijdens de frenzy veeg je over het hele scherm: dan mag de browser niet gaan scrollen of zoomen */
+body.frenzy { touch-action: none; }
 .frenzy-balk span { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .frenzy-balk img { width: 20px; height: 20px; }
 .frenzy-balk small { font-size: 8px; text-align: center; color: var(--geel); }
