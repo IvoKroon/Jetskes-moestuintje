@@ -13,6 +13,7 @@ import { maakMol, werkMolBij, tekenMol, tikMol } from './spel-mol.js';
 import { tekenMuis, maakDexter, werkDexterBij, tekenDexter, tekenDexterOpSchutting, opSchutting } from './spel-muis.js';
 import { maakBadkamer, werkBadkamerBij, tekenBadkamer } from './spel-badkamer.js';
 import { maakKip, werkKipBij, tekenKip } from './spel-kip.js';
+import { TEST_ALIENS, GERED_PUNTEN, maakAliens, werkAliensBij, tikSchip, tekenAliens, tekenAlienLucht } from './spel-aliens.js';
 import { heeft } from './spel-boerderij.js';
 import { vierUnlocks, vierAchievements, TEST_UNLOCK } from './spel-unlock.js';
 import { telPotje } from './spel-achievements.js';
@@ -237,7 +238,8 @@ function nieuwSpel() {
     buiUitgelegd: false,
     // gereedschap van de markt, één keer per potje gelezen (spel-upgrades.js)
     upgrades: { gieter: niveau('gieter'), compost: niveau('compost'), vogelverschrikker: niveau('vogelverschrikker'), geluk: niveau('geluk') },
-    kip: maakKip(heeft('kippen')), // een kip die af en toe een beestje oppikt (spel-kip.js)
+    kip: maakKip(heeft('kippen') || TEST_ALIENS), // een kip die af en toe een beestje oppikt (spel-kip.js)
+    aliens: maakAliens(), // heel soms komen er aliens een kip stelen (spel-aliens.js)
   };
 }
 
@@ -360,6 +362,31 @@ function kipPikt(b) {
   punt(KIP_PUNTEN);
   if (!S.kip.uitgelegd) melding('Je kippen pikken af en toe een beestje op!');
   S.kip.uitgelegd = true;
+}
+
+// ---------- Aliens ----------
+// Heel soms zweeft er een ruimteschip boven de kip en trekt haar langzaam omhoog. Tik op het schip om haar te redden.
+// Te laat? Dan is ze even op ruimtereis en komt ze na een poosje terug (zie spel-aliens.js).
+
+function werkAliens(dt) {
+  const wat = werkAliensBij(S.aliens, dt, S.kip, W, H, -KAT_H + 1);
+  if (wat === 'komt') {
+    geluid.ufo();
+    melding('Aliens! Tik snel op het ruimteschip!');
+  } else if (wat === 'gestolen') {
+    geluid.ufoWeg();
+    melding('Oh nee, de aliens nemen je kip mee! Ze komt zo terug');
+  }
+}
+
+function redKip() {
+  const kip = S.aliens.schip.kip;
+  geluid.wakker();
+  geluid.gered();
+  trilling(20);
+  punt(GERED_PUNTEN);
+  zweef(`+${GERED_PUNTEN}`, kip.x, Math.max(10, kip.y - 10), KLEUR.y);
+  melding('Kip gered! De aliens vliegen weg');
 }
 
 // Water geven terwijl het plantje geen dorst heeft = te veel water.
@@ -816,6 +843,11 @@ function werkBij(dt) {
   if (geholpen) badkamerWater(geholpen);
   const gepikt = werkKipBij(S.kip, dt, S.beestjes, W, H, buiten.rand());
   if (gepikt) kipPikt(gepikt);
+  if (S.kip.opReis && S.kip.kip) {
+    S.kip.opReis = false;
+    melding('Je kip is terug van haar ruimtereis!');
+  }
+  werkAliens(dt);
   werkEffectenBij(dt);
 }
 
@@ -1045,6 +1077,14 @@ document.addEventListener('pointerdown', (e) => {
   veegt = true;
   tik(...veldPunt(e));
 });
+// Tik op het ruimteschip van de aliens: dat gaat voor alles wat eronder ligt (de kat, de schutting, de tuin)
+document.addEventListener('pointerdown', (e) => {
+  if (toestand !== 'spelen' || S.frenzy || !S.aliens.schip || e.target.closest?.('button, a, input, .scherm')) return;
+  if (!tikSchip(S.aliens, ...veldPunt(e), W)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  redKip();
+}, { capture: true });
 // Een beestje dat nog buiten de tuin over het gras loopt, kun je ook al wegtikken
 document.addEventListener('pointerdown', (e) => {
   if (toestand !== 'spelen' || S.frenzy || buitenTik(e)) return;
@@ -1211,6 +1251,7 @@ kattenpad.height = KAT_H;
 const tekenAchtergrond = maakAchtergrond(kattenpad, W, KAT_H, SCHUTTING_Y); // lucht, schutting en gras lopen door tot de randen van het scherm
 const buiten = maakBuiten(canvas, W, H); // beestjes lopen buiten de tuin over het gras het scherm in en uit
 const katBuiten = maakBuiten(kattenpad, W, KAT_H); // katten en vogels komen over de schutting en door de lucht het scherm in
+const voor = maakBuiten(canvas, W, H, true); // de aliens: bovenop alles
 const schutting = (() => {
   const c = document.createElement('canvas');
   c.width = W;
@@ -1330,6 +1371,7 @@ function tekenKat() {
   katBuiten.teken((c) => tekenOpSchutting(c));
   kctx.drawImage(schutting, 0, 0);
   if (!S.frenzy) tekenLucht(kctx, S.weer, SCHUTTING_Y, S.tijd);
+  tekenAlienLucht(kctx, S.aliens.lucht, 0, 0, W, SCHUTTING_Y, performance.now() / 1000);
   if (S.plasje) {
     // een gele druppelstraal langs de schutting en een plasje dat langzaam opdroogt
     const p = S.plasje;
@@ -1427,14 +1469,16 @@ function lus(nu) {
       werkVogelsBij(S.lucht, dt, katBuiten.rand(), S.weer.nu !== 'storm'); // bij storm vliegen er geen vogels
       werkMolBij(S.mol, dt);
       werkGym(dt);
-      if (toestand === 'spelen' && S.tijd >= S.volgendeFrenzy) startFrenzy();
+      if (toestand === 'spelen' && S.tijd >= S.volgendeFrenzy && !S.aliens.schip) startFrenzy();
     }
   }
-  tekenAchtergrond(S?.weer, S?.frenzy);
+  tekenAchtergrond(S?.weer, S?.frenzy, S?.aliens.lucht);
   if (S) {
     tekenBuiten();
     teken();
     tekenKat();
+    // het ruimteschip en de lichtbundel liggen over alles heen, van de lucht tot in de tuin; niet bij pauze en eindscherm
+    voor.teken((c) => toestand === 'spelen' && !S.frenzy && tekenAliens(c, S.aliens, nu / 1000));
   }
   requestAnimationFrame(lus);
 }
@@ -1665,7 +1709,7 @@ function toonTop(top, plek = null) {
 
 function toonOnline() {
   // speeltijd inclusief de frenzy's; een testpotje (?frenzy=1, ?weer=... of ?gym=1) gaat niet naar de online top 10
-  teVersturen = S.score > 0 && !TEST_FRENZY && !TEST_WEER && !TEST_GYM ? { score: S.score, tijd: S.tijd + S.frenzyTijd } : null;
+  teVersturen = S.score > 0 && !TEST_FRENZY && !TEST_WEER && !TEST_GYM && !TEST_ALIENS ? { score: S.score, tijd: S.tijd + S.frenzyTijd } : null;
   naamForm.hidden = !teVersturen;
   naamForm.querySelector('.naam-rij').hidden = false;
   naamVeld.disabled = naamKnop.disabled = false;

@@ -9,7 +9,9 @@ import { boerderijPlaatje } from './spel-boerderij.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 
-export const TEST_KIP = new URLSearchParams(location.search).get('kippen') === '1';
+// (spel/?aliens=1 doet dat ook, zodat de aliens snel een kip hebben om te stelen)
+const vlag = new URLSearchParams(location.search);
+export const TEST_KIP = vlag.get('kippen') === '1' || vlag.get('aliens') === '1';
 const EERSTE = TEST_KIP ? [3, 3] : [20, 30]; // seconden spelen tot de eerste kip
 const TUSSEN = TEST_KIP ? [6, 6] : [35, 50]; // daarna weer na zoveel seconden
 
@@ -57,6 +59,7 @@ export function werkKipBij(k, dt, beestjes, breed, hoog, rand) {
     return null;
   }
 
+  if (kip.ontvoerd) return null; // de aliens hebben haar in hun lichtbundel (spel-aliens.js)
   kip.t += dt;
   for (const v of kip.veren) {
     v.t -= dt;
@@ -124,7 +127,7 @@ function naarHuis(kip, breed) {
 /** De kip in de tuin. */
 export function tekenKip(ctx, k) {
   const kip = k.kip;
-  if (!kip) return;
+  if (!kip || kip.ontvoerd) return; // in de lichtbundel tekent spel-aliens.js haar
   for (const v of kip.veren) {
     ctx.fillStyle = v.kleur;
     ctx.fillRect(Math.round(v.x), Math.round(v.y), 1, 1);
