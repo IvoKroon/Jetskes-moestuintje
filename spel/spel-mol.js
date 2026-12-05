@@ -1,6 +1,7 @@
-// Een mol die af en toe in het gras even uit een molshoop komt kijken.
+// Een mol die af en toe in het gras even uit een molshoop komt kijken,
+// of op zijn gemakje over het grasveld langs de tuin komt wandelen.
 // Puur voor de gezelligheid: geen punten, geen straf, hij zit nooit in de weg.
-// Tik je hem, dan schrikt hij en duikt weg. Dit bestand doet alleen de mol zelf;
+// Tik je hem, dan schrikt hij en duikt weg (onderweg graaft hij zich ter plekke in). Dit bestand doet alleen de mol zelf;
 // spel.js zegt wanneer hij mag komen (de tijden staan daar bovenin) en tekent hem.
 import { KLEUR, tekenTekst } from './spel-sprites.js';
 
@@ -15,7 +16,9 @@ const DUUR = {
   duik: 0.12, // ...en heel snel weg
   blijf: 3, // de molshoop blijft nog even liggen
   weg: 0.8, // en zakt dan weg
+  snuffel: 1.8, // halverwege zijn wandeling staat hij even te snuffelen
 };
+const LOOP_SNEL = 9; // pixels per seconde als hij over het gras wandelt
 
 const MOL_KLEUR = {
   M: '#4b4048', // fluwelen vacht
@@ -37,6 +40,17 @@ const MOL = {
   schrik: [...KOP, 'MwMMMwM', 'MMpppMM', 'MMpppMM', ...POOTJES],
 };
 const MOL_H = 7;
+
+// De mol van opzij, als hij wandelt (kijkt naar rechts): 11 breed, 6 hoog.
+const ZIJ_LIJF = ['...MMMM....', '.MMmmmmMM..', 'MMMMMMMMkMp', 'MMMMMMMMMpp', '.MMMMMMMMM.'];
+const ZIJ = {
+  stap1: [...ZIJ_LIJF, '..pp...pp..'],
+  stap2: [...ZIJ_LIJF, '...pp.pp...'],
+  // snuffelen: het neusje wiebelt op en neer
+  snuif: ['...MMMM....', '.MMmmmmMMpp', 'MMMMMMMMkMp', 'MMMMMMMMMM.', '.MMMMMMMMM.', '..pp...pp..'],
+};
+const ZIJ_B = 11;
+const ZIJ_H = 6;
 
 // De molshoop: 7 breed, 4 hoog. Het gat zit in de tweede rij.
 const HOOP = ['..LbL..', '.bLbbb.', 'bbbLbbL', 'BbBbBbB'];
@@ -75,15 +89,33 @@ const maakPlaatjes = () => ({
   mol: Object.fromEntries(Object.entries(MOL).map(([naam, r]) => [naam, maakPlaatje(r, MOL_KLEUR)])),
   hoop: maakPlaatje(HOOP, HOOP_KLEUR),
   gat: maakPlaatje([GAT], HOOP_KLEUR),
+  zij: Object.fromEntries(Object.entries(ZIJ).map(([naam, r]) => [naam, maakPlaatje(r, MOL_KLEUR)])),
 });
 
 /**
  * Een nieuwe mol voor een nieuw spel.
  * plekken: waar een molshoop mag komen ({x, y} = het gat), allemaal in het gras.
  * tijden: { eerste: [min, max], tussen: [min, max] } in seconden speeltijd.
+ * wandel: als hij ook mag wandelen: { kans, rand, W, H }. kans = hoe vaak een bezoekje een wandeling is (0 tot 1),
+ *   rand() = de schermranden in pixels van het spel ({ links, rechts, onder }), W en H = de maten van de tuin.
+ *   Zijn eerste bezoekje is altijd een wandeling, zodat je hem echt ziet.
  */
-export function maakMol(plekken, tijden) {
-  return { plekken, tijden, fase: 'slaapt', t: 0, wacht: rnd(...tijden.eerste), plek: null, kruimels: [] };
+export function maakMol(plekken, tijden, wandel = null) {
+  return { plekken, tijden, wandel, eersteKeer: true, fase: 'slaapt', t: 0, wacht: rnd(...tijden.eerste), plek: null, kruimels: [] };
+}
+
+/** Laat de mol van de ene schermrand naar de andere over het gras wandelen. */
+function startWandeling(mol) {
+  const { rand, W, H } = mol.wandel;
+  const r = rand();
+  const kant = Math.random() < 0.5 ? 1 : -1; // 1 = van links naar rechts
+  // Is er onder de tuin gras genoeg (op een telefoon), dan loopt hij daar; anders door de grasrand onderin de tuin.
+  const y = r.onder > H + 24 ? Math.round(rnd(H + 9, Math.min(r.onder - 10, H + 34))) : H - 1;
+  const begin = (kant > 0 ? r.links : r.rechts) - kant * ZIJ_B;
+  mol.loop = { kant, eind: (kant > 0 ? r.rechts : r.links) + kant * ZIJ_B, stop: W / 2 + rnd(-12, 12), gestopt: false };
+  mol.plek = { x: begin, y };
+  mol.vorige = null;
+  zetFase(mol, 'loopt');
 }
 
 function zetFase(mol, fase) {
@@ -119,6 +151,11 @@ export function werkMolBij(mol, dt) {
   switch (mol.fase) {
     case 'slaapt':
       if (mol.t < mol.wacht) return;
+      if (mol.wandel && (mol.eersteKeer || Math.random() < mol.wandel.kans)) {
+        mol.eersteKeer = false;
+        return startWandeling(mol);
+      }
+      mol.eersteKeer = false;
       // niet twee keer achter elkaar op dezelfde plek
       mol.plek = kies(mol.plekken.filter((p) => p !== mol.vorige)) ?? mol.plekken[0];
       mol.vorige = mol.plek;
@@ -133,6 +170,25 @@ export function werkMolBij(mol, dt) {
       return;
     case 'op':
       if (mol.t >= DUUR.op) zetFase(mol, 'kijkt');
+      return;
+    case 'loopt': {
+      const { loop, plek } = mol;
+      plek.x += loop.kant * LOOP_SNEL * dt;
+      if (!loop.gestopt && (plek.x - loop.stop) * loop.kant >= 0) {
+        loop.gestopt = true;
+        plek.x = Math.round(plek.x);
+        return zetFase(mol, 'snuffelt');
+      }
+      if ((plek.x - loop.eind) * loop.kant >= 0) {
+        // van het scherm af: weer even slapen
+        mol.plek = null;
+        zetFase(mol, 'slaapt');
+        mol.wacht = rnd(...mol.tijden.tussen);
+      }
+      return;
+    }
+    case 'snuffelt':
+      if (mol.t >= DUUR.snuffel) zetFase(mol, 'loopt');
       return;
     case 'kijkt':
       if (mol.t >= mol.boven) zetFase(mol, 'onder');
@@ -189,11 +245,20 @@ function houding(mol) {
   return 'midden';
 }
 
-/** Is de mol nu te tikken, en raakt (x, y) hem? Dan schrikt hij en duikt weg. */
-export function tikMol(mol, x, y) {
-  if (mol.fase !== 'kijkt' && mol.fase !== 'op') return false;
+const wandelt = (mol) => mol.fase === 'loopt' || mol.fase === 'snuffelt';
+
+/** Is de mol nu te tikken, en raakt (x, y) hem? */
+export function raaktMol(mol, x, y) {
+  if (mol.fase !== 'kijkt' && mol.fase !== 'op' && !wandelt(mol)) return false;
   const { x: mx, y: my } = mol.plek;
-  if (Math.abs(x - mx) > 5 || y < my - MOL_H - 2 || y > my + 2) return false;
+  const breed = wandelt(mol) ? 7 : 5;
+  return Math.abs(x - mx) <= breed && y >= my - MOL_H - 2 && y <= my + 2;
+}
+
+/** Tik je de mol, dan schrikt hij en duikt weg. Loopt hij net, dan graaft hij zich ter plekke in. */
+export function tikMol(mol, x, y) {
+  if (!raaktMol(mol, x, y)) return false;
+  if (wandelt(mol)) mol.plek = { x: Math.round(mol.plek.x), y: mol.plek.y };
   zetFase(mol, 'schrik');
   kruimels(mol, 3, 0.5);
   return true;
@@ -202,7 +267,17 @@ export function tikMol(mol, x, y) {
 /** Tekent de molshoop, de mol en de kruimels. */
 export function tekenMol(ctx, mol) {
   plaatjes ??= maakPlaatjes();
-  if (mol.plek && mol.fase !== 'slaapt') {
+  if (wandelt(mol)) {
+    const { x, y } = mol.plek;
+    const naam = mol.fase === 'snuffelt' ? (Math.floor(mol.t * 7) % 2 ? 'snuif' : 'stap1') : Math.floor(mol.t * 8) % 2 ? 'stap2' : 'stap1';
+    ctx.save();
+    ctx.translate(Math.round(x), y + 1 - ZIJ_H);
+    if (mol.loop.kant < 0) ctx.scale(-1, 1);
+    // bij elke stap hupt hij een pixeltje op en neer
+    const hup = mol.fase === 'loopt' && Math.floor(mol.t * 8) % 2 ? -1 : 0;
+    ctx.drawImage(plaatjes.zij[naam], -Math.floor(ZIJ_B / 2), hup);
+    ctx.restore();
+  } else if (mol.plek && mol.fase !== 'slaapt') {
     const { x, y } = mol.plek;
     const links = x - 3;
     const boven = y - 2;
