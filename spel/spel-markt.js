@@ -24,6 +24,11 @@ export const GEWAS_NAMEN = {
 // Muntjes per stuk groente of fruit. Graan is goedkoop: er groeit veel van.
 const GROENTE_PRIJZEN = { graan: 1, radijs: 2, wortel: 2, tomaat: 3, appel: 3, aardbei: 4, komkommer: 5, pompoen: 8 };
 
+// Van de koe op je boerderij (elke minuut een fles, tikken om te pakken; zie spel-boerderij.js).
+// Koemelk is iets anders dan de geitenmelk voor de bakkerij: die verkoop je gewoon op de markt.
+export const KOEMELK = { koemelk: { naam: 'Fles koemelk', klein: 'fles koemelk', meer: 'flessen koemelk' } };
+const KOEMELK_PRIJS = 3;
+
 // Vlierbessen verkoop je niet: die geef je weg (op de markt, met een eigen knop), of je kookt er jam van.
 export const WEGGEVEN = ['vlierbes'];
 
@@ -60,6 +65,7 @@ export const RECEPTEN = {
 
 export const PRIJZEN = {
   ...GROENTE_PRIJZEN,
+  koemelk: KOEMELK_PRIJS,
   ...Object.fromEntries(Object.entries(RECEPTEN).map(([k, r]) => [k, r.prijs])),
 };
 

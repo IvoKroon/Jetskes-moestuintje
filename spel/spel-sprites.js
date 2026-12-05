@@ -347,6 +347,19 @@ Object.assign(EIGEN, {
     '.kwwwwwsk.',
     '..kkkkkk..',
   ],
+  // Van de koe: een melkfles met een rood dopje en een zwart-wit gevlekt etiket
+  koemelk: [
+    '...kkkk...',
+    '...krrk...',
+    '...kkkk...',
+    '...kwwk...',
+    '..kwwwsk..',
+    '.kwwwwwsk.',
+    '.kwzwwzwk.',
+    '.kzzwwwzk.',
+    '.kwwwwwsk.',
+    '..kkkkkk..',
+  ],
   // Griekse tsatsiki: witte yoghurt met groene stipjes in een blauw Grieks schaaltje
   tsatsiki: [
     '..........',
