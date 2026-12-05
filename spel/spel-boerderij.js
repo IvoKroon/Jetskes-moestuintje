@@ -1134,6 +1134,84 @@ function achtergrondGroen(ctx, W, bezet) {
   }
 }
 
+// ---------- De windmolen ----------
+// Een Hollandse molen achter het hek, tussen de appelboom en de trekker. De wieken draaien altijd rustig rond
+// (een rondje per 12 s); na een tik waait het even flink en draaien ze een paar seconden heel snel, dan weer rustig.
+export const MOLEN_MS = 3200;
+const MOLEN_RUSTIG = (Math.PI * 2) / 12000; // radialen per ms
+const MOLEN_SNEL = MOLEN_RUSTIG * 14;
+const WIEK = 15; // lengte van een wiek (pixels vanaf de as)
+const molen = { tik: -Infinity, hoek: 0.3, vorige: null };
+const molenDraaitSnel = (nu = performance.now()) => nu - molen.tik < MOLEN_MS;
+function molenHoek(nu) {
+  const dt = molen.vorige == null ? 0 : Math.min(250, Math.max(0, nu - molen.vorige));
+  molen.vorige = nu;
+  const p = (nu - molen.tik) / MOLEN_MS; // 0 = net getikt, 1 = weer rustig
+  const snel = p < 1 ? MOLEN_SNEL * (1 - p) ** 1.5 : 0;
+  molen.hoek = (molen.hoek + dt * (MOLEN_RUSTIG + snel)) % (Math.PI * 2);
+  return molen.hoek;
+}
+// De romp: onderaan een stenen voet, dan het rieten lijf dat naar boven smaller wordt, de stelling (balkon) halverwege
+// en bovenop de donkere kap met de as. mx = midden, voet = onderkant. Geeft de plek van de as.
+function molenRomp(ctx, mx, voet) {
+  const hoog = 34;
+  const top = voet - hoog;
+  for (let y = top + 4; y <= voet; y++) {
+    const p = (y - top - 4) / (hoog - 4);
+    const half = Math.round(3 + p * 4);
+    const steen = y > voet - 6;
+    rect(ctx, 'k', mx - half - 1, y, half * 2 + 3, 1);
+    rect(ctx, steen ? 'M' : '#5e4b39', mx - half, y, half * 2 + 1, 1);
+    rect(ctx, steen ? 'm' : '#7d6750', mx - half, y, 2, 1); // licht van links
+    if (!steen && y % 3 === 0) rect(ctx, '#4b3b2c', mx + 1 + (y % 2), y, 1, 1); // rietstreepjes
+    if (steen && y % 2 === 0) rect(ctx, '#7a2230', mx - half + 2 + ((y / 2) % 2) * 3, y, 2, 1); // voegen
+  }
+  // de kap
+  rect(ctx, 'k', mx - 4, top, 9, 1);
+  rect(ctx, 'k', mx - 5, top + 1, 11, 3);
+  rect(ctx, '#3a2c22', mx - 4, top + 1, 9, 3);
+  rect(ctx, '#57432f', mx - 3, top + 1, 3, 1);
+  // raampje boven en deur onder
+  rect(ctx, 'k', mx - 1, top + 9, 3, 4);
+  rect(ctx, 'w', mx, top + 10, 1, 2);
+  rect(ctx, 'k', mx - 2, voet - 5, 5, 6);
+  rect(ctx, 'f', mx - 1, voet - 4, 3, 5);
+  rect(ctx, 'y', mx + 1, voet - 2, 1, 1);
+  // de stelling halverwege, met paaltjes eronder
+  const sy = top + 18;
+  rect(ctx, 'k', mx - 10, sy - 1, 21, 3);
+  rect(ctx, 'f', mx - 9, sy, 19, 1);
+  for (const dx of [-9, -5, 5, 9]) rect(ctx, '#4b3b2c', mx + dx, sy + 2, 1, voet - sy - 2);
+  return [mx, top + 2];
+}
+// Vier wieken met een hekwerk van latjes, om de as (ax, ay) gedraaid over `hoek`.
+function molenWieken(ctx, ax, ay, hoek) {
+  const plek = new Map(); // 'x,y' -> kleur, zodat latjes en zeil netjes over elkaar liggen
+  const zet = (x, y, kleur, voorrang) => {
+    const k = `${Math.round(x)},${Math.round(y)}`;
+    if (!plek.has(k) || voorrang) plek.set(k, kleur);
+  };
+  for (let w = 0; w < 4; w++) {
+    const a = hoek + (w * Math.PI) / 2;
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    for (let r = 1; r <= WIEK; r += 0.5) {
+      zet(ax + c * r, ay + s * r, '#3a2c22', true); // de roe
+      if (r < 4) continue;
+      for (let d = 1; d <= 4; d += 0.5) {
+        // het hekwerk ligt aan één kant van de roe (zo zie je dat hij draait)
+        const rand = d >= 3.5 || r >= WIEK - 0.5 || Math.round(r) % 3 === 0;
+        zet(ax + c * r - s * d, ay + s * r + c * d, rand ? '#e9dcc0' : '#fbf6ea');
+      }
+    }
+  }
+  for (const [k, kleur] of plek) {
+    const [x, y] = k.split(',').map(Number);
+    rect(ctx, kleur, x, y, 1, 1);
+  }
+  rect(ctx, 'k', ax - 1, ay - 1, 3, 3);
+  rect(ctx, 'F', ax, ay, 1, 1);
+}
+
 // Rookwolkjes uit de uitlaat van de trekker (x, y = bovenkant van de uitlaat). De eerste puf is zwart (oude motor),
 // daarna grijs; elk wolkje stijgt op, waait een beetje naar rechts, wordt groter en lost op.
 export const ROOK_MS = 2400;
@@ -1181,7 +1259,7 @@ const bokt = (g, nu = performance.now()) => g.aanval && nu - g.aanval.start < BO
 /** Of er nu een kip vliegt, de haan kraait of een kat spint: dan moet het doek vaker opnieuw getekend worden. */
 export const dierBeweegt = () =>
   kipStaat.some((k) => k.vlucht) || performance.now() < haanKraaitTot || spint('dexter') || spint('willem') || boomBeweegt() ||
-  performance.now() - trekkerTik < ROOK_MS || koeBeweegt() || (koeDaar && koeLoopt(performance.now())) || geitStaat.some((g) => bokt(g)) || !!jacht || vogelVliegt() || molBezig(mol) ||
+  performance.now() - trekkerTik < ROOK_MS || molenDraaitSnel() || koeBeweegt() || (koeDaar && koeLoopt(performance.now())) || geitStaat.some((g) => bokt(g)) || !!jacht || vogelVliegt() || molBezig(mol) ||
   (!!ufo && ufo.fase !== 'reis');
 
 // Na een tik schudt de boom even, en de geplukte appels vallen naar beneden.
@@ -1278,6 +1356,10 @@ export function tikDier(x, y, zicht = Infinity) {
     trekkerTik = performance.now();
     return beste;
   }
+  if (beste.soort === 'molen') {
+    molen.tik = performance.now();
+    return beste;
+  }
   if (beste.soort === 'koe') {
     const n = pakMelk();
     koe.tik = performance.now();
@@ -1351,10 +1433,14 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   const weiX = W - 36 - Math.round(extra * 0.05);
   const bx = Math.round((hokX + 22 + weiX) / 2) - Math.floor(BOOM_B / 2);
   // bomen en struiken achter alles, op de lege stukken van de horizon
-  const bezet = [[hx - 9, hx + HUIS.b + 9], [tx - 2, W + 9]];
+  // de windmolen staat achter het hek, midden tussen de appelboom (ook als die er nog niet is) en de trekker
+  const mx = Math.round((bx + BOOM_B + tx) / 2);
+  const bezet = [[hx - 9, hx + HUIS.b + 9], [tx - 2, W + 9], [mx - 11, mx + 11]];
   if (b.has('kippen') || b.has('haan')) bezet.push([hokX - 3, hokX + 24]);
   if (b.has('appelboom')) bezet.push([bx - 3, bx + BOOM_B + 3]);
   achtergrondGroen(ctx, W, bezet);
+  const [ax, ay] = molenRomp(ctx, mx, GRAS_Y);
+  molenWieken(ctx, ax, ay, molenHoek(performance.now()));
   const tuf = performance.now() - trekkerTik;
   const schok = tuf < ROOK_MS - 600 && Math.floor(tuf / 70) % 2 ? -1 : 0; // motor sputtert
   teken(ctx, trekker, tx, ty + schok);
@@ -1374,6 +1460,8 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   const nu = performance.now();
   dieren.length = 0;
   dieren.push({ soort: 'trekker', x: tx, y: ty + dyTek, b: trekker.width, h: trekker.height - 2 });
+  // tikken op de romp of de wieken (de hele cirkel van de wieken telt mee)
+  dieren.push({ soort: 'molen', x: mx - 10, y: ay - WIEK + dyTek, b: 21, h: GRAS_Y - ay + WIEK });
   // geitjes rechtsonder, los in het gras (geen hekje)
   if (b.has('geitjes')) {
     const g = boerderijPlaatje('geit');
