@@ -65,7 +65,6 @@ h2 { font-size: 12px; margin-bottom: 10px; }
 .ruil-knoppen { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ruil-knoppen .knop { min-height: 44px; padding: 8px; font-size: 10px; gap: 4px; }
 .ruil-knoppen .knop img { width: 20px; height: 20px; }
-.gevoerd { color: var(--gras-donker); }
 .voer-tip { opacity: 0.7; }
 
 /* Het voeren zelf */
@@ -164,7 +163,7 @@ h2 { font-size: 12px; margin-bottom: 10px; }
 .bak-knoppen { display: grid; gap: 12px; margin-top: 12px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* voeren: het voer valt naar het dier, er springt een ei uit, gevoerde regel knippert even */
+  /* voeren: het voer valt naar het dier, er springt een ei uit */
   .valler { animation: val 450ms steps(5) calc(var(--i) * 70ms) forwards; }
   @keyframes val {
     0% { opacity: 1; transform: translate(var(--x), -60px); }
@@ -178,8 +177,6 @@ h2 { font-size: 12px; margin-bottom: 10px; }
     60% { transform: translateY(-10px) scale(1.2); }
     100% { transform: none; }
   }
-  .gevoerd { animation: knipper 900ms steps(2) 2; }
-  @keyframes knipper { 50% { opacity: 0.4; } }
   .ruilen li.kan:not(.aan-het-eten) .dier { animation: wip 1.4s steps(2) infinite; }
   .vlieger { animation: erin 520ms steps(6) calc(var(--i) * 160ms) forwards; }
   @keyframes erin {

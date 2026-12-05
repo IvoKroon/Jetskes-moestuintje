@@ -7,11 +7,17 @@ import { munten, heeftBakkerij, koopBakkerij, eigenKatten, record, BAKKERIJ_PRIJ
 import { KLEUR, katPlaatje, plaatje } from './spel-sprites.js';
 import { KAMERS, MAX_UPGRADES, GROEI, kamerUpgrades, volgendeKamerPrijs, gekochteUpgrades } from './spel-kamers.js';
 
+// De appelboom: om de APPEL_MINUTEN groeit er een appel aan, tot er APPEL_MAX hangen. Plukken = tikken op de boom.
+export const APPEL_MINUTEN = 10;
+export const APPEL_MAX = 6;
+const APPEL_MS = APPEL_MINUTEN * 60 * 1000;
+
 // Volgorde = volgorde in de winkel. Prijzen lopen op: eerst kleine dingen, de gym is het grote spaardoel.
 export const UNLOCKS = [
   { id: 'kippen', naam: 'Kippen', prijs: 40, tekst: 'Drie kippen met een eigen hok. Voer ze graan, dan leggen ze eieren voor de bakkerij.' },
   { id: 'keuken', naam: 'Nieuwe keuken', prijs: BAKKERIJ_PRIJS, tekst: 'Beneden in huis. Opent de bakkerij!' },
   { id: 'haan', naam: 'Haan', prijs: 60, tekst: 'Kraait op het kippenhok. Geeft je een extra hartje in het spel.' },
+  { id: 'appelboom', naam: 'Appelboom', prijs: 100, tekst: `Elke ${APPEL_MINUTEN} minuten groeit er een appel aan. Pluk ze door op je boerderij op de boom te tikken.` },
   { id: 'geitjes', naam: 'Geitjes', prijs: 150, tekst: 'Twee springerige geitjes in een wei. Voer ze appels, dan geven ze melk voor de bakkerij. Met kippen én geitjes groeien er ook komkommers in je tuin.' },
   { id: 'badkamer', naam: 'Nieuwe badkamer', prijs: 200, tekst: 'Geeft dorstige plantjes af en toe water.' },
   { id: 'gym', naam: 'Nieuwe gym', prijs: 400, tekst: 'Geeft je een knop die 3 dingen in één klap doet.' },
@@ -46,7 +52,43 @@ export function koop(id) {
   if (id === 'keuken') return koopBakkerij();
   bewaar('spel.munten', munten() - PER_ID[id].prijs);
   bewaar('spel.boerderij', [...gekocht(), id]);
+  if (id === 'appelboom') bewaar('spel.appelboom', { sinds: Date.now() });
   return true;
+}
+
+// ---------- Appels aan de boom ----------
+// Opslag: spel.appelboom = { sinds }: vanaf dat moment groeien er appels aan (1 per APPEL_MS).
+// Zonder opslag (bijv. testen met ?boerderij=alles) hangt de boom vol.
+const boomSinds = () => lees('spel.appelboom', null)?.sinds ?? null;
+
+/** Hoeveel appels er nu aan de boom hangen (0 t/m APPEL_MAX). */
+export function appelsAanBoom(nu = Date.now()) {
+  const sinds = boomSinds();
+  if (sinds == null) return APPEL_MAX;
+  return Math.max(0, Math.min(APPEL_MAX, Math.floor((nu - sinds) / APPEL_MS)));
+}
+
+/** Minuten tot de volgende appel (0 als de boom vol hangt). */
+export function minutenTotAppel(nu = Date.now()) {
+  const sinds = boomSinds();
+  if (sinds == null || appelsAanBoom(nu) >= APPEL_MAX) return 0;
+  return Math.max(1, Math.ceil((APPEL_MS - ((nu - sinds) % APPEL_MS)) / 60000));
+}
+
+/**
+ * Plukt alle appels die er hangen: ze gaan in de voorraad (net als appels uit het spel). Het stukje groei naar
+ * de volgende appel blijft staan, behalve als de boom vol hing (dan begint hij opnieuw). Geeft het aantal terug.
+ * Alleen bewaren als ze de boom echt heeft (niet bij het testen).
+ */
+export function plukAppels(nu = Date.now()) {
+  const n = appelsAanBoom(nu);
+  if (!n || !heeft('appelboom')) return n;
+  const sinds = boomSinds() ?? nu;
+  bewaar('spel.appelboom', { sinds: n >= APPEL_MAX ? nu : sinds + n * APPEL_MS });
+  const v = lees('spel.voorraad', {}) ?? {};
+  v.appel = (v.appel ?? 0) + n;
+  bewaar('spel.voorraad', v);
+  return n;
 }
 
 // ---------- Verbouwen: keuken, badkamer en gym 3 keer upgraden (zie spel-kamers.js) ----------
@@ -226,6 +268,13 @@ export function unlockIcoon(id) {
   if (id === 'kippen') return boerderijPlaatje('kip');
   if (id === 'haan') return boerderijPlaatje('haan');
   if (id === 'geitjes') return boerderijPlaatje('geit');
+  if (id === 'appelboom') {
+    const c = document.createElement('canvas');
+    c.width = BOOM_B;
+    c.height = BOOM_H;
+    appelboom(c.getContext('2d'), 0, 0, 4);
+    return c;
+  }
   if (id === 'keuken') return plaatje('oven');
   if (id === 'badkamer') return boerderijPlaatje('bad');
   return boerderijPlaatje('halter');
@@ -791,6 +840,47 @@ function wei(ctx, x0, x1) {
   rect(ctx, 'B', x1, y - 2, 2, 8);
 }
 
+// De appelboom: ronde kruin met schaduw, stam eronder; appels hangen op vaste plekjes in de kruin.
+const BOOM_B = 25;
+const BOOM_H = 31;
+const KRUIN_H = 20;
+const APPEL_PLEK = [[5, 7], [15, 5], [10, 12], [17, 11], [10, 3], [4, 13]];
+const kruin = (() => {
+  const vorm = [];
+  const cx = (BOOM_B - 1) / 2;
+  const cy = (KRUIN_H - 1) / 2;
+  const binnen = (x, y) => ((x - cx) / (cx + 0.5)) ** 2 + ((y - cy) / (cy + 0.5)) ** 2 <= 1;
+  for (let y = 0; y < KRUIN_H; y++)
+    for (let x = 0; x < BOOM_B; x++) {
+      if (!binnen(x, y)) continue;
+      const rand = !binnen(x - 1, y) || !binnen(x + 1, y) || !binnen(x, y - 1) || !binnen(x, y + 1);
+      let kleur = 'g';
+      if (rand) kleur = 'G';
+      else if ((x - cx) * 0.6 + (y - cy) > 4) kleur = 'G'; // schaduw rechtsonder
+      else if ((x - cx) + (y - cy) < -9) kleur = '#7ec850'; // licht linksboven
+      else if ((x * 7 + y * 13) % 17 === 0) kleur = 'G'; // blaadjes
+      vorm.push([x, y, kleur]);
+    }
+  return vorm;
+})();
+
+function appeltje(ctx, x, y) {
+  rect(ctx, 'B', x + 1, y - 1, 1, 1); // steeltje
+  rect(ctx, 'r', x, y, 3, 2);
+  rect(ctx, 'R', x, y + 2, 2, 1);
+  rect(ctx, 'r', x + 2, y + 2, 1, 1);
+  rect(ctx, '#ffb0b0', x, y, 1, 1); // glimmertje
+}
+
+// x, y = linksboven; schud = de kruin even opzij (na een tik).
+function appelboom(ctx, x, y, appels, schud = 0) {
+  rect(ctx, 'B', x + 10, y + KRUIN_H - 3, 5, BOOM_H - KRUIN_H + 3);
+  rect(ctx, 'b', x + 11, y + KRUIN_H - 3, 3, BOOM_H - KRUIN_H + 3);
+  rect(ctx, 'B', x + 9, y + BOOM_H - 1, 7, 1); // wortels
+  for (const [dx, dy, kleur] of kruin) rect(ctx, kleur, x + dx + schud, y + dy, 1, 1);
+  APPEL_PLEK.slice(0, appels).forEach(([dx, dy]) => appeltje(ctx, x + dx + schud, y + dy));
+}
+
 // ---------- Tikken op de dieren (hoofdscherm) ----------
 // tekenBoerderij onthoudt waar de dieren staan (in doekpixels), zodat een tik erop te vinden is.
 const dieren = [];
@@ -810,8 +900,14 @@ const bokt = (g, nu = performance.now()) => g.aanval && nu - g.aanval.start < BO
 
 /** Of er nu een kip vliegt, de haan kraait of een kat spint: dan moet het doek vaker opnieuw getekend worden. */
 export const dierBeweegt = () =>
-  kipStaat.some((k) => k.vlucht) || performance.now() < haanKraaitTot || spint('dexter') || spint('willem') ||
+  kipStaat.some((k) => k.vlucht) || performance.now() < haanKraaitTot || spint('dexter') || spint('willem') || boomBeweegt() ||
   geitStaat.some((g) => bokt(g));
+
+// Na een tik schudt de boom even, en de geplukte appels vallen naar beneden.
+const SCHUD_MS = 500;
+const VAL_MS = 700;
+const boom = { tik: -Infinity, vallen: 0 };
+const boomBeweegt = (nu = performance.now()) => nu - boom.tik < Math.max(SCHUD_MS, VAL_MS);
 
 /**
  * Tik op (x, y) in doekpixels. Raakt hij een kip, dan fladdert die 9-15 pixels naar links of rechts
@@ -844,6 +940,13 @@ export function tikDier(x, y, zicht = Infinity) {
       g.aanval = { start: performance.now(), kant, vx: x, vy: y - dyTek };
     }
     return beste;
+  }
+  if (beste.soort === 'boom') {
+    const voor = appelsAanBoom();
+    const n = plukAppels();
+    boom.tik = performance.now();
+    boom.vallen = voor; // deze plekjes vallen
+    return { ...beste, appels: n, wacht: minutenTotAppel() };
   }
   const k = kipStaat[beste.i];
   if (k.vlucht) return beste;
@@ -933,6 +1036,27 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
 
   // kippen scharrelen voor het hok; na een tik fladderen ze een stukje opzij (zie tikDier)
   dieren.erf = [rechts + 1, b.has('geitjes') ? weiX - 9 : W - 9];
+
+  // de appelboom tussen het kippenhok en de wei, achter de kippen
+  if (b.has('appelboom')) {
+    const bx = Math.round((hokX + 22 + weiX) / 2) - Math.floor(BOOM_B / 2);
+    const by = GRAS_Y + 4 - BOOM_H;
+    const sinds = nu - boom.tik;
+    const schud = sinds < SCHUD_MS ? [1, 0, -1, 0][Math.floor(sinds / 60) % 4] : 0;
+    appelboom(ctx, bx, by, sinds < VAL_MS ? 0 : appelsAanBoom(), schud);
+    if (sinds < VAL_MS) {
+      // de geplukte appels vallen naar het gras en verdwijnen daar
+      const p = sinds / VAL_MS;
+      APPEL_PLEK.slice(0, boom.vallen).forEach(([dx, dy], i) => {
+        const val = Math.min(1, p * (1.2 + i * 0.12)) ** 2;
+        const y0 = by + dy;
+        appeltje(ctx, bx + dx, y0 + (GRAS_Y + 2 + (i % 3) - y0) * val);
+      });
+    }
+    dieren.push({ soort: 'boom', x: bx, y: by + dyTek, b: BOOM_B, h: BOOM_H });
+  }
+
+  // kippen scharrelen voor het hok; na een tik fladderen ze een stukje opzij (zie tikDier)
   if (b.has('kippen')) {
     const kip = boerderijPlaatje('kip');
     const pik = boerderijPlaatje('kipPik');
