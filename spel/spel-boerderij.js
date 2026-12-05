@@ -124,6 +124,11 @@ const K = {
   C: '#ffd28a', // warm licht / gym muur
   L: '#6a4c93', // paars (yogamat)
   F: '#4a4a52', // ijzer
+  Q: '#a8452a', // roestige trekkerverf
+  S: '#6e2c1c', // donkere roest
+  U: '#c9703e', // roest licht
+  W: '#2e2a2a', // band
+  Y: '#8a8a90', // velg
 };
 
 function maak(raster) {
@@ -252,6 +257,31 @@ const RASTERS = {
     '..k.....k..',
   ],
   halter: ['k.....k', 'kk...kk', 'kkFFFkk', 'kk...kk', 'k.....k'],
+  // De oude roestige trekker: motorkap links, grote achterband rechts, pollen gras tegen de banden.
+  trekker: [
+    '.....kk....................',
+    '.....kF....................',
+    '.....kF.........kk.........',
+    '.....kF........kFFk........',
+    '.....kF.........kk.kkk.....',
+    '..kkkkFkkkkkkkk..k.kSSk....',
+    '.kUUUUUUUUUUUUUk.k.kSSk....',
+    '.kQQUQQQQSQQQQQkkkkkkkkkk..',
+    '.kQQQQQQSQQQSQQQQQQQQQQQQk.',
+    '.kQkQkQkQQQQQQQSSkkkkkkkQk.',
+    '.kQkQkQkQQSQQQSkFFFFFFFkQk.',
+    '.kQQQQQQQQQQQQkFWWWWWWWFkk.',
+    '..kkkkkkkkkkkkFWWWWWWWWWFk.',
+    '..kWWWWWk...kFWWWYYYYYWWWFk',
+    '.kWWWYWWWk..kFWWYYFFFYYWWFk',
+    '.kWWYsYWWk..kFWWYFsssFYWWFk',
+    '.kWWWYWWWk..kFWWYFsSsFYWWFk',
+    '.kWWWWWWWk..kFWWYFsssFYWWFk',
+    '..kWWWWWk...kFWWYYFFFYYWWFk',
+    '..gkkkkkG.G..kFWWWYYYWWWFk.',
+    '.gGg.G.gG.Gg.gkFWWWWWWWFkGg',
+    'GgG...........GkkkkkkkkkGgG',
+  ],
   slot: ['..kkk..', '.ks.sk.', '.k...k.', 'kkkkkkk', 'kyyyyyk', 'kyykyyk', 'kyykyyk', 'kyyyyyk', 'kkkkkkk'],
 };
 
@@ -997,6 +1027,9 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   const extra = Math.max(0, W - 130);
   const hx = huisX(W);
   const rechts = hx + HUIS.b + 6; // begin van het erf rechts van het huis
+  // de oude trekker staat altijd achter het hek, helemaal rechts (zo blijft hij uit de buurt van huis en dieren)
+  const trekker = boerderijPlaatje('trekker');
+  teken(ctx, trekker, W - trekker.width - 3, GRAS_Y + 3 - trekker.height);
   hek(ctx, rechts, W);
   huis(ctx, hx, b, t);
 
