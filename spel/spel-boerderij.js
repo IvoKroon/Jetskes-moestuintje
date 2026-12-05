@@ -14,6 +14,9 @@ import { KAMERS, MAX_UPGRADES, GROEI, kamerUpgrades, volgendeKamerPrijs, gekocht
 export const APPEL_MINUTEN = 10;
 export const APPEL_MAX = 6;
 const APPEL_MS = APPEL_MINUTEN * 60 * 1000;
+// De koe: elke minuut een fles koemelk, tot er KOE_MAX naast haar in het gras staan. Pakken = tikken op de koe.
+export const KOE_MAX = 3;
+const KOE_MS = 60 * 1000;
 
 // Volgorde = volgorde in de winkel. Prijzen lopen op: eerst kleine dingen, de gym is het grote spaardoel.
 export const UNLOCKS = [
@@ -22,6 +25,7 @@ export const UNLOCKS = [
   { id: 'haan', naam: 'Haan', prijs: 60, tekst: 'Kraait op het kippenhok. Geeft je een extra hartje in het spel.' },
   { id: 'appelboom', naam: 'Appelboom', prijs: 100, tekst: `Elke ${APPEL_MINUTEN} minuten groeit er een appel aan. Pluk ze door op je boerderij op de boom te tikken.` },
   { id: 'geitjes', naam: 'Geitjes', prijs: 150, tekst: 'Twee springerige geitjes in een wei. Voer ze appels, dan geven ze melk voor de bakkerij. Met kippen én geitjes groeien er ook komkommers in je tuin.' },
+  { id: 'koe', naam: 'Koe', prijs: 250, tekst: 'Geeft elke minuut een fles melk. Tik op de koe om de melk te pakken.' },
   { id: 'badkamer', naam: 'Nieuwe badkamer', prijs: 200, tekst: 'Geeft dorstige plantjes af en toe water.' },
   { id: 'gym', naam: 'Nieuwe gym', prijs: 400, tekst: 'Geeft je een knop die 3 dingen in één klap doet.' },
   { id: 'dexter', naam: 'Dexter', punten: KAT_PUNTEN.cyperse, kat: 'cyperse', tekst: 'Brengt je goud en vangt muizen.', kort: true },
@@ -56,6 +60,7 @@ export function koop(id) {
   bewaar('spel.munten', munten() - PER_ID[id].prijs);
   bewaar('spel.boerderij', [...gekocht(), id]);
   if (id === 'appelboom') bewaar('spel.appelboom', { sinds: Date.now() });
+  if (id === 'koe') bewaar('spel.koe', { sinds: Date.now() });
   return true;
 }
 
@@ -90,6 +95,37 @@ export function plukAppels(nu = Date.now()) {
   bewaar('spel.appelboom', { sinds: n >= APPEL_MAX ? nu : sinds + n * APPEL_MS });
   const v = lees('spel.voorraad', {}) ?? {};
   v.appel = (v.appel ?? 0) + n;
+  bewaar('spel.voorraad', v);
+  return n;
+}
+
+// ---------- Melk van de koe ----------
+// Net als de appelboom: spel.koe = { sinds }, elke KOE_MS een fles erbij, tot KOE_MAX. Zonder opslag
+// (testen met ?boerderij=alles) staan er meteen KOE_MAX flessen.
+const koeSinds = () => lees('spel.koe', null)?.sinds ?? null;
+
+/** Hoeveel flessen melk er nu bij de koe staan (0 t/m KOE_MAX). */
+export function melkBijKoe(nu = Date.now()) {
+  const sinds = koeSinds();
+  if (sinds == null) return KOE_MAX;
+  return Math.max(0, Math.min(KOE_MAX, Math.floor((nu - sinds) / KOE_MS)));
+}
+
+/** Seconden tot de volgende fles (0 als er al KOE_MAX staan). */
+export function secondenTotMelk(nu = Date.now()) {
+  const sinds = koeSinds();
+  if (sinds == null || melkBijKoe(nu) >= KOE_MAX) return 0;
+  return Math.max(1, Math.ceil((KOE_MS - ((nu - sinds) % KOE_MS)) / 1000));
+}
+
+/** Pakt de flessen die er staan: ze gaan als koemelk in de voorraad. Geeft het aantal terug. */
+export function pakMelk(nu = Date.now()) {
+  const n = melkBijKoe(nu);
+  if (!n || !heeft('koe')) return n;
+  const sinds = koeSinds() ?? nu;
+  bewaar('spel.koe', { sinds: n >= KOE_MAX ? nu : sinds + n * KOE_MS });
+  const v = lees('spel.voorraad', {}) ?? {};
+  v.koemelk = (v.koemelk ?? 0) + n;
   bewaar('spel.voorraad', v);
   return n;
 }
@@ -250,6 +286,39 @@ const RASTERS = {
     'ws.w...w.s..',
     'k..k...k..k.',
   ],
+  // De koe: zwart-wit gevlekt, roze snuit en uier, kop rechts. koeStaart = staart opzij gezwiept.
+  koe: [
+    '...............c..c.',
+    '..............zwwwwz',
+    '...............kwwk.',
+    'k..............wwww.',
+    'kzwwwwwzzwwwwwwwwww.',
+    '.wwwzzwwzzzwwwwpppp.',
+    '.wwzzzwwwwwwzzwpkkp.',
+    '.wwzzwwwwwwzzzwpppp.',
+    '.wwwwwwwwwwwzzww....',
+    '.swwwwwwwwwwwwws....',
+    '..ww.ww.ppp.ww.ww...',
+    '..ww.ww..p..ww.ww...',
+    '..kk.kk.....kk.kk...',
+  ],
+  koeStaart: [
+    '...............c..c.',
+    '..............zwwwwz',
+    '...............kwwk.',
+    '...............wwww.',
+    '.zwwwwwzzwwwwwwwwww.',
+    'kwwwzzwwzzzwwwwpppp.',
+    'kwwzzzwwwwwwzzwpkkp.',
+    '.wwzzwwwwwwzzzwpppp.',
+    '.wwwwwwwwwwwzzww....',
+    '.swwwwwwwwwwwwws....',
+    '..ww.ww.ppp.ww.ww...',
+    '..ww.ww..p..ww.ww...',
+    '..kk.kk.....kk.kk...',
+  ],
+  // klein melkflesje dat naast de koe in het gras staat (rood dopje)
+  flesje: ['.r.', 'kwk', 'wws', 'wws', 'kkk'],
   bad: [
     'k..........',
     'kss........',
@@ -301,6 +370,7 @@ export function unlockIcoon(id) {
   if (id === 'kippen') return boerderijPlaatje('kip');
   if (id === 'haan') return boerderijPlaatje('haan');
   if (id === 'geitjes') return boerderijPlaatje('geit');
+  if (id === 'koe') return boerderijPlaatje('koe');
   if (id === 'appelboom') {
     const c = document.createElement('canvas');
     c.width = BOOM_B;
@@ -1081,7 +1151,7 @@ const bokt = (g, nu = performance.now()) => g.aanval && nu - g.aanval.start < BO
 /** Of er nu een kip vliegt, de haan kraait of een kat spint: dan moet het doek vaker opnieuw getekend worden. */
 export const dierBeweegt = () =>
   kipStaat.some((k) => k.vlucht) || performance.now() < haanKraaitTot || spint('dexter') || spint('willem') || boomBeweegt() ||
-  performance.now() - trekkerTik < ROOK_MS || geitStaat.some((g) => bokt(g)) || !!jacht || vogelVliegt() || molBezig(mol) ||
+  performance.now() - trekkerTik < ROOK_MS || koeBeweegt() || geitStaat.some((g) => bokt(g)) || !!jacht || vogelVliegt() || molBezig(mol) ||
   (!!ufo && ufo.fase !== 'reis');
 
 // Na een tik schudt de boom even, en de geplukte appels vallen naar beneden.
@@ -1090,6 +1160,10 @@ const VAL_MS = 700;
 const boom = { tik: -Infinity, vallen: 0 };
 let trekkerTik = -Infinity;
 const boomBeweegt = (nu = performance.now()) => nu - boom.tik < Math.max(SCHUD_MS, VAL_MS);
+// Na een tik op de koe zwiept ze met haar staart en vliegen de flesjes omhoog (naar je voorraad).
+export const KOE_TIK_MS = 900;
+const koe = { tik: -Infinity, weg: 0 };
+const koeBeweegt = (nu = performance.now()) => nu - koe.tik < KOE_TIK_MS;
 
 /**
  * Tik op (x, y) in doekpixels. Raakt hij een kip, dan fladdert die 9-15 pixels naar links of rechts
@@ -1136,6 +1210,12 @@ export function tikDier(x, y, zicht = Infinity) {
   if (beste.soort === 'trekker') {
     trekkerTik = performance.now();
     return beste;
+  }
+  if (beste.soort === 'koe') {
+    const n = pakMelk();
+    koe.tik = performance.now();
+    koe.weg = n; // deze flesjes vliegen weg
+    return { ...beste, melk: n, wacht: secondenTotMelk() };
   }
   if (beste.soort === 'boom') {
     const voor = appelsAanBoom();
@@ -1306,6 +1386,28 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
       dieren.push({ soort: 'kip', i, x: Math.round(x), y: Math.round(y) + dyTek, b: 8, h: 8, basis: hokX + dx + loop });
     });
   } else kipPlekken.fill(null);
+
+  // de koe in het gras onder de appelboom, met haar flesjes melk links naast haar (zie pakMelk)
+  if (b.has('koe')) {
+    const kx = bx + 2;
+    const ky = GRAS_Y + 12;
+    const sinds = nu - koe.tik;
+    const zwiep = sinds < KOE_TIK_MS ? Math.floor(sinds / 150) % 2 === 0 : t % 18 < 2;
+    teken(ctx, boerderijPlaatje(zwiep ? 'koeStaart' : 'koe'), kx, ky);
+    const fles = boerderijPlaatje('flesje');
+    const plek = (i) => [kx - 4 - i * 4, ky + 8];
+    if (sinds < KOE_TIK_MS) {
+      // de gepakte flesjes springen omhoog en knipperen weg
+      const p = sinds / KOE_TIK_MS;
+      for (let i = 0; i < koe.weg; i++) {
+        if (p > 0.6 && Math.floor(sinds / 70) % 2) continue;
+        const [fx, fy] = plek(i);
+        teken(ctx, fles, fx, fy - Math.round(Math.sin(Math.min(1, p * 1.3) * Math.PI * 0.5) * 14));
+      }
+    } else for (let i = 0; i < melkBijKoe(); i++) teken(ctx, fles, ...plek(i));
+    // tikken mag op de koe én op de flesjes
+    dieren.push({ soort: 'koe', x: kx - 4 - KOE_MAX * 4, y: ky + dyTek, b: 20 + 4 + KOE_MAX * 4, h: 13 });
+  }
 
   // de haan op het dak van het hok, kraait af en toe (en altijd even na een tik)
   if (b.has('haan')) {

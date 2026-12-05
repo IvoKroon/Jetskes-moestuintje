@@ -1,6 +1,6 @@
 // De markt als eigen pagina: verkoop je oogst en taarten voor munten en bouw je boerderij uit.
 // De voorraad, munten en katten zijn dezelfde als in het spel (localStorage via spel-markt.js).
-import { voorraad, munten, verkoop, record, PRIJZEN, RECEPTEN, GEWAS_NAMEN, opbrengstVan, prijsTekst, WEGGEVEN, geefWeg } from '../spel/spel-markt.js';
+import { voorraad, munten, verkoop, record, PRIJZEN, RECEPTEN, GEWAS_NAMEN, opbrengstVan, prijsTekst, WEGGEVEN, geefWeg, KOEMELK } from '../spel/spel-markt.js';
 import { UNLOCKS, heeft, kanKopen, koop, puntenTekort, unlockIcoon, aantalUnlocks, totaalUnlocks } from '../spel/spel-boerderij.js';
 import { KAMERS, MAX_UPGRADES, kamerUpgrades, volgendeKamerPrijs, kanVerbouwen, verbouw } from '../spel/spel-boerderij.js';
 import { plaatjeUrl } from '../spel/spel-sprites.js';
@@ -10,7 +10,7 @@ import { geluid } from '../spel/spel-geluid.js';
 import { controleer } from '../spel/spel-achievements.js';
 import { vierAchievements } from '../spel/spel-unlock.js';
 
-const NAMEN = { ...GEWAS_NAMEN, ...RECEPTEN };
+const NAMEN = { ...GEWAS_NAMEN, ...KOEMELK, ...RECEPTEN };
 const $ = (id) => document.getElementById(id);
 const el = (tag, klasse, tekst) => {
   const e = document.createElement(tag);

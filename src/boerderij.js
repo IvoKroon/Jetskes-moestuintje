@@ -72,6 +72,10 @@ function opTik(e) {
     const tekst = d.appels ? `+${d.appels} ${d.appels === 1 ? 'appel' : 'appels'}!` : `Nog geen appel. Over ${d.wacht} min!`;
     zeg(tekst, bx, r.top + (d.y - 4) * S, 1800);
   }
+  if (d.soort === 'koe') {
+    const tekst = d.melk ? `Boe! +${d.melk} ${d.melk === 1 ? 'fles' : 'flessen'} melk` : `Boe! Nog geen melk. Over ${d.wacht} sec!`;
+    zeg(tekst, bx, r.top + (d.y - 4) * S, 1800);
+  }
   if (d.soort === 'ufo') {
     zeg('Kip gered!', bx, r.top + (d.y - 2) * S, 1800);
     // de geheime achievement, even wachten zodat je het schip nog ziet wegvliegen
