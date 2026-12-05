@@ -546,6 +546,7 @@ const LETTERS = {
   '-': ['000', '000', '111', '000', '000'],
   x: ['000', '101', '010', '101', '000'],
   '!': ['010', '010', '010', '000', '010'],
+  '?': ['110', '001', '010', '000', '010'],
 };
 
 /** Tekent tekst gecentreerd rond x, met een donkere rand zodat hij overal leesbaar is. */

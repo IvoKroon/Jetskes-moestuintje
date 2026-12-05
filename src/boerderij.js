@@ -4,7 +4,7 @@
 // De lucht ligt op een eigen laag erachter. De wolkjes daarin zijn losse plaatjes die de browser zelf
 // vloeiend laat drijven (Web Animations, op de grafische kaart), zodat ze niet per hele pixel verspringen.
 // Testen met alles erop: open de homepage met ?boerderij=alles
-import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, SPIN_MS, BOK_MS, ROOK_MS, zetOmlaag } from '../spel/spel-boerderij.js';
+import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, SPIN_MS, BOK_MS, ROOK_MS, zetOmlaag, huisX, startMuisjacht } from '../spel/spel-boerderij.js';
 import { lees } from '../shared/opslag.js';
 import { telSpin } from '../spel/spel-achievements.js';
 import { vierAchievements } from '../spel/spel-unlock.js';
@@ -27,6 +27,7 @@ function welkeUnlocks() {
 }
 
 let klok = null;
+let muisKlok = null;
 let opMaat = null;
 let veld = null; // vaste laag over het hele scherm; scrollt opzij als de boerderij breder is dan het scherm
 let binnen = null; // daarin lucht + doek, onderaan vastgezet
@@ -187,6 +188,7 @@ function zetRand(H, S, onder) {
 /** Zet de boerderij achter de pagina (of tekent hem opnieuw, bijv. na terugkomen van de markt). */
 export function startBoerderij() {
   clearInterval(klok);
+  clearTimeout(muisKlok);
   if (!doek) {
     veld = document.createElement('div');
     veld.className = 'boerderij-veld';
@@ -269,6 +271,23 @@ export function startBoerderij() {
   removeEventListener('resize', opMaat);
   opMaat = maat;
   addEventListener('resize', maat);
+  // Af en toe rent er een muisje langs Dexter, die probeert hem te vangen (zie startMuisjacht).
+  // Alleen als Dexter er is en in beeld zit, en niet terwijl hij met zijn zakje onderin het scherm zit.
+  // Testen: /?muis=1 (snel achter elkaar, meestal mis) of /?muis=vang (elke keer hebbes); samen met ?boerderij=alles.
+  const muisTest = new URLSearchParams(location.search).get('muis');
+  const planMuis = (s) => { muisKlok = setTimeout(muisKomt, s * 1000); };
+  const muisKomt = () => {
+    if (document.hidden || document.querySelector('.dexter-bezoek:not([hidden])')) return planMuis(5);
+    const r = doek.getBoundingClientRect();
+    const S = r.width / doek.width;
+    const dx = r.left + (huisX(W) + 38) * S; // midden van Dexter op het scherm
+    if (dx < 0 || dx > innerWidth) return planMuis(8); // weggeveegd: hij ziet het toch niet
+    const vang = muisTest === 'vang' ? true : muisTest === '1' ? false : undefined;
+    if (startMuisjacht((innerWidth - r.left) / S, W, vang)) tekenNu();
+    planMuis(muisTest ? 9 : 40 + Math.random() * 50);
+  };
+  if (!rustig && (b.has('dexter') || muisTest)) planMuis(muisTest ? 2 : 15 + Math.random() * 30);
+
   if (!rustig) {
     klok = setInterval(() => {
       if (document.hidden) return;
