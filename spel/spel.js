@@ -13,6 +13,7 @@ import { maakMol, werkMolBij, tekenMol, tikMol } from './spel-mol.js';
 import { tekenMuis, maakDexter, werkDexterBij, tekenDexter, tekenDexterOpSchutting, opSchutting } from './spel-muis.js';
 import { maakBadkamer, werkBadkamerBij, tekenBadkamer } from './spel-badkamer.js';
 import { maakKip, werkKipBij, tekenKip } from './spel-kip.js';
+import { maakMaarten, werkMaartenBij, tekenMaarten, tekenMaartenAchter, tikMaarten } from './spel-maarten.js';
 import { TEST_ALIENS, GERED_PUNTEN, maakAliens, werkAliensBij, tikSchip, tekenAliens, tekenAlienLucht } from './spel-aliens.js';
 import { heeft } from './spel-boerderij.js';
 import { vierUnlocks, vierAchievements, TEST_UNLOCK } from './spel-unlock.js';
@@ -239,6 +240,7 @@ function nieuwSpel() {
     // gereedschap van de markt, één keer per potje gelezen (spel-upgrades.js)
     upgrades: { gieter: niveau('gieter'), compost: niveau('compost'), vogelverschrikker: niveau('vogelverschrikker'), geluk: niveau('geluk') },
     kip: maakKip(heeft('kippen') || TEST_ALIENS), // een kip die af en toe een beestje oppikt (spel-kip.js)
+    maarten: maakMaarten(), // Boer Maarten wandelt achter de schutting en helpt af en toe oogsten (spel-maarten.js)
     aliens: maakAliens(), // heel soms komen er aliens een kip stelen (spel-aliens.js)
     alienAchievements: [], // al gehaald in dit potje (de geheime), gevierd op het eindscherm
   };
@@ -363,6 +365,14 @@ function kipPikt(b) {
   punt(KIP_PUNTEN);
   if (!S.kip.uitgelegd) melding('Je kippen pikken af en toe een beestje op!');
   S.kip.uitgelegd = true;
+}
+
+// Boer Maarten oogst een rijpe plant voor je: gewoon dezelfde punten en voorraad als zelf oogsten.
+function maartenOogst(v) {
+  oogst(v);
+  geluid.hoi();
+  if (!S.maarten.uitgelegd) melding('Boer Maarten helpt je oogsten!');
+  S.maarten.uitgelegd = true;
 }
 
 // ---------- Aliens ----------
@@ -846,6 +856,8 @@ function werkBij(dt) {
   if (geholpen) badkamerWater(geholpen);
   const gepikt = werkKipBij(S.kip, dt, S.beestjes, W, H, buiten.rand());
   if (gepikt) kipPikt(gepikt);
+  const geplukt = werkMaartenBij(S.maarten, dt, S.vakken, W, buiten.rand(), !S.kat);
+  if (geplukt) maartenOogst(geplukt);
   if (S.kip.opReis && S.kip.kip) {
     S.kip.opReis = false;
     melding('Je kip is terug van haar ruimtereis!');
@@ -968,6 +980,7 @@ function teken() {
   }
 
   if (!S.frenzy) tekenKip(ctx, S.kip);
+  if (!S.frenzy) tekenMaarten(ctx, S.maarten);
   if (S.dexter && !S.frenzy) tekenDexter(ctx, S.dexter);
   if (!S.frenzy) tekenBadkamer(ctx, S.badkamer);
 
@@ -1012,6 +1025,7 @@ function tekenBuiten() {
     for (const b of S.beestjes) if (b.x < 6 || b.x > W - 6 || b.y > H - 6 || b.y < 6) tekenBeestje(c, b, knipper);
     // ook de kip en Dexter met zijn muis komen van buiten het scherm en gaan er weer heen
     if (!S.frenzy) tekenKip(c, S.kip);
+    if (!S.frenzy) tekenMaarten(c, S.maarten);
     if (S.dexter?.fase === 'draag' && !S.frenzy) tekenDexter(c, S.dexter);
     // de frenzy groeit over het hele scherm: het veld tekent het stuk in de tuin, dit canvas het gras eromheen
     if (S.frenzy) {
@@ -1291,7 +1305,8 @@ function werkKatBij(dt) {
   if (!kat) {
     S.katKlok -= dt;
     if (S.katKlok <= 0 && !S.katten.length) S.katKlok = 10; // nog geen kat gekocht op de markt
-    else if (S.katKlok <= 0 && S.dexter) S.katKlok = 3; // Dexter is in de tuin een muis aan het vangen
+    else if (S.katKlok <= 0 && S.dexter) S.katKlok = 3;
+    else if (S.katKlok <= 0 && S.maarten.wandel) S.katKlok = 2; // Boer Maarten loopt net achter de schutting // Dexter is in de tuin een muis aan het vangen
     else if (S.katKlok <= 0) {
       const kant = Math.random() < 0.5 ? 1 : -1;
       const r = katBuiten.rand(); // hij begint buiten het scherm en loopt over de schutting naar binnen
@@ -1371,10 +1386,14 @@ function katHouding(kat) {
 
 function tekenKat() {
   // wat naast de tuin over de schutting loopt of door de lucht vliegt; het kattenpad tekent er boven de tuin overheen
-  katBuiten.teken((c) => tekenOpSchutting(c));
+  katBuiten.teken((c) => {
+    if (!S.frenzy) tekenMaartenAchter(c, S.maarten, SCHUTTING_Y); // Boer Maarten loopt achter de schutting
+    tekenOpSchutting(c);
+  });
   kctx.drawImage(schutting, 0, 0);
   if (!S.frenzy) tekenLucht(kctx, S.weer, SCHUTTING_Y, S.tijd);
   tekenAlienLucht(kctx, S.aliens.lucht, 0, 0, W, SCHUTTING_Y, performance.now() / 1000);
+  if (!S.frenzy) tekenMaartenAchter(kctx, S.maarten, SCHUTTING_Y);
   if (S.plasje) {
     // een gele druppelstraal langs de schutting en een plasje dat langzaam opdroogt
     const p = S.plasje;
@@ -1453,6 +1472,7 @@ kattenpad.addEventListener('pointerdown', (e) => {
     punt(SCHAT_PUNTEN);
     return;
   }
+  if (tikMaarten(S.maarten, x)) return geluid.hoi();
   const kat = S.kat;
   if (kat && Math.abs(x - (kat.x + 6)) < 10) {
     geluid.miauw();
