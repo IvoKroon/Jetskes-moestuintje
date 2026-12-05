@@ -45,7 +45,8 @@ let tekenNu = null; // tekent het doek meteen opnieuw (gezet door startBoerderij
 let ballon = null;
 let ballonKlok = null;
 
-// Tikken op de dieren: een kip fladdert een stukje opzij, de haan kraait, een kat spint, een geitje valt je vinger aan. Alleen als de tik niet op een
+// Tikken op de dieren: een kip fladdert een stukje opzij, de haan kraait, een kat spint, een geitje valt je vinger aan,
+// een vogeltje op het dak vliegt weg. Alleen als de tik niet op een
 // menukaart, knop of link valt: die blijven gewoon werken.
 const NIET_OP = 'a, button, input, select, textarea, label, nav, .kader, .kijk-terug, .dexter-bezoek';
 // Met pointer-events, want iOS stuurt geen click voor een tik op een gewone achtergrond.
@@ -70,6 +71,7 @@ function opTik(e) {
     const tekst = d.appels ? `+${d.appels} ${d.appels === 1 ? 'appel' : 'appels'}!` : `Nog geen appel. Over ${d.wacht} min!`;
     zeg(tekst, bx, r.top + (d.y - 4) * S, 1800);
   }
+  if (d.soort === 'vogel') zeg('Tjiep!', bx, r.top + (d.y - 3) * S, 900);
   if (d.soort === 'trekker') zeg('Tuf tuf tuf!', bx, r.top + (d.y - 18) * S, ROOK_MS);
   if (d.soort === 'haan') zeg('Kukeleku!', bx, r.top + d.y * S, HAAN_KRAAI_MS);
   if (d.soort === 'geit') {
@@ -310,6 +312,8 @@ export function startBoerderij() {
       if (document.hidden) return;
       t++;
       tekenBoerderij(ctx, W, t, b, H, onder);
+      // komt er net een vogeltje aanvliegen (of gaat er een weg), dan even vloeiend tekenen
+      if (dierBeweegt()) tekenNu();
     }, 250);
   }
 }

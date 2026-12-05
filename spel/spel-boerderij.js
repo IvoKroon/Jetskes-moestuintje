@@ -1080,7 +1080,7 @@ const bokt = (g, nu = performance.now()) => g.aanval && nu - g.aanval.start < BO
 /** Of er nu een kip vliegt, de haan kraait of een kat spint: dan moet het doek vaker opnieuw getekend worden. */
 export const dierBeweegt = () =>
   kipStaat.some((k) => k.vlucht) || performance.now() < haanKraaitTot || spint('dexter') || spint('willem') || boomBeweegt() ||
-  performance.now() - trekkerTik < ROOK_MS || geitStaat.some((g) => bokt(g)) || !!jacht || molBezig(mol);
+  performance.now() - trekkerTik < ROOK_MS || geitStaat.some((g) => bokt(g)) || !!jacht || vogelVliegt() || molBezig(mol);
 
 // Na een tik schudt de boom even, en de geplukte appels vallen naar beneden.
 const SCHUD_MS = 500;
@@ -1123,6 +1123,10 @@ export function tikDier(x, y, zicht = Infinity) {
       const kant = x < beste.x + beste.b / 2 ? -1 : 1;
       g.aanval = { start: performance.now(), kant, vx: x, vy: y - dyTek };
     }
+    return beste;
+  }
+  if (beste.soort === 'vogel') {
+    tikVogel(beste, x);
     return beste;
   }
   if (beste.soort === 'trekker') {
@@ -1324,6 +1328,9 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
     dieren.push({ soort: 'kat', kat: 'willem', x: hx + 30, y: HUIS.beneden[1] - 10 + dyTek, b: 14, h: 10 });
   }
 
+  // af en toe landt er een vogeltje op het dak (zie tekenVogels); tik erop en hij vliegt weg
+  tekenVogels(ctx, hx, nu);
+
   // de mol, vooraan in het gras (zie startMol)
   molGras = { links: hx + 18, rechts: hx + 32, boven: GRAS_Y + 24, onder: Math.max(GRAS_Y + 24, H - dy - onder - 2) };
   werkMolBij(mol, Math.min(0.05, (nu - molVorige) / 1000));
@@ -1494,4 +1501,162 @@ function hartjes(ctx, x, y, ms) {
     const hy = Math.round(y - 4 - p * 12);
     HARTJE.forEach((rij, dy) => [...rij].forEach((c, dx) => c === 'p' && rect(ctx, i === 1 ? 'r' : 'p', hx + dx, hy + dy, 1, 1)));
   }
+}
+
+// ---------- Vogeltjes op het dak ----------
+// Af en toe komt er een vogeltje (mus, koolmees of roodborstje) aanvliegen dat even op het dak gaat zitten,
+// wat rondkijkt en vanzelf weer wegvliegt. Tik je erop, dan schrikt hij en vliegt hij meteen weg (met een los veertje).
+// Cijfers in de rasters: 1 kop, 2 rug/vleugel, 3 buik, 4 staart, 5 snavel, 8 oogje. De pootjes tekent vogelZit()
+// zelf, tot op de dakpannen: op het schuine dak staat het ene pootje hoger dan het andere.
+const VOGEL_RASTER = {
+  // zittend, kijkt naar rechts (8 breed, 4 hoog; pootjes onder kolom 4 en 6)
+  zit: ['.....11.', '....1185', '4422233.', '..42333.'],
+  // vliegend: vleugels omhoog en omlaag (9 breed, 5 hoog; de rug op rij 2, net als bij zitten)
+  op: ['..22.....', '...22.11.', '442222185', '..3333...', '.........'],
+  neer: ['.........', '......11.', '442222185', '..3223...', '...22....'],
+};
+const VOGEL_SOORTEN = {
+  mus: { 1: '#8f563b', 2: '#a8724a', 3: '#e3cfa8', 4: '#5d3a28', 5: '#f77622', 8: '#2b1d14', poot: '#b84a12' },
+  // de koolmees heeft een zwart kopje: zijn 'oogje' is het witte wangetje
+  mees: { 1: '#2b1d14', 2: '#7f9a4a', 3: '#fee761', 4: '#5a6988', 5: '#2b1d14', 8: '#ffffff', poot: '#5a6988' },
+  roodborst: { 1: '#8f563b', 2: '#8f563b', 3: '#f77622', 4: '#5d3a28', 5: '#2b1d14', 8: '#2b1d14', poot: '#5d3a28' },
+};
+const vogelCache = new Map();
+function vogelPlaatje(soort, vorm) {
+  const sleutel = `${soort}-${vorm}`;
+  if (!vogelCache.has(sleutel)) {
+    const raster = VOGEL_RASTER[vorm];
+    const kleur = VOGEL_SOORTEN[soort];
+    const c = document.createElement('canvas');
+    c.width = raster[0].length;
+    c.height = raster.length;
+    const ctx = c.getContext('2d');
+    raster.forEach((rij, y) => [...rij].forEach((t, x) => {
+      if (!kleur[t]) return;
+      ctx.fillStyle = kleur[t];
+      ctx.fillRect(x, y, 1, 1);
+    }));
+    vogelCache.set(sleutel, c);
+  }
+  return vogelCache.get(sleutel);
+}
+
+// Bovenste dakpan in kolom x (zelfde schuine kap als in huis(): van de nok naar de dakgoot, 3 pannen breder).
+function dakBoven(x, hx, M) {
+  const midden = hx + M.b / 2;
+  const [zt, zb] = M.zolder;
+  if (x === midden - 1 || x === midden) return zt - 8; // het nokje
+  for (let y = zt - 6; y <= zb + 2; y++) {
+    const half = Math.max(0, ((y - (zt - 6)) / (zb + 8 - zt)) * (M.b / 2 + 4));
+    if (x >= Math.round(midden - half) - 3 && x <= Math.round(midden + half) + 2) return y;
+  }
+  return M.zolder[1];
+}
+
+// Plekjes op het dak (linkerkant van het zittende vogeltje, vanaf de muur van het huis): links op het dak, de nok,
+// rechts. Niet verder naar rechts, daar zweven de belletjes van Willems droom.
+const VOGEL_PLEK = [-7, 3, 11, 21, 31, 38];
+const VOGEL_AAN_MS = 1700;
+const VOGEL_AF_MS = 1200;
+const VEER_MS = 1600;
+const nuMs = () => performance.now();
+// Twee vogeltjes die los van elkaar komen en gaan; het eerste komt al snel, zodat ze het ziet.
+// Testen: /?boerderij=alles&vogels=1, dan komen ze er meteen allebei aan.
+const VOGEL_TEST = typeof location !== 'undefined' && new URLSearchParams(location.search).has('vogels');
+const vogels = [0, 1].map((i) => ({ fase: 'weg', tot: nuMs() + (VOGEL_TEST ? 300 + i * 900 : 5000 + i * 14000 + Math.random() * 8000), i }));
+const vogelVliegt = (nu = nuMs()) =>
+  vogels.some((v) => v.fase === 'aan' || v.fase === 'af' || (v.veer && nu - v.veer.start < VEER_MS));
+
+function vogelWeg(v, kant, nu = nuMs()) {
+  Object.assign(v, { fase: 'af', start: nu, kant, spiegel: kant < 0 });
+}
+
+// Zet de vogeltjes door naar hun volgende stap (komen, zitten, rondkijken, gaan).
+function vogelsBijwerken(nu) {
+  for (const v of vogels) {
+    if (v.fase === 'weg' && nu >= v.tot) {
+      const bezet = vogels.filter((o) => o !== v && o.fase !== 'weg').map((o) => o.plek);
+      const vrij = VOGEL_PLEK.map((_, i) => i).filter((i) => !bezet.includes(i));
+      const soorten = Object.keys(VOGEL_SOORTEN);
+      const kant = Math.random() < 0.5 ? -1 : 1; // van welke kant hij aan komt vliegen
+      Object.assign(v, {
+        fase: 'aan', start: nu, kant, spiegel: kant > 0,
+        plek: vrij[Math.floor(Math.random() * vrij.length)],
+        soort: soorten[Math.floor(Math.random() * soorten.length)],
+      });
+    }
+    if (v.fase === 'aan' && nu - v.start >= VOGEL_AAN_MS) {
+      Object.assign(v, { fase: 'zit', tot: nu + 7000 + Math.random() * 13000, draai: nu + 1200 + Math.random() * 2500, hup: 0 });
+    }
+    if (v.fase === 'zit') {
+      if (nu >= v.tot) vogelWeg(v, Math.random() < 0.5 ? -1 : 1, nu);
+      else if (nu >= v.draai) {
+        // even rondkijken: omdraaien met een klein hupje
+        v.spiegel = !v.spiegel;
+        v.hup = nu;
+        v.draai = nu + 1500 + Math.random() * 3500;
+      }
+    }
+    if (v.fase === 'af' && nu - v.start >= VOGEL_AF_MS) {
+      v.fase = 'weg';
+      v.tot = nu + 12000 + Math.random() * 28000;
+    }
+  }
+}
+
+// Een zittend vogeltje met pootjes tot op de dakpannen; geeft de y van zijn lijfje terug.
+function vogelZit(ctx, v, x, hx, M, nu) {
+  const pl = vogelPlaatje(v.soort, 'zit');
+  const poten = [4, 6].map((c) => x + (v.spiegel ? pl.width - 1 - c : c));
+  const voet = poten.map((p) => dakBoven(p, hx, M));
+  const y = Math.min(...voet) - 1 - pl.height - (nu - v.hup < 160 ? 1 : 0);
+  teken(ctx, pl, x, y, v.spiegel);
+  poten.forEach((p, i) => rect(ctx, VOGEL_SOORTEN[v.soort].poot, p, y + pl.height, 1, voet[i] - y - pl.height));
+  return y;
+}
+
+function tekenVogels(ctx, hx, nu) {
+  vogelsBijwerken(nu);
+  const M = huisMaten();
+  for (const v of vogels) {
+    if (v.veer) veertje(ctx, v.veer, nu);
+    if (v.fase === 'weg') continue;
+    const x = hx + VOGEL_PLEK[v.plek];
+    if (v.fase === 'zit') {
+      const y = vogelZit(ctx, v, x, hx, M, nu);
+      dieren.push({ soort: 'vogel', i: v.i, x, y: y + dyTek, b: 8, h: 6 });
+      continue;
+    }
+    // vliegen: aankomen en afremmen, of wegvliegen en optrekken, met een boogje
+    const p = Math.min(1, (nu - v.start) / (v.fase === 'aan' ? VOGEL_AAN_MS : VOGEL_AF_MS));
+    const zitY = dakBoven(x + 5, hx, M) - 6;
+    const ver = v.fase === 'aan' ? (1 - p) ** 2 : p * p; // 0 = op het dak, 1 = ver weg
+    const vx = x + v.kant * 95 * ver;
+    const vy = zitY - 55 * ver - Math.sin(p * Math.PI) * (v.fase === 'aan' ? 6 : 3);
+    const klap = Math.floor((nu - v.start) / (v.fase === 'af' ? 70 : 100)) % 2;
+    teken(ctx, vogelPlaatje(v.soort, klap ? 'neer' : 'op'), vx, vy, v.spiegel);
+    // vlak voor het landen is hij al aan te tikken
+    if (v.fase === 'aan' && p > 0.8) dieren.push({ soort: 'vogel', i: v.i, x: Math.round(vx), y: Math.round(vy) + dyTek, b: 9, h: 5 });
+  }
+}
+
+// Een los veertje dwarrelt heen en weer naar beneden en verdwijnt.
+function veertje(ctx, veer, nu) {
+  const p = (nu - veer.start) / VEER_MS;
+  if (p > 1) return;
+  if (p > 0.8 && Math.floor(nu / 80) % 2) return; // knippert weg
+  const x = veer.x + Math.sin(p * 9) * 3;
+  const y = veer.y + p * 16;
+  const schuin = Math.cos(p * 9) > 0;
+  rect(ctx, veer.kleur, x, y, 2, 1);
+  rect(ctx, '#ffffff', x + (schuin ? 2 : -1), y + (schuin ? -1 : 1), 1, 1);
+}
+
+// Tik op een vogeltje: hij vliegt weg, de andere kant op dan je vinger, en verliest een veertje.
+function tikVogel(d, x) {
+  const v = vogels[d.i];
+  if (v.fase === 'af' || v.fase === 'weg') return;
+  const nu = nuMs();
+  v.veer = { x: d.x + 3, y: d.y - dyTek + 2, start: nu, kleur: VOGEL_SOORTEN[v.soort][2] };
+  vogelWeg(v, x < d.x + d.b / 2 ? 1 : -1, nu);
 }
