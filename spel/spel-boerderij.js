@@ -352,12 +352,12 @@ const RASTERS = {
   // boven de koe als er melk klaarstaat
   melkdruppel: [
     '.kkkkkkk.',
-    'kwwwuwwwk',
-    'kwwujuwwk',
-    'kwujjjuwk',
-    'kwujjjuwk',
-    'kwwuuuwwk',
-    '.kkkwkkk.',
+    'kjjjnjjjk',
+    'kjjnwnjjk',
+    'kjnwwwnjk',
+    'kjnwwsnjk',
+    'kjjnnnjjk',
+    '.kkkjkkk.',
     '....k....',
   ],
   bad: [
