@@ -36,6 +36,7 @@ export const KLEUR = {
   m: '#d9417f', // radijsroze
   M: '#8f2457', // donker radijsroze
   e: '#b8e05a', // appelgroen
+  d: '#124e89', // donkerblauw (blauwe luis)
 };
 
 // Hoe een rijpe groente verkleurt als hij rot.
@@ -450,6 +451,20 @@ EIGEN.ovenAan = EIGEN.oven.map((rij, y) => (y >= 6 && y <= 9 ? rij.replace(/z/g,
   EIGEN.panMelkAan2 = pan(melk2, 'y', 'o');
   EIGEN.pan = pan(leeg);
 }
+
+// Luizen zijn er in een paar kleuren, zodat ze opvallen tussen het groene gras en de plantjes.
+// Elke kleur: [lijf, donkere vlekjes]. Geen rood, dat is van het lieveheersbeestje (de vriend).
+export const LUIS_KLEUREN = {
+  oranje: ['o', 'O'],
+  roze: ['p', 'm'],
+  paars: ['q', 'P'],
+  blauw: ['u', 'd'],
+  geel: ['y', 'a'],
+};
+for (const [kleur, [lijf, vlek]] of Object.entries(LUIS_KLEUREN)) {
+  EIGEN[`luis-${kleur}`] = SPRITES.luis.map((rij) => rij.replace(/g/g, lijf).replace(/G/g, vlek));
+}
+EIGEN.luis = EIGEN['luis-oranje']; // voor de uitleg en het eindscherm
 
 function maak(raster, omzet) {
   const breedte = Math.max(...raster.map((r) => r.length));

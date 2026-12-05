@@ -1,6 +1,6 @@
 // Tuinieren: zaai, oogst snel voordat het rot, en jaag de beestjes weg.
 import { lees, bewaar } from '../shared/opslag.js';
-import { plaatje, plaatjeUrl, katPlaatje, maakGrond, maakGras, tekenTekst, KLEUR } from './spel-sprites.js';
+import { plaatje, plaatjeUrl, katPlaatje, maakGrond, maakGras, tekenTekst, KLEUR, LUIS_KLEUREN } from './spel-sprites.js';
 import { geluid } from './spel-geluid.js';
 import { GYM, TEST_GYM, heeftGym, maakKlap, werkKlapBij, tekenKlap, vulKnop, toonKnop } from './spel-gym.js';
 import { bewaarOogst, eigenKatten, KATTEN, KAT_PUNTEN, GEWAS_NAMEN } from './spel-markt.js';
@@ -518,7 +518,8 @@ function nieuwBeestje() {
   if (doel === null) return false;
   const soort = S.level >= 2 && Math.random() < (regent() ? WEER.regenSlak : WEER.slak) ? 'slak' : 'luis';
   const { x, y } = randPunt();
-  S.beestjes.push({ soort, x, y, doel, fase: 'loop', leven: BEESTJES[soort].leven, eet: 0, kant: 1, anim: 0, raak: 0, zij: Math.random() < 0.5 ? -1 : 1 });
+  const kleur = soort === 'luis' ? kies(Object.keys(LUIS_KLEUREN)) : undefined; // elke luis een eigen kleurtje
+  S.beestjes.push({ soort, kleur, x, y, doel, fase: 'loop', leven: BEESTJES[soort].leven, eet: 0, kant: 1, anim: 0, raak: 0, zij: Math.random() < 0.5 ? -1 : 1 });
   return true;
 }
 
@@ -643,7 +644,7 @@ function verjaag(b) {
   const info = BEESTJES[b.soort];
   S.weggejaagd++;
   zweef(`+${info.punten}`, b.x, b.y - 8, KLEUR.w);
-  stof(b.x, b.y, b.soort === 'slak' ? KLEUR.y : KLEUR.g, 6, true);
+  stof(b.x, b.y, b.soort === 'slak' ? KLEUR.y : b.kleur ? KLEUR[LUIS_KLEUREN[b.kleur][0]] : KLEUR.g, 6, true);
   geluid.weg();
   trilling(20);
   vlucht(b);
@@ -952,7 +953,7 @@ function teken() {
 
 function tekenBeestje(c, b, knipper) {
   if (b.soort === 'muis') return tekenMuis(c, b, knipper);
-  const img = plaatje(b.soort);
+  const img = plaatje(b.kleur ? `${b.soort}-${b.kleur}` : b.soort);
   const stapje = b.fase === 'eet' ? 0 : Math.floor(b.anim * 8) % 2;
   c.save();
   c.translate(Math.round(b.x), Math.round(b.y - stapje));
