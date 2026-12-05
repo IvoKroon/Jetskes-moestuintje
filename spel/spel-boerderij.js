@@ -106,7 +106,7 @@ export function plukAppels(nu = Date.now()) {
 // haar beter maken. Doe je niks, dan is ze na KOE_ZIEK_MAX vanzelf weer beter. Er gaat nooit melk verloren: de flessen
 // die er al stonden blijven staan, en na het beter worden gaat het tellen verder waar het was gebleven.
 export const KOE_ZIEK_MAX = 15 * 60 * 1000;
-const KOE_GEZOND = [25 * 60 * 1000, 50 * 60 * 1000]; // zo lang geeft ze eerst gewoon melk voor ze (misschien) ziek wordt
+const KOE_GEZOND = [8 * 60 * 1000, 15 * 60 * 1000]; // zo lang geeft ze eerst gewoon melk voor ze (misschien) ziek wordt
 const volgendeZiekte = (vanaf) => vanaf + KOE_GEZOND[0] + Math.random() * (KOE_GEZOND[1] - KOE_GEZOND[0]);
 // Testen: /?boerderij=alles&koe=ziek, dan is ze meteen ziek (alleen in het geheugen).
 let koeTestZiek = typeof location !== 'undefined' && new URLSearchParams(location.search).get('koe') === 'ziek';
