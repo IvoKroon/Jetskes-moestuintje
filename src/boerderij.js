@@ -64,6 +64,10 @@ function opTik(e) {
   if (!d) return;
   tekenNu();
   const bx = r.left + (d.x + d.b / 2) * S;
+  if (d.soort === 'boom') {
+    const tekst = d.appels ? `+${d.appels} ${d.appels === 1 ? 'appel' : 'appels'}!` : `Nog geen appel. Over ${d.wacht} min!`;
+    zeg(tekst, bx, r.top + (d.y - 4) * S, 1800);
+  }
   if (d.soort === 'haan') zeg('Kukeleku!', bx, r.top + d.y * S, HAAN_KRAAI_MS);
   if (d.soort === 'kat') {
     // hoog genoeg dat de hartjes eronder te zien zijn
