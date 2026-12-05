@@ -11,6 +11,15 @@ body { background: var(--gras-donker); user-select: none; -webkit-user-select: n
   pointer-events: none;
 }
 .achtergrond[hidden] { display: none; }
+/* beestjes die buiten de tuin over het gras lopen (spel-buiten.js), achter het spel maar boven de achtergrond */
+.buiten {
+  position: fixed;
+  z-index: -1;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+.buiten[hidden] { display: none; }
 /* de score staat nu op de lucht (soms op een wolk), dus met een donker randje eromheen */
 body.doorlopend .score small { text-shadow: 1px 1px 0 var(--inkt), -1px -1px 0 var(--inkt), 1px -1px 0 var(--inkt), -1px 1px 0 var(--inkt), 2px 2px 0 var(--inkt); }
 body.doorlopend #score { text-shadow: 2px 0 0 var(--inkt), -2px 0 0 var(--inkt), 0 2px 0 var(--inkt), 0 -2px 0 var(--inkt), 3px 3px 0 var(--inkt); }
