@@ -318,7 +318,17 @@ const RASTERS = {
     '..kk.kk.....kk.kk...',
   ],
   // klein melkflesje dat naast de koe in het gras staat (rood dopje)
-  flesje: ['.r.', 'kwk', 'wws', 'wws', 'kkk'],
+  flesje: [
+    '.rrr.',
+    '.RrR.',
+    '.nwn.',
+    'nwwwn',
+    'nwwsn',
+    'nuuun',
+    'nwwsn',
+    'nwwsn',
+    '.nnn.',
+  ],
   bad: [
     'k..........',
     'kss........',
@@ -1395,7 +1405,7 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
     const zwiep = sinds < KOE_TIK_MS ? Math.floor(sinds / 150) % 2 === 0 : t % 18 < 2;
     teken(ctx, boerderijPlaatje(zwiep ? 'koeStaart' : 'koe'), kx, ky);
     const fles = boerderijPlaatje('flesje');
-    const plek = (i) => [kx - 4 - i * 4, ky + 8];
+    const plek = (i) => [kx - 6 - i * 6, ky + 4];
     if (sinds < KOE_TIK_MS) {
       // de gepakte flesjes springen omhoog en knipperen weg
       const p = sinds / KOE_TIK_MS;
@@ -1406,7 +1416,7 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
       }
     } else for (let i = 0; i < melkBijKoe(); i++) teken(ctx, fles, ...plek(i));
     // tikken mag op de koe én op de flesjes
-    dieren.push({ soort: 'koe', x: kx - 4 - KOE_MAX * 4, y: ky + dyTek, b: 20 + 4 + KOE_MAX * 4, h: 13 });
+    dieren.push({ soort: 'koe', x: kx - 6 * KOE_MAX, y: ky + dyTek, b: 20 + 6 * KOE_MAX, h: 13 });
   }
 
   // de haan op het dak van het hok, kraait af en toe (en altijd even na een tik)
