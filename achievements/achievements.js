@@ -2,7 +2,7 @@
 // De achievements zelf staan in spel/spel-achievements.js.
 // Testen: ?achievements=alle (alles gehaald, niks bewaard) en ?feest=<id> (de feestmelding, niks bewaard).
 import { ACHIEVEMENTS, behaald, voortgang, controleer, achievement } from '../spel/spel-achievements.js';
-import { vierAchievements, achievementPlaatje } from '../spel/spel-unlock.js';
+import { vierAchievements, achievementPlaatje, alienTekst, geheimPlaatje } from '../spel/spel-unlock.js';
 import { plaatjeUrl } from '../spel/spel-sprites.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,11 +18,20 @@ const datumTekst = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('nl-NL', 
 
 function kaart(a, wanneer) {
   const li = el('li', `kaartje${wanneer ? ' gehaald' : ''}`);
-  const foto = img(achievementPlaatje(a), 'sprite foto');
+  // een geheime achievement die je nog niet hebt: alienschrift, en een alienteken als plaatje
+  const verborgen = a.geheim && !wanneer;
+  if (verborgen) li.classList.add('geheim');
+  const foto = img(verborgen ? geheimPlaatje(a) : achievementPlaatje(a), 'sprite foto');
   li.append(foto);
 
   const midden = el('div', 'midden');
-  midden.append(el('strong', 'naam', a.naam), el('small', 'uitleg', a.tekst));
+  if (verborgen) {
+    const naam = el('strong', 'naam');
+    naam.append(alienTekst(a.naam));
+    const uitleg = el('small', 'uitleg');
+    uitleg.append(alienTekst(a.tekst));
+    midden.append(naam, uitleg, el('small', 'wanneer', 'Geheim! Niemand weet wat hier staat...'));
+  } else midden.append(el('strong', 'naam', a.naam), el('small', 'uitleg', a.tekst));
   if (wanneer) {
     midden.append(el('small', 'wanneer', `Gehaald op ${datumTekst(wanneer)}`));
   } else {

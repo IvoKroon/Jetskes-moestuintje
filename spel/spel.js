@@ -16,7 +16,7 @@ import { maakKip, werkKipBij, tekenKip } from './spel-kip.js';
 import { TEST_ALIENS, GERED_PUNTEN, maakAliens, werkAliensBij, tikSchip, tekenAliens, tekenAlienLucht } from './spel-aliens.js';
 import { heeft } from './spel-boerderij.js';
 import { vierUnlocks, vierAchievements, TEST_UNLOCK } from './spel-unlock.js';
-import { telPotje } from './spel-achievements.js';
+import { telPotje, telAliens } from './spel-achievements.js';
 import { niveau, eigenUpgrades, upgradeSprite, UPGRADES, COMPOST_GROEI, COMPOST_RIJP, VERSCHRIKKER, geluk } from './spel-upgrades.js';
 import { haalTop, stuurScore, vulLijst, vulLeeg, laatsteNaam, bewaarNaam } from '../shared/highscore.js';
 
@@ -240,6 +240,7 @@ function nieuwSpel() {
     upgrades: { gieter: niveau('gieter'), compost: niveau('compost'), vogelverschrikker: niveau('vogelverschrikker'), geluk: niveau('geluk') },
     kip: maakKip(heeft('kippen') || TEST_ALIENS), // een kip die af en toe een beestje oppikt (spel-kip.js)
     aliens: maakAliens(), // heel soms komen er aliens een kip stelen (spel-aliens.js)
+    alienAchievements: [], // al gehaald in dit potje (de geheime), gevierd op het eindscherm
   };
 }
 
@@ -387,6 +388,8 @@ function redKip() {
   punt(GERED_PUNTEN);
   zweef(`+${GERED_PUNTEN}`, kip.x, Math.max(10, kip.y - 10), KLEUR.y);
   melding('Kip gered! De aliens vliegen weg');
+  // de geheime achievement: niet midden in het spel vieren, maar op het eindscherm (zie eindeSpel)
+  S.alienAchievements.push(...telAliens());
 }
 
 // Water geven terwijl het plantje geen dorst heeft = te veel water.
@@ -1629,7 +1632,7 @@ function eindeSpel() {
   // Nieuwe kat vrijgespeeld? Dexter komt bij 3000 punten, Willem bij 5000 (zie KAT_PUNTEN).
   const nieuweKatten = TEST_UNLOCK ?? eigenKatten().filter((k) => !kattenVoor.includes(k));
   // Achievements: record, oogst en beestjes van dit potje tellen mee (spel-achievements.js)
-  const nieuweAchievements = telPotje({ geoogst: S.geoogst, weggejaagd: S.weggejaagd });
+  const nieuweAchievements = [...S.alienAchievements, ...telPotje({ geoogst: S.geoogst, weggejaagd: S.weggejaagd })];
   scores.push({ score: S.score, datum: new Date().toISOString().slice(0, 10) });
   scores.sort((a, b) => b.score - a.score);
   bewaar('spel.scores', scores.slice(0, 5));

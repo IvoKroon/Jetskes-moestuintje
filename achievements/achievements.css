@@ -22,6 +22,10 @@ body { background: var(--gras-donker); }
 .kaartje.gehaald { background: var(--geel); }
 .kaartje .foto { width: 48px; height: 48px; object-fit: contain; padding: 6px; background: var(--papier); border: 3px solid var(--inkt); }
 .kaartje:not(.gehaald) .foto { filter: grayscale(1); opacity: 0.55; }
+/* geheim: groenig kaartje met alienschrift, het teken als plaatje niet grijs */
+.kaartje.geheim { background: #cfe8c8; }
+.kaartje.geheim .foto { filter: none; opacity: 1; background: #2b1d14; padding: 10px; image-rendering: pixelated; }
+.kaartje.geheim .naam, .kaartje.geheim .uitleg { word-break: break-word; }
 .kaartje.gehaald .foto { background: var(--lucht); }
 .midden { display: grid; gap: 6px; min-width: 0; }
 .naam { font-size: 10px; line-height: 1.5; font-weight: normal; }
