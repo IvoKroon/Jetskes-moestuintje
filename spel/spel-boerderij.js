@@ -904,6 +904,134 @@ function appelboom(ctx, x, y, appels, schud = 0) {
   APPEL_PLEK.slice(0, appels).forEach(([dx, dy]) => appeltje(ctx, x + dx + schud, y + dy));
 }
 
+// ---------- Bomen en struiken op de achtergrond ----------
+// Puur decor op de horizon, achter het hek: niet tikbaar. Iets donkerder/blauwer groen dan het gras ervoor,
+// zodat ze echt 'verderop' staan. Elke vorm wordt één keer als klein plaatje getekend.
+const VER = { rand: '#24543a', donker: '#2f6b44', mid: '#3c8350', licht: '#58a35c', stam: '#5d3a28', stamL: '#7a5236' };
+
+function decorPlaatje(b, h, teken1) {
+  const c = document.createElement('canvas');
+  c.width = b;
+  c.height = h;
+  teken1(c.getContext('2d'));
+  return c;
+}
+
+function ovaal(ctx, x0, y0, b, h, kleur) {
+  const cx = (b - 1) / 2;
+  const cy = (h - 1) / 2;
+  const binnen = (x, y) => ((x - cx) / (cx + 0.5)) ** 2 + ((y - cy) / (cy + 0.5)) ** 2 <= 1;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < b; x++) {
+      if (!binnen(x, y)) continue;
+      const rand = !binnen(x - 1, y) || !binnen(x + 1, y) || !binnen(x, y - 1) || !binnen(x, y + 1);
+      rect(ctx, kleur(x, y, rand, x - cx, y - cy), x0 + x, y0 + y, 1, 1);
+    }
+}
+
+const blad = (x, y, rand, dx, dy) => {
+  if (rand) return VER.rand;
+  if (dx * 0.6 + dy > 3) return VER.donker; // schaduw rechtsonder
+  if (dx + dy < -6) return VER.licht; // licht linksboven
+  return (x * 5 + y * 11) % 13 === 0 ? VER.donker : VER.mid;
+};
+
+// Loofboom: ronde kruin op een stammetje. b = breedte kruin, k = hoogte kruin, s = stamlengte.
+function loofboom(b, k, s) {
+  return decorPlaatje(b, k + s, (ctx) => {
+    const sx = Math.floor(b / 2) - 1;
+    rect(ctx, VER.stam, sx, k - 2, 3, s + 2);
+    rect(ctx, VER.stamL, sx, k - 2, 1, s + 2);
+    ovaal(ctx, 0, 0, b, k, blad);
+  });
+}
+
+// Den: drie lagen driehoekjes boven elkaar, met een puntje.
+function den(b, h) {
+  return decorPlaatje(b, h, (ctx) => {
+    const m = Math.floor(b / 2);
+    rect(ctx, VER.stam, m - 1, h - 3, 2, 3);
+    const lagen = 3;
+    const lh = Math.floor((h - 3) / lagen) + 2;
+    for (let l = 0; l < lagen; l++) {
+      const top = l * (lh - 2);
+      const breed = Math.round(((l + 2) / (lagen + 1)) * (b / 2));
+      for (let y = 0; y < lh; y++) {
+        const half = Math.max(0, Math.round((y / (lh - 1)) * breed));
+        const yy = top + y;
+        if (yy >= h - 3) break;
+        rect(ctx, VER.rand, m - half, yy, half * 2 + 1, 1);
+        if (half > 0) rect(ctx, y === lh - 1 ? VER.rand : VER.mid, m - half + 1, yy, half * 2 - 1, 1);
+        if (half > 1 && y < lh - 1) rect(ctx, VER.licht, m - half + 1, yy, 1, 1);
+        if (half > 1 && y < lh - 1) rect(ctx, VER.donker, m + Math.ceil(half / 2), yy, half - Math.ceil(half / 2), 1);
+      }
+    }
+  });
+}
+
+// Struik: lage bolle bos tegen het hek, soms met wat bloemetjes of besjes.
+function struik(b, h, stip) {
+  return decorPlaatje(b, h, (ctx) => {
+    ovaal(ctx, 0, 0, b, h * 2 - 1, (x, y, rand, dx, dy) => blad(x, y, rand, dx, dy + 2));
+    if (stip) [[2, 2], [b - 4, 1], [Math.floor(b / 2), 3], [b - 3, 4]].forEach(([x, y]) => rect(ctx, stip, x, y, 1, 1));
+  });
+}
+
+const DECOR = {
+  bomen: [
+    () => loofboom(17, 14, 5),
+    () => loofboom(13, 11, 4),
+    () => den(11, 21),
+    () => loofboom(21, 16, 5),
+    () => den(9, 16),
+  ],
+  struiken: [() => struik(11, 6, null), () => struik(9, 5, 'w'), () => struik(13, 7, 'p'), () => struik(8, 5, null)],
+};
+const decorCache = new Map();
+function decorVorm(soort, i) {
+  const sleutel = `${soort}${i}`;
+  if (!decorCache.has(sleutel)) decorCache.set(sleutel, DECOR[soort][i]());
+  return decorCache.get(sleutel);
+}
+
+/**
+ * Zet bomen (achter) en struiken (voor, tegen het hek) over de hele breedte W, behalve op de plekken in `vrij`
+ * ([van, tot]-paren: het huis, het kippenhok, de appelboom, de trekker). Altijd dezelfde plekjes bij dezelfde W.
+ */
+function achtergrondGroen(ctx, W, bezet) {
+  const voet = GRAS_Y - 1; // onderkant op de rand van het gras, het hek staat ervoor
+  // de vrije stukken horizon tussen de bezette plekken
+  const vrij = [];
+  let van = -2;
+  for (const [a, z] of [...bezet].sort((p, q) => p[0] - q[0])) {
+    if (a - van >= 8) vrij.push([van, a]);
+    van = Math.max(van, z);
+  }
+  if (W + 2 - van >= 8) vrij.push([van, W + 2]);
+  const r = rnd(23);
+  for (const [a, z] of vrij) {
+    // bomen dicht naast elkaar, een beetje overlappend, zodat het een bosrand wordt
+    const bomen = [];
+    for (let x = a; ; ) {
+      const pl = decorVorm('bomen', Math.floor(r() * DECOR.bomen.length));
+      if (x + pl.width > z) break;
+      bomen.push([pl, x]);
+      x += pl.width - 4 + Math.floor(r() * 7);
+    }
+    // wat er over is eerlijk verdelen: de bosrand komt in het midden van het vrije stuk
+    const over = bomen.length ? z - (bomen.at(-1)[1] + bomen.at(-1)[0].width) : 0;
+    const schuif = Math.floor(over / 2);
+    bomen.forEach(([pl, x], i) => ctx.drawImage(pl, x + schuif, voet - pl.height + 1 + (i % 2)));
+    // struiken ervoor, tegen het hek
+    for (let x = a + Math.floor(r() * 4); ; ) {
+      const pl = decorVorm('struiken', Math.floor(r() * DECOR.struiken.length));
+      if (x + pl.width > z) break;
+      if (r() < 0.8) ctx.drawImage(pl, x, voet - pl.height + 2);
+      x += pl.width + 1 + Math.floor(r() * 8);
+    }
+  }
+}
+
 // Rookwolkjes uit de uitlaat van de trekker (x, y = bovenkant van de uitlaat). De eerste puf is zwart (oude motor),
 // daarna grijs; elk wolkje stijgt op, waait een beetje naar rechts, wordt groter en lost op.
 export const ROOK_MS = 2400;
@@ -1057,6 +1185,14 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   const trekker = boerderijPlaatje('trekker');
   const tx = W - trekker.width - 3;
   const ty = GRAS_Y + 3 - trekker.height;
+  const hokX = rechts + 4 + Math.round(extra * 0.1);
+  const weiX = W - 36 - Math.round(extra * 0.05);
+  const bx = Math.round((hokX + 22 + weiX) / 2) - Math.floor(BOOM_B / 2);
+  // bomen en struiken achter alles, op de lege stukken van de horizon
+  const bezet = [[hx - 9, hx + HUIS.b + 9], [tx - 2, W + 9]];
+  if (b.has('kippen') || b.has('haan')) bezet.push([hokX - 3, hokX + 24]);
+  if (b.has('appelboom')) bezet.push([bx - 3, bx + BOOM_B + 3]);
+  achtergrondGroen(ctx, W, bezet);
   const tuf = performance.now() - trekkerTik;
   const schok = tuf < ROOK_MS - 600 && Math.floor(tuf / 70) % 2 ? -1 : 0; // motor sputtert
   teken(ctx, trekker, tx, ty + schok);
@@ -1071,14 +1207,12 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   rect(ctx, '#c98b59', hx + 20, GRAS_Y + 1, 1, padLang);
   rect(ctx, '#c98b59', hx + 29, GRAS_Y + 1, 1, padLang);
 
-  const hokX = rechts + 4 + Math.round(extra * 0.1);
   if (b.has('kippen') || b.has('haan')) kippenhok(ctx, hokX);
 
   const nu = performance.now();
   dieren.length = 0;
   dieren.push({ soort: 'trekker', x: tx, y: ty + dyTek, b: trekker.width, h: trekker.height - 2 });
   // geitjes rechtsonder, los in het gras (geen hekje)
-  const weiX = W - 36 - Math.round(extra * 0.05);
   if (b.has('geitjes')) {
     const g = boerderijPlaatje('geit');
     const sprong = boerderijPlaatje('geitSpring');
@@ -1103,7 +1237,6 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
 
   // de appelboom tussen het kippenhok en de wei, achter de kippen
   if (b.has('appelboom')) {
-    const bx = Math.round((hokX + 22 + weiX) / 2) - Math.floor(BOOM_B / 2);
     const by = GRAS_Y + 4 - BOOM_H;
     const sinds = nu - boom.tik;
     const schud = sinds < SCHUD_MS ? [1, 0, -1, 0][Math.floor(sinds / 60) % 4] : 0;
