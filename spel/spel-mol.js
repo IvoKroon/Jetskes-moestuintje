@@ -1,7 +1,8 @@
 // Een mol die af en toe in het gras even uit een molshoop komt kijken.
 // Puur voor de gezelligheid: geen punten, geen straf, hij zit nooit in de weg.
 // Tik je hem, dan schrikt hij en duikt weg. Dit bestand doet alleen de mol zelf;
-// spel.js zegt wanneer hij mag komen (de tijden staan daar bovenin) en tekent hem.
+// spel.js zegt wanneer hij mag komen (de tijden staan daar bovenin) en tekent hem;
+// op de boerderij doen spel/spel-boerderij.js en src/boerderij.js dat (met molKomt).
 import { KLEUR, tekenTekst } from './spel-sprites.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -81,9 +82,20 @@ const maakPlaatjes = () => ({
  * Een nieuwe mol voor een nieuw spel.
  * plekken: waar een molshoop mag komen ({x, y} = het gat), allemaal in het gras.
  * tijden: { eerste: [min, max], tussen: [min, max] } in seconden speeltijd.
+ * Zonder tijden komt hij nooit uit zichzelf: dan zeg je zelf wanneer met molKomt() (zo doet de boerderij het).
  */
-export function maakMol(plekken, tijden) {
-  return { plekken, tijden, fase: 'slaapt', t: 0, wacht: rnd(...tijden.eerste), plek: null, kruimels: [] };
+export function maakMol(plekken = [], tijden = null) {
+  return { plekken, tijden, fase: 'slaapt', t: 0, wacht: tijden ? rnd(...tijden.eerste) : Infinity, plek: null, kruimels: [] };
+}
+
+/** Is de mol nu ergens te zien (of zijn molshoop of kruimels)? */
+export const molBezig = (mol) => mol.fase !== 'slaapt' || mol.kruimels.length > 0;
+
+/** Laat de mol nu uit een molshoop op plek ({x, y} = het gat) komen kijken. */
+export function molKomt(mol, plek) {
+  mol.plek = { ...plek };
+  mol.boven = rnd(0.85, 1.15) * KIJK_DUUR;
+  zetFase(mol, 'hoop');
 }
 
 function zetFase(mol, fase) {
@@ -153,7 +165,7 @@ export function werkMolBij(mol, dt) {
     case 'weg':
       if (mol.t >= DUUR.weg) {
         zetFase(mol, 'slaapt');
-        mol.wacht = rnd(...mol.tijden.tussen);
+        mol.wacht = mol.tijden ? rnd(...mol.tijden.tussen) : Infinity;
       }
   }
 }

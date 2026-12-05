@@ -6,6 +6,7 @@ import { lees, bewaar } from '../shared/opslag.js';
 import { munten, heeftBakkerij, koopBakkerij, eigenKatten, record, BAKKERIJ_PRIJS, KAT_PUNTEN } from './spel-markt.js';
 import { KLEUR, katPlaatje, plaatje, tekenTekst } from './spel-sprites.js';
 import { muisPlaatje } from './spel-muis.js';
+import { maakMol, werkMolBij, tekenMol, tikMol, molBezig, molKomt } from './spel-mol.js';
 import { KAMERS, MAX_UPGRADES, GROEI, kamerUpgrades, volgendeKamerPrijs, gekochteUpgrades } from './spel-kamers.js';
 
 // De appelboom: om de APPEL_MINUTEN groeit er een appel aan, tot er APPEL_MAX hangen. Plukken = tikken op de boom.
@@ -1079,7 +1080,7 @@ const bokt = (g, nu = performance.now()) => g.aanval && nu - g.aanval.start < BO
 /** Of er nu een kip vliegt, de haan kraait of een kat spint: dan moet het doek vaker opnieuw getekend worden. */
 export const dierBeweegt = () =>
   kipStaat.some((k) => k.vlucht) || performance.now() < haanKraaitTot || spint('dexter') || spint('willem') || boomBeweegt() ||
-  performance.now() - trekkerTik < ROOK_MS || geitStaat.some((g) => bokt(g)) || !!jacht || vogelVliegt();
+  performance.now() - trekkerTik < ROOK_MS || geitStaat.some((g) => bokt(g)) || !!jacht || vogelVliegt() || molBezig(mol);
 
 // Na een tik schudt de boom even, en de geplukte appels vallen naar beneden.
 const SCHUD_MS = 500;
@@ -1094,6 +1095,10 @@ const boomBeweegt = (nu = performance.now()) => nu - boom.tik < Math.max(SCHUD_M
  * Geeft het geraakte dier terug ({ soort, x, y, b, h }) of null.
  */
 export function tikDier(x, y, zicht = Infinity) {
+  // de mol eerst: die zit vooraan in het gras
+  if (molBezig(mol) && mol.plek && tikMol(mol, x, y - dyTek)) {
+    return { soort: 'mol', x: mol.plek.x - 3, y: mol.plek.y - 7 + dyTek, b: 7, h: 7 };
+  }
   const marge = 3; // een vinger is groter dan een kip
   let beste = null;
   let afstand = Infinity;
@@ -1325,6 +1330,35 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
 
   // af en toe landt er een vogeltje op het dak (zie tekenVogels); tik erop en hij vliegt weg
   tekenVogels(ctx, hx, nu);
+
+  // de mol, vooraan in het gras (zie startMol)
+  molGras = { links: hx + 18, rechts: hx + 32, boven: GRAS_Y + 24, onder: Math.max(GRAS_Y + 24, H - dy - onder - 2) };
+  werkMolBij(mol, Math.min(0.05, (nu - molVorige) / 1000));
+  molVorige = nu;
+  tekenMol(ctx, mol);
+}
+
+// ---------- De mol ----------
+// Af en toe komt er een mol even boven de grond in het gras vooraan (src/boerderij.js zegt wanneer): er komt een
+// molshoop omhoog, hij steekt zijn kop eruit en kijkt rond, en duikt weer weg. Tik je hem, dan schrikt hij en duikt
+// meteen weg. Het levert niets op. Hoe hij eruitziet en beweegt staat in spel/spel-mol.js, dezelfde mol als in het spel.
+const mol = maakMol();
+let molVorige = performance.now();
+let molGras = null; // waar hij mag komen: { links, rechts } = het pad (daar niet), { boven, onder } = rijen gras vooraan
+
+/** Laat de mol nu ergens opduiken in het stuk dat in beeld is (zichtLinks tot zichtRechts, in doekpixels). */
+export function startMol(zichtLinks, zichtRechts) {
+  if (!molGras || molBezig(mol) || zichtRechts - zichtLinks < 40) return false;
+  const r = (a, b) => a + Math.random() * (b - a);
+  const y = Math.round(r(molGras.boven, molGras.onder));
+  // niet op het pad en niet tegen de rand van het beeld
+  for (let poging = 0; poging < 20; poging++) {
+    const x = Math.round(r(zichtLinks + 10, zichtRechts - 10));
+    if (x > molGras.links - 5 && x < molGras.rechts + 5) continue;
+    molKomt(mol, { x, y });
+    return true;
+  }
+  return false;
 }
 
 // Eén bok duurt 560 ms: achteruit (op de achterpootjes), aanloop, BOK met de kop precies tegen je vinger, en een stapje
