@@ -836,8 +836,7 @@ function wei(ctx, x0, x1) {
   const y = GRAS_Y + 4;
   rect(ctx, 'b', x0, y, x1 - x0, 1);
   rect(ctx, 'b', x0, y + 4, x1 - x0, 1);
-  // de planken lopen door tot de schermrand; geen extra paal aan het eind
-  for (let x = x0; x < x1 - 1; x += 8) rect(ctx, 'B', x, y - 2, 2, 8);
+  // alleen planken, zonder donkere paaltjes; ze lopen door tot de schermrand
 }
 
 // De appelboom: ronde kruin met schaduw, stam eronder; appels hangen op vaste plekjes in de kruin.
