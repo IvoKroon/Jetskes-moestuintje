@@ -4,7 +4,7 @@
 // De lucht ligt op een eigen laag erachter. De wolkjes daarin zijn losse plaatjes die de browser zelf
 // vloeiend laat drijven (Web Animations, op de grafische kaart), zodat ze niet per hele pixel verspringen.
 // Testen met alles erop: open de homepage met ?boerderij=alles
-import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, SPIN_MS, BOK_MS, ROOK_MS, zetOmlaag, huisX, startMuisjacht } from '../spel/spel-boerderij.js';
+import { tekenBoerderij, tekenLucht, wolkjes, bezit, UNLOCKS, tikDier, dierBeweegt, HAAN_KRAAI_MS, SPIN_MS, BOK_MS, ROOK_MS, zetOmlaag, huisX, startMuisjacht, startMol } from '../spel/spel-boerderij.js';
 import { lees } from '../shared/opslag.js';
 import { telSpin } from '../spel/spel-achievements.js';
 import { vierAchievements } from '../spel/spel-unlock.js';
@@ -28,6 +28,7 @@ function welkeUnlocks() {
 
 let klok = null;
 let muisKlok = null;
+let molKlok = null;
 let opMaat = null;
 let veld = null; // vaste laag over het hele scherm; scrollt opzij als de boerderij breder is dan het scherm
 let binnen = null; // daarin lucht + doek, onderaan vastgezet
@@ -189,6 +190,7 @@ function zetRand(H, S, onder) {
 export function startBoerderij() {
   clearInterval(klok);
   clearTimeout(muisKlok);
+  clearTimeout(molKlok);
   if (!doek) {
     veld = document.createElement('div');
     veld.className = 'boerderij-veld';
@@ -287,6 +289,22 @@ export function startBoerderij() {
     planMuis(muisTest ? 9 : 40 + Math.random() * 50);
   };
   if (!rustig && (b.has('dexter') || muisTest)) planMuis(muisTest ? 2 : 15 + Math.random() * 30);
+
+  // Af en toe komt er een mol langs in het gras vooraan: uit een molshoop kijken of langs wandelen (zie startMol).
+  // Altijd, ook op een lege boerderij. Testen: /?mol=1 (om de paar seconden), /?mol=kijk of /?mol=loop (alleen dat).
+  const molTest = new URLSearchParams(location.search).get('mol');
+  const planMol = (s) => { molKlok = setTimeout(molKomt, s * 1000); };
+  const molKomt = () => {
+    if (document.hidden) return planMol(5);
+    const r = doek.getBoundingClientRect();
+    const S = r.width / doek.width;
+    const links = Math.max(0, -r.left / S);
+    const rechts = Math.min(W, (innerWidth - r.left) / S);
+    const wandelen = molTest === 'loop' ? true : molTest === 'kijk' ? false : undefined;
+    if (startMol(links, rechts, wandelen)) tekenNu();
+    planMol(molTest ? 4 : 30 + Math.random() * 40);
+  };
+  if (!rustig) planMol(molTest ? 2 : 10 + Math.random() * 15);
 
   if (!rustig) {
     klok = setInterval(() => {

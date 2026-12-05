@@ -1,8 +1,9 @@
 // Een mol die af en toe in het gras even uit een molshoop komt kijken,
-// of op zijn gemakje over het grasveld langs de tuin komt wandelen.
+// of (op de boerderij) op zijn gemakje over het gras langs komt wandelen.
 // Puur voor de gezelligheid: geen punten, geen straf, hij zit nooit in de weg.
 // Tik je hem, dan schrikt hij en duikt weg (onderweg graaft hij zich ter plekke in). Dit bestand doet alleen de mol zelf;
-// spel.js zegt wanneer hij mag komen (de tijden staan daar bovenin) en tekent hem.
+// spel.js zegt wanneer hij mag komen (de tijden staan daar bovenin) en tekent hem;
+// op de boerderij doen spel/spel-boerderij.js en src/boerderij.js dat.
 import { KLEUR, tekenTekst } from './spel-sprites.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -96,25 +97,30 @@ const maakPlaatjes = () => ({
  * Een nieuwe mol voor een nieuw spel.
  * plekken: waar een molshoop mag komen ({x, y} = het gat), allemaal in het gras.
  * tijden: { eerste: [min, max], tussen: [min, max] } in seconden speeltijd.
- * wandel: als hij ook mag wandelen: { kans, rand, W, H }. kans = hoe vaak een bezoekje een wandeling is (0 tot 1),
- *   rand() = de schermranden in pixels van het spel ({ links, rechts, onder }), W en H = de maten van de tuin.
- *   Zijn eerste bezoekje is altijd een wandeling, zodat je hem echt ziet.
+ * Zonder tijden komt hij nooit uit zichzelf: dan zeg je zelf wanneer met molKomt() of molLangs() (zo doet de boerderij het).
  */
-export function maakMol(plekken, tijden, wandel = null) {
-  return { plekken, tijden, wandel, eersteKeer: true, fase: 'slaapt', t: 0, wacht: rnd(...tijden.eerste), plek: null, kruimels: [] };
+export function maakMol(plekken = [], tijden = null) {
+  return { plekken, tijden, fase: 'slaapt', t: 0, wacht: tijden ? rnd(...tijden.eerste) : Infinity, plek: null, kruimels: [] };
 }
 
-/** Laat de mol van de ene schermrand naar de andere over het gras wandelen. */
-function startWandeling(mol) {
-  const { rand, W, H } = mol.wandel;
-  const r = rand();
-  const kant = Math.random() < 0.5 ? 1 : -1; // 1 = van links naar rechts
-  // Is er onder de tuin gras genoeg (op een telefoon), dan loopt hij daar; anders door de grasrand onderin de tuin.
-  const y = r.onder > H + 24 ? Math.round(rnd(H + 9, Math.min(r.onder - 10, H + 34))) : H - 1;
-  const begin = (kant > 0 ? r.links : r.rechts) - kant * ZIJ_B;
-  mol.loop = { kant, eind: (kant > 0 ? r.rechts : r.links) + kant * ZIJ_B, stop: W / 2 + rnd(-12, 12), gestopt: false };
-  mol.plek = { x: begin, y };
-  mol.vorige = null;
+/** Is de mol nu ergens te zien (of zijn molshoop of kruimels)? */
+export const molBezig = (mol) => mol.fase !== 'slaapt' || mol.kruimels.length > 0;
+
+/** Laat de mol nu uit een molshoop op plek ({x, y} = het gat) komen kijken. */
+export function molKomt(mol, plek) {
+  mol.plek = { ...plek };
+  mol.boven = rnd(0.85, 1.15) * KIJK_DUUR;
+  zetFase(mol, 'hoop');
+}
+
+/**
+ * Laat de mol over het gras langs wandelen: van x = van naar x = naar, met zijn pootjes op hoogte y.
+ * Bij x = stop staat hij even te snuffelen.
+ */
+export function molLangs(mol, { van, naar, y, stop }) {
+  const kant = naar > van ? 1 : -1;
+  mol.loop = { kant, eind: naar, stop, gestopt: false };
+  mol.plek = { x: van, y };
   zetFase(mol, 'loopt');
 }
 
@@ -151,11 +157,6 @@ export function werkMolBij(mol, dt) {
   switch (mol.fase) {
     case 'slaapt':
       if (mol.t < mol.wacht) return;
-      if (mol.wandel && (mol.eersteKeer || Math.random() < mol.wandel.kans)) {
-        mol.eersteKeer = false;
-        return startWandeling(mol);
-      }
-      mol.eersteKeer = false;
       // niet twee keer achter elkaar op dezelfde plek
       mol.plek = kies(mol.plekken.filter((p) => p !== mol.vorige)) ?? mol.plekken[0];
       mol.vorige = mol.plek;
@@ -183,7 +184,7 @@ export function werkMolBij(mol, dt) {
         // van het scherm af: weer even slapen
         mol.plek = null;
         zetFase(mol, 'slaapt');
-        mol.wacht = rnd(...mol.tijden.tussen);
+        mol.wacht = mol.tijden ? rnd(...mol.tijden.tussen) : Infinity;
       }
       return;
     }
@@ -209,7 +210,7 @@ export function werkMolBij(mol, dt) {
     case 'weg':
       if (mol.t >= DUUR.weg) {
         zetFase(mol, 'slaapt');
-        mol.wacht = rnd(...mol.tijden.tussen);
+        mol.wacht = mol.tijden ? rnd(...mol.tijden.tussen) : Infinity;
       }
   }
 }

@@ -9,7 +9,7 @@ import { maakAchtergrond } from './spel-achtergrond.js';
 import { maakBuiten } from './spel-buiten.js';
 import { WEER_SOORTEN, maakWeer, wisselWeer, werkWeerBij, slaInBij, windKracht, tekenWeerVeld, tekenLucht } from './spel-weer.js';
 import { maakLucht, werkVogelsBij, tekenVogels } from './spel-vogel.js';
-import { maakMol, werkMolBij, tekenMol, tikMol, raaktMol } from './spel-mol.js';
+import { maakMol, werkMolBij, tekenMol, tikMol } from './spel-mol.js';
 import { tekenMuis, maakDexter, werkDexterBij, tekenDexter } from './spel-muis.js';
 import { maakBadkamer, werkBadkamerBij, tekenBadkamer } from './spel-badkamer.js';
 import { maakKip, werkKipBij, tekenKip } from './spel-kip.js';
@@ -116,15 +116,12 @@ const WEER_MELDING = {
   regen: 'Het regent! Je plantjes krijgen vanzelf water',
   storm: 'Storm! Oogst snel, de bliksem kan inslaan',
 };
-// De mol: komt af en toe even uit een molshoop in het gras kijken, of wandelt op zijn gemakje
-// over het grasveld langs de tuin (zijn eerste bezoekje is altijd een wandeling). Alleen voor de gezelligheid,
+// De mol: komt af en toe even uit een molshoop in het gras kijken. Alleen voor de gezelligheid,
 // geen punten en geen straf. Tijdens de vlierbes frenzy blijft hij onder de grond.
-// Om de mol te testen: spel/?mol=1 laat hem na 2 seconden komen, en daarna om de paar seconden;
-// spel/?mol=loop doet hetzelfde, maar dan wandelt hij elke keer.
-const TEST_MOL = new URLSearchParams(location.search).get('mol');
+// Om de mol te testen: spel/?mol=1 laat hem na 2 seconden komen, en daarna om de paar seconden.
+const TEST_MOL = new URLSearchParams(location.search).get('mol') === '1';
 const MOL_EERSTE = TEST_MOL ? [2, 2] : [15, 25]; // seconden spelen tot de eerste mol (tussen ... en ...)
 const MOL_TUSSEN = TEST_MOL ? [3, 5] : [20, 40]; // daarna weer na zoveel seconden
-const MOL_WANDEL_KANS = TEST_MOL === 'loop' ? 1 : 0.5; // zo vaak is een bezoekje een wandeling in plaats van even kijken
 // Waar een molshoop mag komen: alleen in de grasrand rondom de vakjes, nooit op het veld zelf.
 // (x, y) is het gat; de mol is 7 breed en steekt 7 pixels boven het gat uit.
 const MOL_PLEKKEN = [
@@ -231,7 +228,7 @@ function nieuwSpel() {
     weerKlok: TEST_WEER ? Infinity : WEER.eersteZon, // over zoveel seconden wisselt het weer
     bliksemKlok: 2,
     bliksemUitgelegd: false,
-    mol: maakMol(MOL_PLEKKEN, { eerste: MOL_EERSTE, tussen: MOL_TUSSEN }, { kans: MOL_WANDEL_KANS, rand: () => buiten.rand(), W, H }),
+    mol: maakMol(MOL_PLEKKEN, { eerste: MOL_EERSTE, tussen: MOL_TUSSEN }),
     muisKlok: rnd(...MUIS.eerste),
     muisUitgelegd: false,
     dexter: null, // Dexter in de tuin, als hij een muis komt vangen (spel-muis.js)
@@ -970,8 +967,6 @@ function tekenBeestje(c, b, knipper) {
 function tekenBuiten() {
   const knipper = Math.floor(S.tijd * 6) % 2 === 0;
   buiten.teken((c) => {
-    // de mol ook, als hij buiten de tuin over het gras wandelt (wat in de tuin zelf is, tekent het veld er overheen)
-    if (!S.frenzy) tekenMol(c, S.mol);
     for (const b of S.beestjes) if (b.x < 6 || b.x > W - 6 || b.y > H - 6 || b.y < 6) tekenBeestje(c, b, knipper);
   });
 }
@@ -1030,7 +1025,7 @@ document.addEventListener('pointerdown', (e) => {
   if (toestand !== 'spelen' || S.frenzy || e.target.closest?.('button, a, input, .scherm, #bord, #kattenpad, .balk')) return;
   const [x, y] = veldPunt(e);
   if (x >= 0 && x < W && y >= 0 && y < H) return;
-  const raak = S.beestjes.some((b) => Math.hypot(b.x - x, b.y - y) < BEESTJES[b.soort].straal) || raaktMol(S.mol, x, y);
+  const raak = S.beestjes.some((b) => Math.hypot(b.x - x, b.y - y) < BEESTJES[b.soort].straal);
   if (raak) tik(x, y);
 });
 
