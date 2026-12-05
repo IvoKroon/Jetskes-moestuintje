@@ -4,7 +4,8 @@
 // Tekening: tekenBoerderij() tekent alles op een canvas met 1 pixel per spritepixel (de homepage vergroot hem).
 import { lees, bewaar } from '../shared/opslag.js';
 import { munten, heeftBakkerij, koopBakkerij, eigenKatten, record, BAKKERIJ_PRIJS, KAT_PUNTEN } from './spel-markt.js';
-import { KLEUR, katPlaatje, plaatje } from './spel-sprites.js';
+import { KLEUR, katPlaatje, plaatje, tekenTekst } from './spel-sprites.js';
+import { muisPlaatje } from './spel-muis.js';
 import { KAMERS, MAX_UPGRADES, GROEI, kamerUpgrades, volgendeKamerPrijs, gekochteUpgrades } from './spel-kamers.js';
 
 // De appelboom: om de APPEL_MINUTEN groeit er een appel aan, tot er APPEL_MAX hangen. Plukken = tikken op de boom.
@@ -903,6 +904,134 @@ function appelboom(ctx, x, y, appels, schud = 0) {
   APPEL_PLEK.slice(0, appels).forEach(([dx, dy]) => appeltje(ctx, x + dx + schud, y + dy));
 }
 
+// ---------- Bomen en struiken op de achtergrond ----------
+// Puur decor op de horizon, achter het hek: niet tikbaar. Iets donkerder/blauwer groen dan het gras ervoor,
+// zodat ze echt 'verderop' staan. Elke vorm wordt één keer als klein plaatje getekend.
+const VER = { rand: '#24543a', donker: '#2f6b44', mid: '#3c8350', licht: '#58a35c', stam: '#5d3a28', stamL: '#7a5236' };
+
+function decorPlaatje(b, h, teken1) {
+  const c = document.createElement('canvas');
+  c.width = b;
+  c.height = h;
+  teken1(c.getContext('2d'));
+  return c;
+}
+
+function ovaal(ctx, x0, y0, b, h, kleur) {
+  const cx = (b - 1) / 2;
+  const cy = (h - 1) / 2;
+  const binnen = (x, y) => ((x - cx) / (cx + 0.5)) ** 2 + ((y - cy) / (cy + 0.5)) ** 2 <= 1;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < b; x++) {
+      if (!binnen(x, y)) continue;
+      const rand = !binnen(x - 1, y) || !binnen(x + 1, y) || !binnen(x, y - 1) || !binnen(x, y + 1);
+      rect(ctx, kleur(x, y, rand, x - cx, y - cy), x0 + x, y0 + y, 1, 1);
+    }
+}
+
+const blad = (x, y, rand, dx, dy) => {
+  if (rand) return VER.rand;
+  if (dx * 0.6 + dy > 3) return VER.donker; // schaduw rechtsonder
+  if (dx + dy < -6) return VER.licht; // licht linksboven
+  return (x * 5 + y * 11) % 13 === 0 ? VER.donker : VER.mid;
+};
+
+// Loofboom: ronde kruin op een stammetje. b = breedte kruin, k = hoogte kruin, s = stamlengte.
+function loofboom(b, k, s) {
+  return decorPlaatje(b, k + s, (ctx) => {
+    const sx = Math.floor(b / 2) - 1;
+    rect(ctx, VER.stam, sx, k - 2, 3, s + 2);
+    rect(ctx, VER.stamL, sx, k - 2, 1, s + 2);
+    ovaal(ctx, 0, 0, b, k, blad);
+  });
+}
+
+// Den: drie lagen driehoekjes boven elkaar, met een puntje.
+function den(b, h) {
+  return decorPlaatje(b, h, (ctx) => {
+    const m = Math.floor(b / 2);
+    rect(ctx, VER.stam, m - 1, h - 3, 2, 3);
+    const lagen = 3;
+    const lh = Math.floor((h - 3) / lagen) + 2;
+    for (let l = 0; l < lagen; l++) {
+      const top = l * (lh - 2);
+      const breed = Math.round(((l + 2) / (lagen + 1)) * (b / 2));
+      for (let y = 0; y < lh; y++) {
+        const half = Math.max(0, Math.round((y / (lh - 1)) * breed));
+        const yy = top + y;
+        if (yy >= h - 3) break;
+        rect(ctx, VER.rand, m - half, yy, half * 2 + 1, 1);
+        if (half > 0) rect(ctx, y === lh - 1 ? VER.rand : VER.mid, m - half + 1, yy, half * 2 - 1, 1);
+        if (half > 1 && y < lh - 1) rect(ctx, VER.licht, m - half + 1, yy, 1, 1);
+        if (half > 1 && y < lh - 1) rect(ctx, VER.donker, m + Math.ceil(half / 2), yy, half - Math.ceil(half / 2), 1);
+      }
+    }
+  });
+}
+
+// Struik: lage bolle bos tegen het hek, soms met wat bloemetjes of besjes.
+function struik(b, h, stip) {
+  return decorPlaatje(b, h, (ctx) => {
+    ovaal(ctx, 0, 0, b, h * 2 - 1, (x, y, rand, dx, dy) => blad(x, y, rand, dx, dy + 2));
+    if (stip) [[2, 2], [b - 4, 1], [Math.floor(b / 2), 3], [b - 3, 4]].forEach(([x, y]) => rect(ctx, stip, x, y, 1, 1));
+  });
+}
+
+const DECOR = {
+  bomen: [
+    () => loofboom(17, 14, 5),
+    () => loofboom(13, 11, 4),
+    () => den(11, 21),
+    () => loofboom(21, 16, 5),
+    () => den(9, 16),
+  ],
+  struiken: [() => struik(11, 6, null), () => struik(9, 5, 'w'), () => struik(13, 7, 'p'), () => struik(8, 5, null)],
+};
+const decorCache = new Map();
+function decorVorm(soort, i) {
+  const sleutel = `${soort}${i}`;
+  if (!decorCache.has(sleutel)) decorCache.set(sleutel, DECOR[soort][i]());
+  return decorCache.get(sleutel);
+}
+
+/**
+ * Zet bomen (achter) en struiken (voor, tegen het hek) over de hele breedte W, behalve op de plekken in `vrij`
+ * ([van, tot]-paren: het huis, het kippenhok, de appelboom, de trekker). Altijd dezelfde plekjes bij dezelfde W.
+ */
+function achtergrondGroen(ctx, W, bezet) {
+  const voet = GRAS_Y - 1; // onderkant op de rand van het gras, het hek staat ervoor
+  // de vrije stukken horizon tussen de bezette plekken
+  const vrij = [];
+  let van = -2;
+  for (const [a, z] of [...bezet].sort((p, q) => p[0] - q[0])) {
+    if (a - van >= 8) vrij.push([van, a]);
+    van = Math.max(van, z);
+  }
+  if (W + 2 - van >= 8) vrij.push([van, W + 2]);
+  const r = rnd(23);
+  for (const [a, z] of vrij) {
+    // bomen dicht naast elkaar, een beetje overlappend, zodat het een bosrand wordt
+    const bomen = [];
+    for (let x = a; ; ) {
+      const pl = decorVorm('bomen', Math.floor(r() * DECOR.bomen.length));
+      if (x + pl.width > z) break;
+      bomen.push([pl, x]);
+      x += pl.width - 4 + Math.floor(r() * 7);
+    }
+    // wat er over is eerlijk verdelen: de bosrand komt in het midden van het vrije stuk
+    const over = bomen.length ? z - (bomen.at(-1)[1] + bomen.at(-1)[0].width) : 0;
+    const schuif = Math.floor(over / 2);
+    bomen.forEach(([pl, x], i) => ctx.drawImage(pl, x + schuif, voet - pl.height + 1 + (i % 2)));
+    // struiken ervoor, tegen het hek
+    for (let x = a + Math.floor(r() * 4); ; ) {
+      const pl = decorVorm('struiken', Math.floor(r() * DECOR.struiken.length));
+      if (x + pl.width > z) break;
+      if (r() < 0.8) ctx.drawImage(pl, x, voet - pl.height + 2);
+      x += pl.width + 1 + Math.floor(r() * 8);
+    }
+  }
+}
+
 // Rookwolkjes uit de uitlaat van de trekker (x, y = bovenkant van de uitlaat). De eerste puf is zwart (oude motor),
 // daarna grijs; elk wolkje stijgt op, waait een beetje naar rechts, wordt groter en lost op.
 export const ROOK_MS = 2400;
@@ -940,7 +1069,7 @@ const kipStaat = [0, 1, 2].map(() => ({ x: 0, vlucht: null })); // x = hoeveel z
 let haanKraaitTot = 0;
 // Een kat die geaaid wordt gaat even spinnen: oogjes dicht, trillen en hartjes.
 export const SPIN_MS = 2400;
-const spintVan = { dexter: 0, willem: 0 };
+const spintVan = { dexter: -Infinity, willem: -Infinity };
 const spint = (kat, nu = performance.now()) => nu - spintVan[kat] < SPIN_MS;
 // Een geitje waar je op tikt valt je vinger aan: 3 keer achteruit, aanloopje en BOK, met een sterretje waar je vinger zit.
 export const BOK_MS = 3 * 560 + 400;
@@ -950,7 +1079,7 @@ const bokt = (g, nu = performance.now()) => g.aanval && nu - g.aanval.start < BO
 /** Of er nu een kip vliegt, de haan kraait of een kat spint: dan moet het doek vaker opnieuw getekend worden. */
 export const dierBeweegt = () =>
   kipStaat.some((k) => k.vlucht) || performance.now() < haanKraaitTot || spint('dexter') || spint('willem') || boomBeweegt() ||
-  performance.now() - trekkerTik < ROOK_MS || geitStaat.some((g) => bokt(g));
+  performance.now() - trekkerTik < ROOK_MS || geitStaat.some((g) => bokt(g)) || !!jacht;
 
 // Na een tik schudt de boom even, en de geplukte appels vallen naar beneden.
 const SCHUD_MS = 500;
@@ -1056,6 +1185,14 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   const trekker = boerderijPlaatje('trekker');
   const tx = W - trekker.width - 3;
   const ty = GRAS_Y + 3 - trekker.height;
+  const hokX = rechts + 4 + Math.round(extra * 0.1);
+  const weiX = W - 36 - Math.round(extra * 0.05);
+  const bx = Math.round((hokX + 22 + weiX) / 2) - Math.floor(BOOM_B / 2);
+  // bomen en struiken achter alles, op de lege stukken van de horizon
+  const bezet = [[hx - 9, hx + HUIS.b + 9], [tx - 2, W + 9]];
+  if (b.has('kippen') || b.has('haan')) bezet.push([hokX - 3, hokX + 24]);
+  if (b.has('appelboom')) bezet.push([bx - 3, bx + BOOM_B + 3]);
+  achtergrondGroen(ctx, W, bezet);
   const tuf = performance.now() - trekkerTik;
   const schok = tuf < ROOK_MS - 600 && Math.floor(tuf / 70) % 2 ? -1 : 0; // motor sputtert
   teken(ctx, trekker, tx, ty + schok);
@@ -1070,14 +1207,12 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   rect(ctx, '#c98b59', hx + 20, GRAS_Y + 1, 1, padLang);
   rect(ctx, '#c98b59', hx + 29, GRAS_Y + 1, 1, padLang);
 
-  const hokX = rechts + 4 + Math.round(extra * 0.1);
   if (b.has('kippen') || b.has('haan')) kippenhok(ctx, hokX);
 
   const nu = performance.now();
   dieren.length = 0;
   dieren.push({ soort: 'trekker', x: tx, y: ty + dyTek, b: trekker.width, h: trekker.height - 2 });
   // geitjes rechtsonder, los in het gras (geen hekje)
-  const weiX = W - 36 - Math.round(extra * 0.05);
   if (b.has('geitjes')) {
     const g = boerderijPlaatje('geit');
     const sprong = boerderijPlaatje('geitSpring');
@@ -1102,7 +1237,6 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
 
   // de appelboom tussen het kippenhok en de wei, achter de kippen
   if (b.has('appelboom')) {
-    const bx = Math.round((hokX + 22 + weiX) / 2) - Math.floor(BOOM_B / 2);
     const by = GRAS_Y + 4 - BOOM_H;
     const sinds = nu - boom.tik;
     const schud = sinds < SCHUD_MS ? [1, 0, -1, 0][Math.floor(sinds / 60) % 4] : 0;
@@ -1164,14 +1298,21 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   if (b.has('dexter')) {
     const x = hx + 32;
     const y = GRAS_Y + 8;
-    if (spint('dexter', nu)) {
+    dexterPlek = [x, y];
+    if (jacht) {
+      // er rent een muisje langs: Dexter gaat erachteraan (en is dan even niet te aaien)
+      if (!muisjacht(ctx, x, y, nu)) jacht = null;
+    } else if (spint('dexter', nu)) {
       teken(ctx, katPlaatje('cyperse', 'spin'), x + tril(nu), y);
       hartjes(ctx, x + 8, y + 2, nu - spintVan.dexter);
     } else {
       const houding = t % 20 < 10 ? 'zit' : t % 2 ? 'graaf1' : 'graaf2';
       teken(ctx, katPlaatje('cyperse', houding), x, y);
     }
-    dieren.push({ soort: 'kat', kat: 'dexter', x, y: y + 2 + dyTek, b: 12, h: 8 });
+    if (!jacht) dieren.push({ soort: 'kat', kat: 'dexter', x, y: y + 2 + dyTek, b: 12, h: 8 });
+  } else {
+    dexterPlek = null;
+    jacht = null;
   }
   if (b.has('willem')) {
     willemInHuis(ctx, hx, t, nu);
@@ -1213,6 +1354,97 @@ function bokSter(ctx, a, nu) {
   const r = groot ? 4 : 3;
   for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) rect(ctx, 'y', x + dx * r, y + dy * r, 1, 1);
   if (groot) for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) rect(ctx, 'w', x + dx * 3, y + dy * 3, 1, 1);
+}
+
+// ---------- Dexter en het muisje ----------
+// Af en toe rent er een muisje over het gras langs Dexter (src/boerderij.js zegt wanneer). Hij ziet hem aankomen (!),
+// springt erop af en... meestal schiet de muis net onder hem door: Dexter rent nog even mee, staat stil (?) en
+// sjokt terug naar zijn plekje. Soms heeft hij hem wel: dan zit hij trots met het muisje in zijn bek, laat hem
+// weer los en de muis rent snel terug waar hij vandaan kwam. Niemand wordt opgegeten, en het levert niets op.
+const MUIS_V = 0.06; // muis: pixels per ms
+const LOOP_V = 0.05; // Dexter die achter de muis aan rent
+const SJOK_V = 0.03; // Dexter die terug sjokt naar zijn plekje
+const SPRONG_MS = 380;
+let jacht = null; // { start, x0, vang, W }
+let dexterPlek = null; // [x, y] van Dexter op het doek, als hij er is
+
+/**
+ * Laat een muisje langs Dexter rennen. zichtRechts = rechterrand van wat er in beeld is (in doekpixels), daar komt
+ * de muis vandaan. vang = of Dexter hem deze keer te pakken krijgt. Geeft false als het nu niet kan.
+ */
+export function startMuisjacht(zichtRechts, W, vang = Math.random() < 0.3) {
+  if (jacht || !dexterPlek || spint('dexter')) return false;
+  const [x] = dexterPlek;
+  jacht = { start: performance.now(), x0: Math.max(x + 30, Math.min(W, zichtRechts) + 2), vang, W };
+  return true;
+}
+
+// Tekent Dexter en de muis midden in de jacht. Geeft false als het voorbij is.
+function muisjacht(ctx, D, Y, nu) {
+  const { x0, vang, W } = jacht;
+  const ms = nu - jacht.start;
+  const my = Y + 4; // de muis is 6 hoog, met zijn pootjes op dezelfde hoogte als die van Dexter
+  const pas = (snel = 80) => Math.floor(ms / snel) % 2 ? 2 : 1;
+  const kat = (houding, x, y = Y, spiegel = false) => teken(ctx, katPlaatje('cyperse', houding), x, y, spiegel);
+  const muis = (naam, x, spiegel) => teken(ctx, muisPlaatje(naam), x, my, spiegel);
+  const tp = Math.max(300, (x0 - (D + 18)) / MUIS_V); // als de muis vlak voor hem is, springt hij
+  const land = tp + SPRONG_MS;
+
+  // 1. Hij ziet hem aankomen en zit klaar
+  if (ms < tp) {
+    kat('zit', D);
+    if (ms > tp - 450) tekenTekst(ctx, '!', D + 9, Y - 5, KLEUR.y);
+    muis(`loop${pas()}`, x0 - MUIS_V * ms, true);
+    return true;
+  }
+  // 2. De sprong: een boogje naar voren
+  if (ms < land) {
+    const p = (ms - tp) / SPRONG_MS;
+    kat('loop1', D + 12 * p, Y - Math.sin(p * Math.PI) * 6);
+    if (vang) muis(`schrik${pas(60)}`, D + 18, true); // de muis schrikt zich rot en blijft staan
+    else muis(`loop${pas()}`, x0 - MUIS_V * ms, true); // ... of schiet er net onderdoor
+    return true;
+  }
+  const na = ms - land;
+  if (!vang) {
+    // 3. Mis! Hij kijkt even verbaasd, rent erachteraan, staat stil en sjokt terug.
+    const mx = x0 - MUIS_V * ms;
+    if (mx > -12) muis(`loop${pas()}`, mx, true);
+    const ver = D + 12 - LOOP_V * 700; // tot waar hij meerent
+    if (na < 250) kat('zit', D + 12);
+    else if (na < 950) kat(`loop${pas(90)}`, D + 12 - LOOP_V * (na - 250), Y, true);
+    else if (na < 1750) {
+      kat('zit', ver, Y, true);
+      tekenTekst(ctx, '?', ver + 3, Y - 5, KLEUR.w);
+    } else {
+      const x = ver + SJOK_V * (na - 1750);
+      if (x >= D && mx <= -12) return false;
+      kat(x >= D ? 'zit' : `loop${pas(140)}`, Math.min(D, x));
+    }
+    return true;
+  }
+  // 3. Hebbes! Even vastpakken, trots met het muisje in zijn bek, loslaten, en de muis rent snel weg.
+  const P = D + 12;
+  if (na < 300) {
+    kat(`graaf${pas(70)}`, P);
+    return true;
+  }
+  if (na < 1800) {
+    kat('zit', P);
+    teken(ctx, muisPlaatje('bungel'), P + 9, Y + 6);
+    if (na > 500) hartjes(ctx, P + 6, Y + 2, na - 500);
+    return true;
+  }
+  const los = na - 1800;
+  const mx = P + 10 + (los < 300 ? 0 : MUIS_V * 1.3 * (los - 300));
+  if (mx < W + 2) muis(los < 300 ? `schrik${pas(60)}` : `loop${pas(60)}`, mx, false);
+  if (los < 600) kat('zit', P);
+  else {
+    const x = P - SJOK_V * (los - 600);
+    if (x <= D && mx >= W + 2) return false;
+    kat(x <= D ? 'zit' : `loop${pas(140)}`, Math.max(D, x), Y, x > D);
+  }
+  return true;
 }
 
 // Een spinnende kat trilt een heel klein beetje heen en weer.
