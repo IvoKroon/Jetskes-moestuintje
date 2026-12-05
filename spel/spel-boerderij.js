@@ -4,7 +4,8 @@
 // Tekening: tekenBoerderij() tekent alles op een canvas met 1 pixel per spritepixel (de homepage vergroot hem).
 import { lees, bewaar } from '../shared/opslag.js';
 import { munten, heeftBakkerij, koopBakkerij, eigenKatten, record, BAKKERIJ_PRIJS, KAT_PUNTEN } from './spel-markt.js';
-import { KLEUR, katPlaatje, plaatje } from './spel-sprites.js';
+import { KLEUR, katPlaatje, plaatje, tekenTekst } from './spel-sprites.js';
+import { muisPlaatje } from './spel-muis.js';
 import { KAMERS, MAX_UPGRADES, GROEI, kamerUpgrades, volgendeKamerPrijs, gekochteUpgrades } from './spel-kamers.js';
 
 // De appelboom: om de APPEL_MINUTEN groeit er een appel aan, tot er APPEL_MAX hangen. Plukken = tikken op de boom.
@@ -1068,7 +1069,7 @@ const kipStaat = [0, 1, 2].map(() => ({ x: 0, vlucht: null })); // x = hoeveel z
 let haanKraaitTot = 0;
 // Een kat die geaaid wordt gaat even spinnen: oogjes dicht, trillen en hartjes.
 export const SPIN_MS = 2400;
-const spintVan = { dexter: 0, willem: 0 };
+const spintVan = { dexter: -Infinity, willem: -Infinity };
 const spint = (kat, nu = performance.now()) => nu - spintVan[kat] < SPIN_MS;
 // Een geitje waar je op tikt valt je vinger aan: 3 keer achteruit, aanloopje en BOK, met een sterretje waar je vinger zit.
 export const BOK_MS = 3 * 560 + 400;
@@ -1078,7 +1079,7 @@ const bokt = (g, nu = performance.now()) => g.aanval && nu - g.aanval.start < BO
 /** Of er nu een kip vliegt, de haan kraait of een kat spint: dan moet het doek vaker opnieuw getekend worden. */
 export const dierBeweegt = () =>
   kipStaat.some((k) => k.vlucht) || performance.now() < haanKraaitTot || spint('dexter') || spint('willem') || boomBeweegt() ||
-  performance.now() - trekkerTik < ROOK_MS || geitStaat.some((g) => bokt(g));
+  performance.now() - trekkerTik < ROOK_MS || geitStaat.some((g) => bokt(g)) || !!jacht;
 
 // Na een tik schudt de boom even, en de geplukte appels vallen naar beneden.
 const SCHUD_MS = 500;
@@ -1297,14 +1298,21 @@ export function tekenBoerderij(ctx, W, t, b = bezit(), H = HOOGTE, onder = 0) {
   if (b.has('dexter')) {
     const x = hx + 32;
     const y = GRAS_Y + 8;
-    if (spint('dexter', nu)) {
+    dexterPlek = [x, y];
+    if (jacht) {
+      // er rent een muisje langs: Dexter gaat erachteraan (en is dan even niet te aaien)
+      if (!muisjacht(ctx, x, y, nu)) jacht = null;
+    } else if (spint('dexter', nu)) {
       teken(ctx, katPlaatje('cyperse', 'spin'), x + tril(nu), y);
       hartjes(ctx, x + 8, y + 2, nu - spintVan.dexter);
     } else {
       const houding = t % 20 < 10 ? 'zit' : t % 2 ? 'graaf1' : 'graaf2';
       teken(ctx, katPlaatje('cyperse', houding), x, y);
     }
-    dieren.push({ soort: 'kat', kat: 'dexter', x, y: y + 2 + dyTek, b: 12, h: 8 });
+    if (!jacht) dieren.push({ soort: 'kat', kat: 'dexter', x, y: y + 2 + dyTek, b: 12, h: 8 });
+  } else {
+    dexterPlek = null;
+    jacht = null;
   }
   if (b.has('willem')) {
     willemInHuis(ctx, hx, t, nu);
@@ -1346,6 +1354,97 @@ function bokSter(ctx, a, nu) {
   const r = groot ? 4 : 3;
   for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) rect(ctx, 'y', x + dx * r, y + dy * r, 1, 1);
   if (groot) for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) rect(ctx, 'w', x + dx * 3, y + dy * 3, 1, 1);
+}
+
+// ---------- Dexter en het muisje ----------
+// Af en toe rent er een muisje over het gras langs Dexter (src/boerderij.js zegt wanneer). Hij ziet hem aankomen (!),
+// springt erop af en... meestal schiet de muis net onder hem door: Dexter rent nog even mee, staat stil (?) en
+// sjokt terug naar zijn plekje. Soms heeft hij hem wel: dan zit hij trots met het muisje in zijn bek, laat hem
+// weer los en de muis rent snel terug waar hij vandaan kwam. Niemand wordt opgegeten, en het levert niets op.
+const MUIS_V = 0.06; // muis: pixels per ms
+const LOOP_V = 0.05; // Dexter die achter de muis aan rent
+const SJOK_V = 0.03; // Dexter die terug sjokt naar zijn plekje
+const SPRONG_MS = 380;
+let jacht = null; // { start, x0, vang, W }
+let dexterPlek = null; // [x, y] van Dexter op het doek, als hij er is
+
+/**
+ * Laat een muisje langs Dexter rennen. zichtRechts = rechterrand van wat er in beeld is (in doekpixels), daar komt
+ * de muis vandaan. vang = of Dexter hem deze keer te pakken krijgt. Geeft false als het nu niet kan.
+ */
+export function startMuisjacht(zichtRechts, W, vang = Math.random() < 0.3) {
+  if (jacht || !dexterPlek || spint('dexter')) return false;
+  const [x] = dexterPlek;
+  jacht = { start: performance.now(), x0: Math.max(x + 30, Math.min(W, zichtRechts) + 2), vang, W };
+  return true;
+}
+
+// Tekent Dexter en de muis midden in de jacht. Geeft false als het voorbij is.
+function muisjacht(ctx, D, Y, nu) {
+  const { x0, vang, W } = jacht;
+  const ms = nu - jacht.start;
+  const my = Y + 4; // de muis is 6 hoog, met zijn pootjes op dezelfde hoogte als die van Dexter
+  const pas = (snel = 80) => Math.floor(ms / snel) % 2 ? 2 : 1;
+  const kat = (houding, x, y = Y, spiegel = false) => teken(ctx, katPlaatje('cyperse', houding), x, y, spiegel);
+  const muis = (naam, x, spiegel) => teken(ctx, muisPlaatje(naam), x, my, spiegel);
+  const tp = Math.max(300, (x0 - (D + 18)) / MUIS_V); // als de muis vlak voor hem is, springt hij
+  const land = tp + SPRONG_MS;
+
+  // 1. Hij ziet hem aankomen en zit klaar
+  if (ms < tp) {
+    kat('zit', D);
+    if (ms > tp - 450) tekenTekst(ctx, '!', D + 9, Y - 5, KLEUR.y);
+    muis(`loop${pas()}`, x0 - MUIS_V * ms, true);
+    return true;
+  }
+  // 2. De sprong: een boogje naar voren
+  if (ms < land) {
+    const p = (ms - tp) / SPRONG_MS;
+    kat('loop1', D + 12 * p, Y - Math.sin(p * Math.PI) * 6);
+    if (vang) muis(`schrik${pas(60)}`, D + 18, true); // de muis schrikt zich rot en blijft staan
+    else muis(`loop${pas()}`, x0 - MUIS_V * ms, true); // ... of schiet er net onderdoor
+    return true;
+  }
+  const na = ms - land;
+  if (!vang) {
+    // 3. Mis! Hij kijkt even verbaasd, rent erachteraan, staat stil en sjokt terug.
+    const mx = x0 - MUIS_V * ms;
+    if (mx > -12) muis(`loop${pas()}`, mx, true);
+    const ver = D + 12 - LOOP_V * 700; // tot waar hij meerent
+    if (na < 250) kat('zit', D + 12);
+    else if (na < 950) kat(`loop${pas(90)}`, D + 12 - LOOP_V * (na - 250), Y, true);
+    else if (na < 1750) {
+      kat('zit', ver, Y, true);
+      tekenTekst(ctx, '?', ver + 3, Y - 5, KLEUR.w);
+    } else {
+      const x = ver + SJOK_V * (na - 1750);
+      if (x >= D && mx <= -12) return false;
+      kat(x >= D ? 'zit' : `loop${pas(140)}`, Math.min(D, x));
+    }
+    return true;
+  }
+  // 3. Hebbes! Even vastpakken, trots met het muisje in zijn bek, loslaten, en de muis rent snel weg.
+  const P = D + 12;
+  if (na < 300) {
+    kat(`graaf${pas(70)}`, P);
+    return true;
+  }
+  if (na < 1800) {
+    kat('zit', P);
+    teken(ctx, muisPlaatje('bungel'), P + 9, Y + 6);
+    if (na > 500) hartjes(ctx, P + 6, Y + 2, na - 500);
+    return true;
+  }
+  const los = na - 1800;
+  const mx = P + 10 + (los < 300 ? 0 : MUIS_V * 1.3 * (los - 300));
+  if (mx < W + 2) muis(los < 300 ? `schrik${pas(60)}` : `loop${pas(60)}`, mx, false);
+  if (los < 600) kat('zit', P);
+  else {
+    const x = P - SJOK_V * (los - 600);
+    if (x <= D && mx >= W + 2) return false;
+    kat(x <= D ? 'zit' : `loop${pas(140)}`, Math.max(D, x), Y, x > D);
+  }
+  return true;
 }
 
 // Een spinnende kat trilt een heel klein beetje heen en weer.

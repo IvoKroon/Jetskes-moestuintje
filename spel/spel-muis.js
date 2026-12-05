@@ -76,6 +76,12 @@ const maakPlaatjes = () => ({
   bungel: maakPlaatje(BUNGEL),
 });
 
+/** Een plaatje van de muis (loop1, loop2, schrik1, schrik2 of bungel), kijkt naar rechts. Ook voor de boerderij. */
+export function muisPlaatje(naam) {
+  plaatjes ??= maakPlaatjes();
+  return plaatjes[naam];
+}
+
 /**
  * Tekent een muis (een beestje uit spel.js) op zijn plek.
  * Na de eerste tik (b.geschrokken) heeft hij het geschrokken plaatje.
