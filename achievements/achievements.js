@@ -30,7 +30,7 @@ function kaart(a, wanneer) {
     naam.append(alienTekst(a.naam));
     const uitleg = el('small', 'uitleg');
     uitleg.append(alienTekst(a.tekst));
-    midden.append(naam, uitleg, el('small', 'wanneer', 'Geheim! Niemand weet wat hier staat...'));
+    midden.append(naam, uitleg);
   } else midden.append(el('strong', 'naam', a.naam), el('small', 'uitleg', a.tekst));
   if (wanneer) {
     midden.append(el('small', 'wanneer', `Gehaald op ${datumTekst(wanneer)}`));
