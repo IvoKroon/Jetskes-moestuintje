@@ -134,10 +134,10 @@ export const ACHIEVEMENTS = [
   {
     id: 'job',
     naam: 'Ik zorg!',
-    tekst: 'Laat Job 3 keer voor je zieke koe zorgen.',
+    tekst: 'Laat Job voor je zieke koe zorgen.',
     munten: 30,
     icoon: 'boer:job',
-    doel: 3,
+    doel: 1,
     nu: (t) => t.job ?? 0,
   },
   {
