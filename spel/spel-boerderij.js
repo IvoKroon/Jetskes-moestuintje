@@ -1387,9 +1387,9 @@ export function tikDier(x, y, zicht = Infinity) {
 }
 
 /** Waar het huis begint (linkerkant van de muren; het dak steekt er 7 pixels links en rechts overheen).
- * Tot 210 breed (telefoon) staat het huis links; daarboven schuift het een beetje mee naar het midden. */
+ * Tot 250 breed (telefoon) staat het huis links; daarboven schuift het een beetje mee naar het midden. */
 export function huisX(W) {
-  return 12 + Math.round(Math.max(0, W - 210) * 0.15);
+  return 12 + Math.round(Math.max(0, W - 250) * 0.15);
 }
 
 /**

@@ -16,7 +16,7 @@ function schaal() {
 }
 // Zo breed wordt de tekening minstens opgezet: een lange tuin. Op een smal scherm (telefoon) staat het huis
 // links in beeld en valt de rest rechts weg; bij "Bekijk je boerderij" kan ze naar rechts vegen (zie .boerderij-veld).
-const ERF = 210;
+const ERF = 250;
 const rustig = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function welkeUnlocks() {
